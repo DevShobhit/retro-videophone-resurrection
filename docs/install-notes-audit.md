@@ -21,6 +21,6 @@ Why httpx is accepted: project code never imports it (ruff `TID251` bans it), pr
 - A registry fetch error yields an unknown release date, which fails a direct dependency and warns for a transitive one.
 ## First run (2026-11-18)
 - 51 direct dependencies (npm and PyPI): all pass, none warn.
-- 81 locked transitive Python packages: 20 warnings. Examples: `httpx` (above), `httpcore`, `h11`, `sniffio`, `distro`, `requests-toolbelt`, `zstandard`, `pyyaml`, `aiosignal`, `frozenlist`. Most come from `pip-audit`, `pytest`, `hypothesis`, `uvicorn`, `aiohttp`, and `langchain-core`.
-- `pnpm audit --audit-level=high` fails: `lodash-es` (>=4.0.0 <=4.17.23, GHSA-r5fr-rjxr-66jc), `nanoid` (<5.1.16 and <3.3.16, GHSA-28wg-ghj8-5hjv), and `picomatch`. All are transitive packages of `@excalidraw/excalidraw` (through `@excalidraw/mermaid-to-excalidraw`) and other tooling. They need a pnpm `overrides` entry or an upstream update, which is outside this task.
+- 81 locked transitive Python packages: 18 warnings. Examples: `httpx` (above), `httpcore`, `h11`, `sniffio`, `distro`, `requests-toolbelt`, `zstandard`, `pyyaml`, `aiosignal`, `frozenlist`. Most come from `pip-audit`, `pytest`, `hypothesis`, `uvicorn`, `aiohttp`, and `langchain-core`.
+- `pnpm audit --audit-level=high` fails: `lodash-es` (>=4.0.0 <=4.17.23, GHSA-r5fr-rjxr-66jc), `nanoid` (several ranges, for example <5.1.16 and <3.3.16, GHSA-28wg-ghj8-5hjv), and `picomatch` (<=4.0.7). All are transitive packages of `@excalidraw/excalidraw` (through `@excalidraw/mermaid-to-excalidraw`, `langium`, and `sass`). They need a pnpm `overrides` entry or an upstream update, which is outside this task.
 - `pip-audit`: no findings.

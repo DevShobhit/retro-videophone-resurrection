@@ -1,0 +1,15 @@
+{
+  "name": "@rvr/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint . --no-error-on-unmatched-pattern",
+    "test": "vitest --run --passWithNoTests --config ../../vitest.config.ts --project @rvr/core"
+  }
+}

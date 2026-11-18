@@ -1,0 +1,24 @@
+{
+  "npm": {
+    "ssim.js": "Last published 2022. scikit-image replaces the in-house TypeScript implementation",
+    "image-ssim": "Last published 2022",
+    "react95": "Last published 2022 and not used",
+    "@react95/core": "react95 family, not used",
+    "fluent-ffmpeg": "Deprecated. The harness calls the ffmpeg binary through subprocess",
+    "@ffmpeg/ffmpeg": "Last published 2025-04, stale",
+    "sharp": "Dropped with the Node harness. Pillow does image IO in Python",
+    "class-variance-authority": "Last published 2024-11. Use clsx and tailwind-merge variant maps",
+    "98.css": "Last published 2025-04, stale"
+  },
+  "pypi": {
+    "httpx": "Last release 2024-12, stale. Never imported. Accepted only as a transitive dependency",
+    "replicate": "Last release 1.0.7 in 2025-05, stale. ReplicateRunnable calls the HTTP API with aiohttp",
+    "slowapi": "Approximate windows do not give the exact sliding-window accounting. The limiter is in-house",
+    "langchain": "Meta package for agents and chains. A linear Runnable chain needs only langchain-core",
+    "langgraph": "Stateful agent graph runtime. Not needed",
+    "langchain-community": "Integrations return text and none handle binary image or audio",
+    "langchain-huggingface": "Text, chat, and embedding classes. Pulls huggingface-hub and has no raw-bytes path",
+    "litellm": "LLM gateway for text and chat APIs with a large dependency surface. Not needed",
+    "huggingface-hub": "Replaced by an aiohttp call to the configured endpoint URL"
+  }
+}

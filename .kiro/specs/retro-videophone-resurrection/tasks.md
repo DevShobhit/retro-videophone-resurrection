@@ -1,0 +1,628 @@
+# Implementation Plan: Retro Videophone Resurrection
+
+## Overview
+
+The browser is TypeScript and the server and evaluation tooling are Python. The repository is a pnpm workspace orchestrated by Turborepo for the TypeScript packages, plus one uv project for Python. Packages: `packages/core` (pure and clock-injected browser logic, imported by subpath with no barrel file), `packages/contracts` (generated OpenAPI and signaling Contract_Artifacts, generated TypeScript types, zod signaling schemas, shared test vectors), `apps/web` (React 19, Vite 8, Tailwind CSS v4, shadcn/ui, react-rnd windows, zustand stores, lazy-loaded Excalidraw whiteboard), and `apps/server` (uv project, Python 3.13, `src` layout: package `rvr_server` is the FastAPI application running the Signaling_Server and Restoration_Proxy, and package `rvr_eval` is the Evaluation_Harness with scikit-image, Pillow, and the system `ffmpeg`). `apps/server/package.json` only holds scripts that call `uv run`, so Turborepo schedules both languages. Every dependency, npm or PyPI, follows the dependency policy (Requirement 27) and is checked by the Python `scripts/audit_deps.py`. Versions and release dates are listed in the design's dependency tables.
+
+The plan follows the design's "pure core, thin shell" split in both languages. Scaffolding comes first (TypeScript workspace, uv project, audit script, CI). Pure server modules (settings, tracing guard, redaction, rate limiter, models, provider runnables and the chain factory, TURN) come next, then the routers, the application factory, and the generated contracts. The browser tasks (video, LPC-10, chat, phone book, whiteboard, layout, session, restoration pipeline, view composition) follow. The evaluation harness, deployment configuration, and final wiring come last. Each property in the design (Properties 1 to 47) has exactly one property test sub-task, in the language named by the property's test location. Sub-tasks added by this revision keep existing numbers stable where possible, and new sub-tasks are appended at the end of their parent task. Task 14.3 and the tasks after it run in later waves than before, because the browser client imports the generated contract types.
+
+The restoration provider layer uses `langchain-core` (the only LangChain package) for the `Runnable` contract, `with_retry`, and `with_fallbacks`. The provider calls, the deadline and concurrency guard, the rate limiter, redaction, and the tracing guard are written in this project. `huggingface-hub` is not used. This revision replaces the Hugging Face adapter task (3.5) and the `huggingface-hub` compatibility check with `langchain-core` tasks (3.3 to 3.5, 3.14, 3.15) and appends tasks 2.8 and 3.16 to 3.19. Tasks 1.1, 1.4, and 1.7 no longer write the same files, so the first waves are conflict free. Install-time findings go to `docs/install-notes-web.md` (task 1.1) and `docs/install-notes-server.md` (tasks 1.7 and 3.14), and task 1.4 is the only task in its wave that writes `design.md`.
+
+## Tasks
+
+- [ ] 1. Scaffold the monorepo, the Python project, and shared foundations
+  - [ ] 1.1 Create the pnpm and Turborepo workspace for the TypeScript packages
+    - Create the pnpm workspace root (`pnpm-workspace.yaml` listing `packages/*`, `apps/*`, and `scripts`, root `package.json` with `packageManager`), `tsconfig.base.json`, `turbo.json` with `build`, `typecheck`, `lint`, `test`, and `gen:contracts` tasks (the `packages/contracts` `gen:contracts` task depends on `@rvr/server#gen:contracts`), a root Vitest 5 config with one project per TypeScript package, and an `eslint` 10 flat config
+    - Create the `package.json` files of `packages/core`, `packages/contracts`, and `apps/web` only. `apps/server/package.json` is created in task 1.7
+    - Give `packages/core` an `exports` map that exposes each module by subpath (`@rvr/core/<module>`) and create no barrel file. Give `packages/contracts` an `exports` map for `openapi.json`, `signaling.schema.json`, `api` (generated types), and `signaling` (zod schemas)
+    - Declare every npm dependency of every package in this task so later tasks do not edit any `package.json`. `apps/web`: `react`, `react-dom`, `vite`, `@vitejs/plugin-react`, `idb`, `zustand`, `react-rnd`, `zod`, `react-hook-form`, `@hookform/resolvers`, `@excalidraw/excalidraw`. `packages/contracts`: `zod`, `openapi-typescript` (7.13.0) with scripts `gen:types` (`openapi-typescript openapi.json -o src/api.d.ts`) and `gen:contracts` (runs the server export, then `gen:types`). Root dev dependencies: `typescript`, `vitest`, `fast-check`, `msw`, `@testing-library/react`, `jsdom`, `fake-indexeddb`, `@playwright/test`, `eslint`, `typescript-eslint`, `tsx`, `@types/node`
+    - Add `test`, `build`, `typecheck`, and `lint` scripts to every TypeScript package. Tests use `vitest --run`. `apps/web` `postbuild` runs `scripts/verify-no-secrets.ts` and `scripts/verify-bundle-split.ts` through `tsx`. The root `package.json` also defines `audit:deps` (`uv run python scripts/audit_deps.py`), so task 1.4 never edits a `package.json`
+    - Confirm the installed `typescript` version compiles every package. Fall back to the latest 5.x or 6.x only if a tool requires it, and record the choice in `docs/install-notes-web.md` (task 1.4 copies it into the design's dependency table)
+    - Do not add `ssim.js`, `image-ssim`, `react95`, `fluent-ffmpeg`, `@ffmpeg/ffmpeg`, `sharp`, `class-variance-authority`, `98.css`, or any Node server framework
+    - _Requirements: 23.1, 26.1, 27.1, 28.1_
+
+  - [ ] 1.2 Define shared types and the Clock abstraction in `packages/core`
+    - Define `ColorMode`, `CompressionProfile`, `ViewMode`, `RestorationState`, `Millis`, `RGB`, `Frame`, `AudioClip`, and `ClientResult` (its error code type is imported from the generated `@rvr/contracts/api` types when task 14.3 runs)
+    - Define the `Clock` interface (`now`, `schedule`, `cancel`) and a `FakeClock` with a manual `advance(ms)` that fires due callbacks in order
+    - Add a `testing` helper module with shared fast-check arbitraries for frames, audio buffers, and timestamp sequences, and a `numRuns: 100` default
+    - _Requirements: 26.1, 26.2, 13.3_
+
+  - [ ] 1.3 Set up Tailwind CSS v4 and shadcn/ui in `apps/web`
+    - Add `@tailwindcss/vite` to `vite.config.ts`, create `src/index.css` with `@import "tailwindcss"`, `@import "tw-animate-css"`, and an `@theme` block, and run `shadcn init` to create `components.json`, `src/lib/utils.ts` (`cn` from `clsx` and `tailwind-merge`)
+    - Run `shadcn add` for `button`, `dialog`, `alert-dialog`, `slider`, `tabs`, `switch`, `select`, `scroll-area`, `tooltip`, `context-menu`, `form`, `input`, `label`, `separator`, and `sonner`. Add `lucide-react` icons
+    - Rewrite every `class-variance-authority` import in `src/components/ui` to plain variant maps built with `clsx` and `tailwind-merge`, and remove the package from `apps/web/package.json` if the CLI added it
+    - _Requirements: 21.1, 21.5, 27.1, 27.5_
+
+  - [ ] 1.4 Implement the Dependency_Audit script in Python
+    - Create `scripts/audit_deps.py` (standard library only: `urllib.request`, `concurrent.futures`, `tomllib`, `json`) with the pure `evaluate_dependency(meta, now, policy, *, direct=True)` returning pass, warn, or fail with a reason (with `direct=False` a fail becomes a warn that keeps the reason), and a `fetch_meta(ecosystem, name)` that reads `https://registry.npmjs.org/<name>` (`dist-tags.latest`, `time[latest]`, `versions[latest].deprecated`) or `https://pypi.org/pypi/<name>/json` (`info.version`, newest `upload_time_iso_8601` among `urls`, `urls[].yanked`, and the `Development Status :: 7 - Inactive` classifier)
+    - Collect direct dependencies from every `package.json` in the workspace and from `apps/server/pyproject.toml` (`project.dependencies`, `project.optional-dependencies`, `dependency-groups`). Parse requirement names with a regex, so no `packaging` dependency is needed
+    - Read `uv.lock` with `tomllib` to find the locked packages that are not direct dependencies and the direct dependency that requires each one, fetch their metadata, and evaluate them with `direct=False`. Transitive findings are warnings and never change the exit code
+    - Fail on deprecated, yanked, or inactive packages, on a latest release older than 18 months, on an unknown release date, and on any name in `scripts/rejected-packages.json` (one list per ecosystem: npm ssim.js, image-ssim, react95, @react95/core, fluent-ffmpeg, @ffmpeg/ffmpeg, sharp, class-variance-authority, 98.css, and PyPI httpx, replicate, slowapi, langchain, langgraph, langchain-community, langchain-huggingface, litellm, huggingface-hub). Names match exactly, so `langchain-core` passes. Warn between 12 and 18 months. Months are calendar months
+    - Run `pnpm audit --audit-level=high` and `pip-audit` on `uv export --frozen --all-groups --no-hashes` output (confirm the `--no-deps` and `--disable-pip` flags against the installed pip-audit), fail on high or critical findings, write `deps-audit.json` with the resolved version and release date of each direct dependency and a `transitive` list (name, version, release date, requiring direct dependency, status), print the transitive warnings in the report, and exit non-zero on any failure. The root `audit:deps` script already exists (task 1.1)
+    - Update the Release column of the design's dependency tables from `deps-audit.json`, copy the findings of `docs/install-notes-web.md` and `docs/install-notes-server.md` into the design's install-time table, and record each transitive warning (expected: `httpx` through `langsmith`) in the design's "Known transitive exceptions" table with its reason. This is the only task in its wave that writes `design.md`
+    - _Requirements: 27.2, 27.3, 27.4, 27.5, 27.6, 27.9, 27.10, 27.11_
+
+  - [ ]* 1.5 Write property test for the dependency audit decision rules
+    - In `apps/server/tests/audit/test_audit_rules.py`, Hypothesis with `max_examples=100`, fixtures through a replaced `fetch_meta`
+    - Include `direct=False` cases: a package that fails as a direct dependency yields a warning with the same reason
+    - **Property 42: Dependency audit decision rules**
+    - **Validates: Requirements 27.3, 27.4, 27.5, 27.6, 27.10**
+
+  - [ ] 1.6 Add CI workflows and Dependabot configuration
+    - Add `.github/workflows/ci.yml` with these jobs, all triggered on every pull request: `web` (pnpm install, `turbo run typecheck lint test build --filter=!@rvr/server`), `server` (`astral-sh/setup-uv`, `uv sync --frozen --all-groups`, `uv run ruff check`, `uv run ruff format --check`, `uv run mypy`, `uv run pytest`, run through `turbo run typecheck lint test --filter=@rvr/server`), `contracts` (`turbo run gen:contracts`, then `git diff --exit-code -- packages/contracts` so a stale artifact fails the job and names the file), and `audit` (`pnpm audit:deps`)
+    - Add `.github/workflows/dependency-audit.yml` with a weekly `schedule` trigger that runs `audit:deps` and uploads `deps-audit.json`
+    - Add `.github/dependabot.yml` with the `npm` ecosystem for the workspace root and each package, the `uv` ecosystem for `/apps/server` (use `pip` if the installed Dependabot does not support `uv.lock`), the `docker` ecosystem for `/apps/server`, and the `github-actions` ecosystem, all at a weekly interval with grouped minor and patch updates
+    - _Requirements: 26.6, 27.7, 27.8, 28.4_
+
+  - [ ] 1.7 Create the Python project in `apps/server`
+    - Create `apps/server/pyproject.toml` with `requires-python = ">=3.13"`, the `src` layout, packages `rvr_server` and `rvr_eval`, exact pins for every runtime dependency (`fastapi`, `starlette`, `uvicorn`, `pydantic`, `pydantic-settings`, `websockets`, `anyio`, `structlog`, `aiohttp`, `langchain-core`), the `eval` extra (`numpy`, `pillow`, `scikit-image`), and the dev dependency group (`ruff`, `mypy`, `pytest`, `pytest-asyncio`, `hypothesis`, `pytest-httpserver`, `pip-audit`, and optional `schemathesis`), using the versions in the design's Python dependency table. Do not add `httpx`, `replicate`, `slowapi`, `sharp`, any SSIM package, `huggingface-hub`, `langchain`, `langgraph`, `langchain-community`, `langchain-huggingface`, or `litellm`. Run `uv lock` and commit `uv.lock` and `.python-version` (3.13)
+    - Verify at install time that every pinned package installs on Python 3.13, that `websockets` 17.4 works with uvicorn 0.54.0, and that Hypothesis `@given` tests run next to `pytest-asyncio` 1.5. Also verify that `langchain-core` 1.8.2 installs on Python 3.13 with pydantic 2.14.3 and aiohttp 3.14.5, that `uv tree --invert --package httpx` lists only `langsmith`, and that `uv.lock` contains no `huggingface-hub`. Record every finding, and any package that needs a different Python version or pin, in `docs/install-notes-server.md` (task 1.4 copies them into the design's install-time table)
+    - Configure ruff (lint and format, with the `TID251` banned-api rule for `httpx`, `huggingface_hub`, and `langsmith` so project code never imports them), mypy in strict mode, and pytest (`asyncio_mode = "auto"`, `pythonpath = ["../../scripts"]`, markers `property`, a Hypothesis profile with `max_examples=100` and `deadline=None` loaded in `tests/conftest.py`)
+    - Create `apps/server/package.json` (`name: @rvr/server`, no dependencies) with scripts `build` (`uv build`), `typecheck` (`uv run mypy`), `lint` (`uv run ruff check . && uv run ruff format --check .`), `test` (`uv run pytest`), and `gen:contracts` (`uv run python -m rvr_server.contracts --out ../../packages/contracts`)
+    - Create `src/rvr_server/__init__.py`, `src/rvr_eval/__init__.py`, and the test support in `tests/support`: `asgi.py` (in-house ASGI driver for HTTP and WebSocket scopes, no `httpx`), and `provider.py` (session-scoped `pytest-httpserver` fixture that records requests and exposes `clear()`)
+    - In `tests/conftest.py` also add the autouse fixture `no_external_network` that records every socket connection attempt of the test process and fails the test when a host other than loopback is contacted (skipped for tests marked `live`)
+    - _Requirements: 26.2, 26.5, 27.1, 27.5_
+
+- [ ] 2. Implement configuration, ICE handling, and message models
+  - [ ] 2.1 Implement the settings loader in `apps/server/src/rvr_server/settings.py`
+    - Implement `Settings(BaseSettings)` with the fields, defaults, and ranges in the design (budget 500 to 30000 ms default 3000, sampling 0.5 to 2 default 1, rate limit positive integer default 120 parsed from base-10 digit strings only, `max_payload_bytes`, `audio_clip_seconds`, `port`, `allowed_origins` split from a comma-separated string, provider literal, `restoration_fallbacks` (comma-separated, no unknown provider, no duplicate, not the primary), model identifiers, model parameters (JSON objects of scalars), `hf_payload_mode`, `provider_max_attempts` (1 to 5, default 2), `provider_max_concurrency` (at least 1, default 4), HF endpoint URLs, TURN settings) and `allow_inf_nan=False` on float fields
+    - Hold provider tokens and TURN credentials as `SecretStr`. Implement `secret_values()`, `key_missing` (primary provider only), `usable_chain()` (providers with keys and endpoints, plus the variable names missing for dropped fallbacks), and `to_public()` returning only `PublicRestorationConfig`
+    - Implement `load_settings(env)` that converts a `ValidationError` into `ConfigIssue` records (field, reason, value omitted for secret fields) without logging the raw error text, and `startup` behavior: exit status 1 on any issue, and on a missing key or missing provider log the variable name and start in Unavailable mode
+    - _Requirements: 13.4, 13.10, 13.11, 14.1, 14.7, 14.11, 15.5, 23.2_
+
+  - [ ] 2.2 Implement the ICE configuration builder in `packages/core`
+    - Implement `buildIceServers(env, runtimeTurn)` with the Google STUN default and the TURN entry returned by the server's `GET /ice` response
+    - Implement `readViteEnv` that reads only `VITE_SIGNALING_URL`, `VITE_PROXY_URL`, and `VITE_STUN_URLS`
+    - _Requirements: 22.1, 22.2, 22.3, 22.5, 23.3_
+
+  - [ ]* 2.3 Write property test for configuration validation
+    - In `apps/server/tests/test_settings_property.py`, patch `os.environ` per example
+    - Include the attempts, concurrency, and fallback-list fields
+    - **Property 20: Configuration validation**
+    - **Validates: Requirements 13.4, 13.10, 13.11, 15.5**
+
+  - [ ]* 2.4 Write property test for ICE server list construction
+    - **Property 36: ICE server list construction**
+    - **Validates: Requirements 22.1, 22.2, 22.3, 22.5**
+
+  - [ ] 2.5 Implement the pydantic models
+    - In `models/signaling.py` implement `WireModel` (frozen, camelCase aliases, `extra="forbid"`), `SignalType`, `SignalMessage`, `SignalError`, and the error code constants `ERR_UNKNOWN_PARTICIPANT` (4404), `ERR_SPOOFED_SENDER` (4403)
+    - In `models/restoration.py` implement `ProxyErrorCode`, `ProxyErrorBody`, `PublicRestorationConfig`, `RestoreHeaders` (non-empty session id, integer sequence at least 0), `IceServer`, and `IceServersResponse`
+    - _Requirements: 2.2, 2.4, 14.6, 15.2, 22.5, 28.2_
+
+  - [ ] 2.6 Implement the contract export and the browser signaling schemas
+    - In `rvr_server/contracts.py` implement `python -m rvr_server.contracts --out <dir>`: build the app with default test settings, merge the signaling models into `components.schemas` through a custom `app.openapi`, write `openapi.json` and `signaling.schema.json` (`TypeAdapter(SignalMessage).json_schema()`) with sorted keys and 2-space indentation, and write the fixtures `vectors/signaling-valid.json` and `vectors/signaling-invalid.json`
+    - In `packages/contracts/src/signaling.ts` write the zod 4 schemas (`SignalMessageSchema`, `SignalErrorSchema`) that mirror the models. Do not rely on `z.fromJSONSchema`
+    - _Requirements: 28.1, 28.2, 28.3_
+
+  - [ ]* 2.7 Write property test for signaling message round trip and validation
+    - In `apps/server/tests/test_signaling_models_property.py`
+    - **Property 44: Signaling message round trip and validation**
+    - **Validates: Requirements 2.2, 28.2, 28.5**
+
+  - [ ] 2.8 Implement the tracing guard
+    - In `rvr_server/tracing.py` implement `tracing_issues(env)` (tracing flags `LANGSMITH_TRACING`, `LANGCHAIN_TRACING_V2`, and the other `LANGSMITH_` or `LANGCHAIN_` tracing and OTEL flags with a true-like value, and the `LANGSMITH_` or `LANGCHAIN_` API key, endpoint, and API URL variables with a non-empty value, reported by name only), `force_tracing_off(environ)` (sets `LANGSMITH_TRACING=false` and `LANGCHAIN_TRACING_V2=false`), and `STARTUP_TRACING_ISSUES`
+    - In `rvr_server/__init__.py` compute `STARTUP_TRACING_ISSUES` from `os.environ` and then call `force_tracing_off`, before any module imports LangChain, because LangSmith caches environment reads. Confirm the variable names against the installed `langchain-core` and `langsmith` (task 3.14)
+    - _Requirements: 14.8, 14.9_
+
+- [ ] 3. Implement the Restoration_Proxy and the provider runnables
+  - [ ] 3.1 Implement key redaction and structlog configuration in `rvr_server/logging.py`
+    - Implement `redact(text, secrets)` replacing each non-empty secret and its URL-encoded and base64 forms with `[REDACTED]`
+    - Implement `redaction_processor(secrets)` (recursive over the event dict, censoring keys named authorization, token, api_key, apikey, credential, secret, and password, and rendering exception text through `redact`) and `configure_logging(secrets)` that installs it last before rendering and routes standard-library loggers (uvicorn, aiohttp, langchain_core, langsmith) through `structlog.stdlib.ProcessorFormatter` with the same processor
+    - _Requirements: 14.1, 14.3_
+
+  - [ ] 3.2 Implement the clock, the sliding-window rate limiter, the session registry, and the cost ledger
+    - In `clock.py` implement the `Clock` protocol, `MonotonicClock`, and `ManualClock` (`advance(ms)`, and `sleep_ms` that advances the clock)
+    - In `ratelimit.py` implement `SlidingWindowRateLimiter(limit, clock)` with a sliding 60 s window per session, `try_acquire(session_id)` (synchronous, never awaits, guarded by a `threading.Lock`), `counts(session_id)`, and `forget(session_id)`. Rejected requests must not enter the window. `retry_after_sec` is at least 1
+    - In `registry.py` implement `SessionRegistry` (open, close, `is_active`, sessions per participant). In `cost.py` implement `CostRecord` and `CostLedger` that logs the record on session end and removes the session from the limiter afterward
+    - _Requirements: 15.1, 15.2, 15.4, 15.5, 15.6_
+
+  - [ ] 3.3 Implement the Restoration_Adapter Runnable contract and the Replicate runnable
+    - In `adapters/base.py` (and `adapters/__init__.py`) define `RestorationKind`, the frozen pydantic models `RestorationRequest` (kind, `payload` bytes with `repr=False`, content type, `deadline_ms`) and `RestorationResult` (kind, `payload`, content type, `provider_id`, `model_id`), the errors `RestorationError`, `ProviderError`, `TransientProviderError`, `BudgetExhausted`, and `MissingRecordingError`, and `RestorationRunnable(Runnable[RestorationRequest, RestorationResult])` with `provider_id`, `video_model_id`, `audio_model_id`, a sync `invoke` that raises `NotImplementedError`, and an async `ainvoke` that each concrete runnable implements
+    - In `adapters/replicate.py` implement `ReplicateRunnable` with aiohttp: create a prediction with `Prefer: wait`, poll `urls.get` until completion or the request deadline, and download the output. Merge the configured model parameters into the prediction input. Restrict the output URL to `https` and an injectable host allowlist (default `replicate.delivery` and subdomains, `api.replicate.com`), do not send the Authorization header to it, set the Authorization header only inside the runnable, and pass provider error text through `redact()`. Use an aiohttp timeout of the time left before `deadline_ms` plus `PROVIDER_GRACE_MS`. Translate `aiohttp.ClientError`, timeouts, and HTTP 429, 500, 502, and 504 into `TransientProviderError`, and every other failure into `ProviderError`, with redacted messages and `from None`. Do not use the `replicate` package
+    - _Requirements: 13.3, 13.4, 13.13, 14.3, 14.5_
+
+  - [ ] 3.4 Implement the record, replay, and passthrough runnables
+    - In `adapters/recording.py` implement `RecordedResponse`, the `RecordingStore` protocol, `JsonDirStore`, `record_key` (sha256 of model id, kind, and request bytes), `RecordRunnable` (wraps a runnable and stores the response bytes and the latency measured with the injected `Clock`), and `ReplayRunnable` (takes a `ManualClock` and advances it by the recorded latency). A missing key raises `MissingRecordingError` and never creates a network client
+    - In `adapters/passthrough.py` implement `PassthroughRunnable`, which returns the request payload unchanged as a `RestorationResult`. The harness uses it as a baseline
+    - _Requirements: 13.3, 25.6_
+
+  - [ ] 3.5 Implement the Hugging Face endpoint runnable
+    - In `adapters/huggingface.py` implement `HuggingFaceEndpointRunnable` with aiohttp only: POST to `HF_VIDEO_ENDPOINT_URL` or `HF_AUDIO_ENDPOINT_URL` with `Authorization: Bearer <token>` (set only inside the runnable). With `HF_PAYLOAD_MODE=bytes` send the raw media bytes with the request content type. With `json` send `{"inputs": <base64>, "parameters": {...}}` built from the model parameters. The response body is the restored media bytes in both modes
+    - Map HTTP 503 loading responses to `ProviderError` (no retry on the same endpoint), HTTP 429, 500, 502, and 504, connection errors, and timeouts to `TransientProviderError`, and other failures to `ProviderError`, with redacted messages and `from None`. Do not import `huggingface_hub`
+    - _Requirements: 13.3, 13.4, 13.5, 13.13, 14.5_
+
+  - [ ] 3.6 Implement the Restoration_Proxy router
+    - In `routers/restoration.py` implement `POST /restore/frame`, `POST /restore/audio`, `GET /restore/health` (frame path, counts toward the limit), and `GET /restore/config` (`response_model=PublicRestorationConfig`), with `responses=` entries and `ProxyErrorBody` models so OpenAPI documents every error code, and header parameters declared for documentation
+    - Implement one ordered gate dependency per endpoint: availability (503), content-length and streamed body limit (413), `RestoreHeaders` and content type and magic bytes (400), session check (404), then rate limit (429 with `Retry-After`), then build a `RestorationRequest` with `deadline_ms = clock.now_ms() + latency_budget_ms` and call the Restoration_Adapter chain with `ainvoke` and an explicit config that attaches no callbacks, inside `anyio.fail_after(latency_budget + grace)`
+    - Register exception handlers: `ProxyFailure` to `ProxyErrorBody` (every message through `redact()`), `RequestValidationError` to 400 `MALFORMED_REQUEST` with a fixed message, and a catch-all to 500 `INTERNAL_ERROR` with a fixed message. Map `BudgetExhausted` and `TimeoutError` to 504 `PROVIDER_TIMEOUT`, `ProviderError` to 502 `PROVIDER_ERROR`, and any other exception, including LangChain exceptions, to 500
+    - Call `limiter.try_acquire` once per request in the gate, and never inside the chain, so retries and fallbacks do not change the count
+    - _Requirements: 13.14, 14.2, 14.3, 14.5, 14.6, 14.7, 15.1, 15.2, 15.6, 15.7, 28.1_
+
+  - [ ] 3.7 Implement the frontend build secret scan script
+    - Implement `scripts/verify-no-secrets.ts` that scans `apps/web/dist` for the values of all server secrets (read from the environment) and known token patterns, and exits non-zero on any match
+    - Add it as a post-build step for `apps/web`
+    - _Requirements: 14.4_
+
+  - [ ]* 3.8 Write unit tests for the provider runnables
+    - In `apps/server/tests/restoration/test_provider_http.py`, use `pytest-httpserver` handlers shaped like recorded responses for Replicate (create, poll, output download, output URL outside the allowlist) and Hugging Face endpoints (raw-bytes and JSON modes, 503 loading, 429 and 500 transient). Assert that 429 and 500 raise `TransientProviderError`, 503 and 4xx raise `ProviderError`, and that no exception text contains the token
+    - Assert URL, method, and Authorization header shape
+    - _Requirements: 13.3, 13.4, 13.13, 14.5_
+
+  - [ ]* 3.9 Write property test for provider key secrecy
+    - In `apps/server/tests/restoration/test_prop_28_key_secrecy.py`, capture structlog and standard-library log output (including the `langchain_core` logger), response bodies, and headers, and assert no secret appears. Also assert that `repr(settings)` and the OpenAPI document contain no secret, and raise exceptions whose message echoes the key from scripted runnables inside the `with_retry` and `with_fallbacks` wrappers and from LangChain itself
+    - **Property 28: Provider key secrecy**
+    - **Validates: Requirements 14.1, 14.3, 14.4**
+
+  - [ ]* 3.10 Write property test for provider and model routing with proxy-attached key
+    - In `apps/server/tests/restoration/test_prop_19_routing.py`, build the chain with `build_restoration_chain` against the fake provider server and assert the `Runnable` contract, the target, the key, and the result identifiers
+    - **Property 19: Provider and model routing with proxy-attached key**
+    - **Validates: Requirements 13.3, 13.4, 13.5, 14.5**
+
+  - [ ]* 3.11 Write property test for request validation without provider call
+    - In `apps/server/tests/restoration/test_prop_29_validation.py`
+    - **Property 29: Request validation without provider call**
+    - **Validates: Requirements 14.6, 14.7**
+
+  - [ ]* 3.12 Write property test for rate limit enforcement and recovery
+    - In `apps/server/tests/restoration/test_prop_30_rate_limit.py`, include requests whose provider script retries and falls back, and assert the window gains one entry per accepted request
+    - **Property 30: Rate limit enforcement and recovery**
+    - **Validates: Requirements 15.1, 15.2, 15.4, 15.7**
+
+  - [ ]* 3.13 Write property test for request accounting
+    - In `apps/server/tests/restoration/test_prop_31_accounting.py`, use scripted provider outcomes with retries and fallbacks
+    - **Property 31: Request accounting**
+    - **Validates: Requirements 15.6, 15.7**
+
+  - [ ] 3.14 Add the chain test fakes and the langchain-core compatibility check
+    - In `tests/support/fakes.py` implement `ScriptedRunnable` (a `RestorationRunnable` that follows a per-call script of success bytes, `TransientProviderError`, `ProviderError`, or a hang, advances the `ManualClock` by a scripted latency, and records call order and the `deadline_ms` it saw) and a `ProbeRunnable` that records the callback handlers present in the config it receives
+    - In `tests/test_langchain_compat.py` verify, and write the results to `docs/install-notes-server.md`: `langchain-core` imports on Python 3.13, an async-only `RestorationRunnable` subclass works with `with_retry` and `with_fallbacks` through `ainvoke`, the `with_retry` argument names and that no wait happens between attempts with `wait_exponential_jitter=False`, that `with_fallbacks` re-raises the first handled error and lets an unhandled exception propagate at once, that `RunnableConfig.max_concurrency` does not cap independent `ainvoke` calls, that pydantic 2.14 models with a `bytes` field work as Runnable input and output, that `get_debug()` and `get_verbose()` are false, and that `huggingface_hub` is neither installed nor imported by any module under `src`
+    - If a behavior differs from the design, record the difference in the notes file and adjust the chain design in task 3.15 before it starts
+    - _Requirements: 13.3, 13.12, 13.13, 14.8_
+
+  - [ ] 3.15 Implement the deadline guard, the model registry, and the chain factory
+    - In `adapters/guard.py` implement `GuardedRunnable` (raises `BudgetExhausted` when the injected `Clock` is at or past `deadline_ms`, acquires a slot from a shared `anyio.CapacityLimiter` within the remaining time, re-checks the deadline after the wait, and always releases the slot)
+    - In `adapters/registry.py` implement `ProviderSpec` and `MODEL_REGISTRY` (`replicate`, `huggingface`) with the required environment variables per provider. In `adapters/chain.py` implement `build_restoration_chain(settings, session, clock)`: for each provider in the chain build the leaf, wrap it in `GuardedRunnable`, apply `with_retry(retry_if_exception_type=(TransientProviderError,), wait_exponential_jitter=False, stop_after_attempt=settings.provider_max_attempts)`, and combine the legs with `with_fallbacks(..., exceptions_to_handle=(ProviderError,))`. Use a registry factory and not `configurable_alternatives`, as the design explains
+    - Always invoke the chain with an explicit config that attaches no callbacks. Do not use `RunnableConfig.max_concurrency` for the cross-request cap
+    - _Requirements: 13.3, 13.4, 13.5, 13.12, 13.13, 13.14, 13.15, 14.10, 14.11_
+
+  - [ ]* 3.16 Write property test for provider failover ordering
+    - In `apps/server/tests/restoration/test_prop_45_failover.py`, use `ScriptedRunnable` legs and the `ManualClock`
+    - **Property 45: Provider failover ordering**
+    - **Validates: Requirements 13.5, 13.12, 13.13**
+
+  - [ ]* 3.17 Write property test for retry and concurrency bounded by the Latency_Budget
+    - In `apps/server/tests/restoration/test_prop_46_budget.py`, use scripted latencies on the `ManualClock`, assert that no attempt starts at or after the deadline, and assert that in-flight calls never exceed the configured concurrency
+    - **Property 46: Retry and concurrency bounded by the Latency_Budget**
+    - **Validates: Requirements 13.13, 13.14, 13.15**
+
+  - [ ]* 3.18 Write property test for disabled tracing
+    - In `apps/server/tests/restoration/test_prop_47_tracing.py`, generate environment mappings for `tracing_issues` and `force_tracing_off`, assert that `create_app` exits with status 1 when an issue exists, and run requests through a chain with a `ProbeRunnable` to assert that no tracer is attached, that `get_debug()` and `get_verbose()` are false, and that `no_external_network` records only loopback hosts
+    - **Property 47: Tracing disabled and content stays on the provider path**
+    - **Validates: Requirements 14.8, 14.9, 14.10**
+
+  - [ ]* 3.19 Write unit tests for the chain and the error mapping
+    - In `apps/server/tests/restoration/test_chain_units.py`, cover the budget boundary (an attempt starting exactly at the deadline is not made), `BudgetExhausted` winning over an earlier `ProviderError`, the fallback list with a dropped provider, and the proxy error mapping (`BudgetExhausted` and `TimeoutError` to 504, `ProviderError` to 502, a `LangChainException` to 500 with a fixed message)
+    - _Requirements: 13.12, 13.13, 13.14, 14.3_
+
+- [ ] 4. Implement the Signaling_Server, the application factory, and the contracts
+  - [ ] 4.1 Implement the signaling router and hub
+    - In `hub.py` implement `SignalingHub` (connections with bounded outbound queues, `try_register`, `unregister`, `route(msg, sender)` returning `ERR_SPOOFED_SENDER`, `ERR_UNKNOWN_PARTICIPANT`, or delivered, and registry updates on OFFER, DECLINE, and HANGUP) and `origin_allowed`
+    - In `routers/signaling.py` implement the `/signal` WebSocket route: origin check and duplicate-id check before `accept()` (close code 1008), `SignalMessage.model_validate_json` per frame, close code 1007 for invalid frames, `SignalError` replies, and cleanup in `finally`
+    - Provide no code path that carries media, chat, or whiteboard payloads
+    - _Requirements: 1.2, 1.4, 2.2, 2.4, 23.4, 28.5_
+
+  - [ ] 4.2 Implement security middleware, TURN credential providers, and the ICE route
+    - In `middleware.py` implement `SecurityHeadersMiddleware` (pure ASGI) and a CORS setup helper using Starlette `CORSMiddleware` limited to `ALLOWED_ORIGINS`, the headers `Content-Type`, `X-Session-Id`, `X-Frame-Seq`, `X-Clip-Seq`, and `Retry-After` exposed
+    - In `turn.py` implement `TurnProvider`, `HmacTurnProvider` (stdlib `hmac` and `hashlib`, username `<expiry>:<participant>`), and `StaticTurnProvider`. In `routers/ice.py` implement `GET /ice` returning `IceServersResponse`
+    - _Requirements: 22.2, 22.5, 23.4_
+
+  - [ ] 4.3 Implement the application factory and entry points
+    - In `app.py` implement `create_app(settings=None, *, adapter=None, clock=None, registry=None)`: load and validate settings (exit 1 with logged issues on failure), exit 1 and log the variable names when `STARTUP_TRACING_ISSUES` is not empty, `configure_logging`, build `AppState` on `app.state.rvr`, add the middleware in the design order, include the signaling, ICE, and restoration routers, add `GET /healthz`, create and close the shared `aiohttp.ClientSession` in the lifespan, build the Restoration_Adapter with `build_restoration_chain(settings, session, clock)` unless an `adapter` was injected, log the variable names that `usable_chain()` dropped, and write the `CostRecord` when a session ends
+    - Implement `__main__.py` (`uvicorn.run(..., factory=True)`) and `tests/support/apps.py` with `make_app(**overrides)` that builds the app with a `ManualClock`, a fake runnable (`ScriptedRunnable` or `PassthroughRunnable`) or the real chain, and test settings
+    - _Requirements: 14.7, 14.9, 14.11, 15.6, 23.2, 23.4_
+
+  - [ ] 4.4 Generate and commit the Contract_Artifacts and add the contract tests
+    - Run `turbo run gen:contracts` and commit `packages/contracts/openapi.json`, `signaling.schema.json`, `src/api.d.ts`, and the `vectors/signaling-*.json` fixtures
+    - Add `packages/contracts/src/signaling.check.ts` with the type-level assertion `satisfies z.ZodType<components['schemas']['SignalMessage']>` (and the same for `SignalError`), and a Vitest test that validates `signaling-valid.json` and `signaling-invalid.json` with the zod schemas
+    - Add a pytest test that asserts the OpenAPI document lists every `/restore/*` route and every `ProxyErrorCode`
+    - _Requirements: 28.1, 28.2, 28.3, 28.4_
+
+  - [ ]* 4.5 Write property test for signaling routing by identifier
+    - **Property 4: Signaling routing by identifier**
+    - **Validates: Requirements 2.2, 2.4**
+
+  - [ ]* 4.6 Write property test for the WebSocket origin allowlist
+    - **Property 37: WebSocket origin allowlist**
+    - **Validates: Requirements 23.4**
+
+  - [ ]* 4.7 Write unit tests for the signaling server
+    - Use the in-house ASGI driver and one live uvicorn test with `websockets` clients. Only the five signaling types are forwarded, malformed frames close with 1007, a rejected origin gets HTTP 403, and nothing else is carried
+    - _Requirements: 1.4, 2.4, 23.4_
+
+  - [ ]* 4.8 Write property test for TURN credential minting
+    - **Property 43: TURN credential minting**
+    - **Validates: Requirements 22.5**
+
+- [ ] 5. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [ ] 6. Implement the video pipeline
+  - [ ] 6.1 Implement frame encoding transforms in `packages/core`
+    - Implement `quantizeGray16`, `encodeFrame` (resize to 160x120 or 320x240 and quantize in Grayscale_4bit), and `fitAspect`
+    - Defaults: `Grayscale_4bit` and `Standard`
+    - Write the shared vector file `packages/contracts/vectors/quantize.json` (expected output of `quantizeGray16` for all 256 gray levels and a set of sample colors) from the implementation, so the Python harness test (task 16.12) checks the same values
+    - _Requirements: 4.3, 10.2, 10.3, 10.5, 11.2, 11.3, 11.5_
+
+  - [ ] 6.2 Implement picture settings and transmission validation
+    - Implement `setPicture`, `resetPicture`, `isSaturationEnabled`, `validateTransmission`, and `bandwidthWarning`
+    - _Requirements: 8.2, 8.3, 8.4, 9.1, 9.2, 9.5_
+
+  - [ ] 6.3 Implement the FrameCodec with WebCodecs and canvas fallback in `apps/web`
+    - Implement `createFrameCodec()` that uses `VideoEncoder` and `VideoDecoder` when available and an `OffscreenCanvas` JPEG pipeline otherwise
+    - Reconfigure mode, profile, frame rate, and bitrate at the next keyframe without renegotiating the Peer_Connection
+    - _Requirements: 4.4, 4.5, 8.1, 9.3, 10.4, 11.4_
+
+  - [ ]* 6.4 Write property test for encoded frame format
+    - **Property 15: Encoded frame format**
+    - **Validates: Requirements 10.2, 10.3, 11.2, 11.3**
+
+  - [ ]* 6.5 Write property test for aspect ratio
+    - **Property 8: Aspect ratio preserved on resize**
+    - **Validates: Requirements 4.3**
+
+  - [ ]* 6.6 Write property test for picture and transmission range validation
+    - **Property 12: Picture and transmission range validation**
+    - **Validates: Requirements 8.2, 9.1, 9.2**
+
+  - [ ]* 6.7 Write property test for picture reset and grayscale saturation lock
+    - **Property 13: Picture reset and grayscale saturation lock**
+    - **Validates: Requirements 8.3, 8.4**
+
+  - [ ]* 6.8 Write property test for the bandwidth warning
+    - **Property 14: Bandwidth warning**
+    - **Validates: Requirements 9.5**
+
+- [ ] 7. Implement LPC-10 voice
+  - [ ] 7.1 Implement the LPC10_Vocoder in `packages/core`
+    - Implement `resampleTo8k`, `encode` (180-sample, 54-bit frames), and `decode` with repeat-previous-parameters concealment for lost or corrupt frames
+    - _Requirements: 12.1, 12.2, 12.3, 12.4_
+
+  - [ ] 7.2 Implement mute and volume controls
+    - Skip `encode` input when mute is on so no frames are produced
+    - Apply `out[i] = clamp(in[i] * gain, -1, 1)` on playback
+    - _Requirements: 5.2, 5.3_
+
+  - [ ] 7.3 Implement the AudioWorklet LPC-10 processor in `apps/web`
+    - Implement `LpcWorkletProcessor` that runs encode and decode off the main thread and exchanges frames over a `MessagePort`
+    - Register the processor and add level metering output at least 10 times per second
+    - _Requirements: 5.1, 12.6_
+
+  - [ ]* 7.4 Write property test for LPC-10 frame rate and duration round trip
+    - **Property 16: LPC-10 frame rate and duration round trip**
+    - **Validates: Requirements 12.1, 12.2, 12.3, 12.5**
+
+  - [ ]* 7.5 Write property test for LPC-10 loss concealment
+    - **Property 17: LPC-10 loss concealment**
+    - **Validates: Requirements 12.4**
+
+  - [ ]* 7.6 Write property test for mute and volume
+    - **Property 9: Mute and volume**
+    - **Validates: Requirements 5.2, 5.3**
+
+- [ ] 8. Implement chat
+  - [ ] 8.1 Implement Talk_Window chat logic in `packages/core`
+    - Implement `validateMessage` (1000 characters), `routeChat`, `paneFor`, `formatMessage`, and Undelivered marking on send failure
+    - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5_
+
+  - [ ]* 8.2 Write property test for chat routing and display
+    - **Property 10: Chat routing and display**
+    - **Validates: Requirements 6.1, 6.2, 6.3**
+
+  - [ ]* 8.3 Write property test for the message length limit
+    - **Property 11: Message length limit**
+    - **Validates: Requirements 6.5**
+
+- [ ] 9. Implement the Phone_Book
+  - [ ] 9.1 Implement Phone_Book validation and IndexedDB store
+    - Implement pure `addContact`, `editContact`, `deleteContact` and `createIdbPhoneBook()` using `idb` (store `contacts`, keyPath `address`)
+    - Persist after every accepted change and load at startup. Record missed-call entries
+    - _Requirements: 19.1, 19.2, 19.3, 19.4, 19.5, 19.6_
+
+  - [ ]* 9.2 Write property test for Phone_Book invariants
+    - **Property 33: Phone book invariants**
+    - **Validates: Requirements 19.1, 19.2, 19.4, 19.5, 19.6**
+
+- [ ] 10. Implement the Whiteboard
+  - [ ] 10.1 Implement the whiteboard sync wrapper in `apps/web/src/whiteboard/sync.ts`
+    - Implement `createWhiteboardSync` with the zod `WbMessageSchema`, changed-element detection against the last version sent or received, a 50 ms coalescing flush on the injected Clock, `pending` buffering until `attachScene`, `onRemoteMessage` using the injected `reconcile`, `onChannelOpen` full-set send, and `clear` using `makeClearedElements`
+    - Keep the module free of static imports from `@excalidraw/excalidraw` so it stays in the main chunk
+    - _Requirements: 20.1, 20.3, 20.4, 20.5, 20.9_
+
+  - [ ]* 10.2 Write property test for whiteboard sync convergence
+    - Use the real `reconcileElements` exported by `@excalidraw/excalidraw` as the merge, and apply the same updates in different orders, with duplicates and batch splits, to two replicas
+    - **Property 34: Whiteboard convergence**
+    - **Validates: Requirements 20.1, 20.3, 20.4, 20.9**
+
+  - [ ] 10.3 Implement the lazy-loaded Whiteboard window
+    - Create `WhiteboardPanel.tsx` that loads `ExcalidrawBoard.tsx` with `React.lazy` on first open, shows a loading state, calls `sync.attachScene` when ready, and wires `onChange` to `sync.onLocalChange` and data-channel messages to `sync.onRemoteMessage` and `sync.onChannelOpen`
+    - In `ExcalidrawBoard.tsx` pass `theme="dark"`, a Halloween `initialData.appState`, `UIOptions` that hide image insertion and the built-in reset canvas, and a custom clear action that calls `sync.clear()`, and use `updateScene` with `CaptureUpdateAction.NEVER` for remote merges
+    - Add `whiteboard.css` overriding Excalidraw CSS variables with the Halloween tokens
+    - _Requirements: 20.2, 20.3, 20.6, 20.7, 20.8_
+
+  - [ ] 10.4 Add the bundle-split verification script
+    - Implement `scripts/verify-bundle-split.ts` that reads the Vite manifest in `apps/web/dist` and fails if the entry chunk statically imports any chunk containing `@excalidraw/excalidraw`
+    - _Requirements: 20.7_
+
+- [ ] 11. Implement layout persistence and theme
+  - [ ] 11.1 Implement layout persistence and Halloween_Theme tokens
+    - Implement `saveLayout`, `loadLayout` (defaults on bad JSON, key `rvr.layout`), `contrastRatio`, and `TEXT_PAIRS` covering every theme foreground and background pair
+    - Define the eight window ids and the theme design tokens in `packages/core/src/theme.ts`
+    - _Requirements: 21.1, 21.2, 21.3, 21.4, 21.6_
+
+  - [ ]* 11.2 Write property test for layout round trip and contrast
+    - **Property 35: Layout round trip and contrast**
+    - **Validates: Requirements 21.3, 21.4, 21.6**
+
+  - [ ] 11.3 Implement the Halloween CU-SeeMe skin on top of shadcn
+    - Implement `scripts/gen-theme-css.ts` that reads the tokens from `packages/core/src/theme.ts` and writes `apps/web/src/styles/theme.generated.css`
+    - Write `styles/skin.css` with beveled gray chrome, title bars, a self-hosted pixel font, a high-contrast focus ring, and the orange, purple, and green palette on near-black, and map the shadcn CSS variables in `index.css` to the skin tokens
+    - Add a unit test that compares the generated CSS color values with `TEXT_PAIRS`
+    - _Requirements: 21.2, 21.6_
+
+  - [ ] 11.4 Implement react-rnd windows and the layout store
+    - Implement `windows/RndWindow.tsx` wrapping `react-rnd` with title-bar drag, resize handles, z-order on focus, and keyboard control (arrow keys move by 8 px, Shift with arrow keys resizes), and `windows/WindowHost.tsx` rendering the eight windows
+    - Implement `stores/layoutStore.ts` (zustand 5 with `persist` and a custom storage using `saveLayout` and `loadLayout`, key `rvr.layout`)
+    - _Requirements: 21.1, 21.3, 21.4, 21.5_
+
+- [ ] 12. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [ ] 13. Implement session management
+  - [ ] 13.1 Implement SessionManager in `apps/web`
+    - Implement `Session`, `ParticipantSlot`, `startCall`, `addSlot` (capacity 1), `onSetupTimeout` (30 s, with TURN hint when no TURN server is configured), `onConnectionLost` (10 s), and `endSession` closing the Peer_Connection, stopping the restoration pipeline, and releasing camera and microphone
+    - Use `buildIceServers` and the injected Clock. Continue audio only when the camera is denied or unavailable
+    - _Requirements: 1.1, 1.3, 1.5, 1.6, 1.7, 2.1, 2.3, 7.2, 7.3, 7.4, 22.4_
+
+  - [ ] 13.2 Implement Caller ID handling
+    - Implement `onIncomingOffer`, `resolveDisplayName` using the Phone_Book, accept, decline, and the 30 s timer that sends a decline and records one missed call
+    - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6_
+
+  - [ ] 13.3 Implement the signaling client with reconnection
+    - Implement a WebSocket client against `/signal?participantId=...` that reconnects with backoff, exposes a reconnecting state for the UI, and validates every incoming message with the zod schemas from `@rvr/contracts/signaling`, ignoring invalid messages
+    - _Requirements: 23.5_
+
+  - [ ]* 13.4 Write property test for offer addressing
+    - **Property 1: Offer addressing**
+    - **Validates: Requirements 1.1**
+
+  - [ ]* 13.5 Write property test for session timeouts
+    - **Property 2: Session timeouts**
+    - **Validates: Requirements 1.5, 1.6**
+
+  - [ ]* 13.6 Write property test for teardown
+    - **Property 3: Teardown releases resources**
+    - **Validates: Requirements 1.7**
+
+  - [ ]* 13.7 Write property test for the single participant slot
+    - **Property 5: Single participant slot in v1**
+    - **Validates: Requirements 2.1, 2.3**
+
+  - [ ]* 13.8 Write property test for Caller ID resolution and timeout
+    - **Property 6: Caller ID name resolution and unanswered timeout**
+    - **Validates: Requirements 3.5, 3.6**
+
+- [ ] 14. Implement the browser restoration pipeline
+  - [ ] 14.1 Implement the Sampler and audio clipper in `packages/core`
+    - Implement `createSampler(rateFps)` selecting frames spaced at least `1000 / rate` ms apart, and `createAudioClipper(clipSeconds, sampleRate)` producing contiguous clips
+    - _Requirements: 13.1, 13.2, 13.10_
+
+  - [ ] 14.2 Implement the restoration controller
+    - Implement `Ctl`, `classify`, `step`, `onRateLimited`, `mayRequest`, `onProbeResult`, and the 30 s probe scheduling using the injected Clock
+    - _Requirements: 13.8, 15.3, 16.2, 16.3, 16.4, 16.6_
+
+  - [ ] 14.3 Implement the browser RestorationClient
+    - Implement `restoreFrame`, `restoreAudio`, `probe`, and `fetchConfig` against the proxy base URL, mapping 429 to `rateLimited` with `retryAfterSec` and other failures to `error`
+    - Send only to the Restoration_Proxy, never to a provider. Import `ProxyErrorCode`, `ProxyErrorBody`, and `PublicRestorationConfig` from the generated `@rvr/contracts/api` types and read the `Retry-After` header and `retryAfterSec`
+    - _Requirements: 13.1, 13.2, 14.2, 15.3_
+
+  - [ ] 14.4 Implement the restored presenter, lag calculation, and AuthenticRing
+    - Implement `present` (drops sequence numbers not greater than the last shown), `current`, `computeLagSec`, `formatLag` (one decimal), and fallback label handling
+    - Implement `AuthenticRing` retaining frames for at least `2 * latencyBudgetMs + 1000 / samplingRateFps` with a byte bound and oldest-first eviction
+    - _Requirements: 13.7, 17.1, 17.2, 17.3, 17.4, 17.5, 18.4_
+
+  - [ ] 14.5 Implement the receive-side restoration pipeline orchestration
+    - Implement `onAuthenticFrame` rendering the authentic frame first on a path that never awaits restoration, then sampling, gating with `mayRequest`, the Latency_Budget abort timer, and presenting in-budget results
+    - Implement `onDecodedAudio` and the AudioRouter that always plays authentic audio, plays restored clips only in Restored_Only, discards late clips, and skips audio first when rate limited
+    - Show the rate-limited and restoration-unavailable indicators, schedule probes, expose `stop()`, and send nothing when restoration is disabled
+    - _Requirements: 13.1, 13.2, 13.6, 13.8, 13.9, 15.3, 16.1, 16.3, 16.5, 16.7_
+
+  - [ ]* 14.6 Write property test for sampling, clipping, and request gating
+    - **Property 18: Sampling, clipping, and request gating**
+    - **Validates: Requirements 13.1, 13.2, 13.8**
+
+  - [ ]* 14.7 Write property test for the restoration fallback state machine
+    - **Property 24: Restoration fallback state machine**
+    - **Validates: Requirements 16.2, 16.3, 16.4, 16.6**
+
+  - [ ]* 14.8 Write property test for restored presentation order
+    - **Property 23: Restored presentation order**
+    - **Validates: Requirements 13.7**
+
+  - [ ]* 14.9 Write property test for restored pane selection and fallback
+    - **Property 22: Restored pane selection and fallback**
+    - **Validates: Requirements 13.6, 16.1, 17.5**
+
+  - [ ]* 14.10 Write property test for restoration lag reporting
+    - **Property 26: Restoration lag reporting**
+    - **Validates: Requirements 17.1, 17.2, 17.3, 17.4**
+
+  - [ ]* 14.11 Write property test that the authentic path is never delayed
+    - **Property 21: Authentic path is never delayed**
+    - **Validates: Requirements 13.9, 16.5**
+
+  - [ ]* 14.12 Write property test for late audio clips
+    - **Property 25: Late audio clips are discarded**
+    - **Validates: Requirements 16.7**
+
+  - [ ]* 14.13 Write property test for rate-limited fallback and resume
+    - **Property 32: Rate-limited fallback and resume**
+    - **Validates: Requirements 15.3**
+
+  - [ ] 14.14 Replay the fallback scenarios through the restoration controller
+    - In `apps/web/test/fallback-scenarios.test.ts`, read `packages/contracts/vectors/fallback-scenarios.json` (written by the Python harness in task 16.5), map each recorded proxy response to a `ClientResult`, run it through `classify`, `step`, `mayRequest`, and `RestoredPresenter`, and assert the expected Requirement 16 result (late frame shows the authentic frame with lag 0.0 and the fallback label, three consecutive late frames give Unavailable and a 30 s probe, a proxy error gives Unavailable)
+    - _Requirements: 25.5, 16.1, 16.2, 16.3, 16.4_
+
+- [ ] 15. Implement view composition
+  - [ ] 15.1 Implement view modes and the no-signal check in `packages/core`
+    - Implement `allowedViewModes`, `compose` (matched frame by `seq`), and `isNoSignal(lastFrameTime, now)` with a 3 s threshold
+    - _Requirements: 4.2, 18.1, 18.2, 18.4, 18.5_
+
+  - [ ]* 15.2 Write property test for view mode composition
+    - **Property 27: View mode composition**
+    - **Validates: Requirements 18.1, 18.2, 18.4, 18.5**
+
+  - [ ]* 15.3 Write property test for the no-signal indicator
+    - **Property 7: No-signal indicator**
+    - **Validates: Requirements 4.2**
+
+- [ ] 16. Implement the Evaluation_Harness (Python, `rvr_eval`)
+  - [ ] 16.1 Implement dataset metadata validation and the split check
+    - In `rvr_eval/dataset.py` implement the pydantic `SampleMeta` and `DatasetManifest`, `validate_sample` (all required fields, allowed licenses) and `check_split`
+    - Add the Attribution_Record fields, a manifest at `apps/server/eval/manifest.json` sourcing NASA Image and Video Library and Internet Archive samples, and the documented tuning and held-out split
+    - _Requirements: 24.1, 24.2, 24.3, 24.4, 24.5, 24.6, 24.7_
+
+  - [ ] 16.2 Implement PSNR and SSIM metrics with scikit-image
+    - In `rvr_eval/metrics.py` implement `to_luma` (`round(0.299 R + 0.587 G + 0.114 B)` with numpy), `psnr` (`peak_signal_noise_ratio(data_range=255)`, `inf` when identical), `cap_psnr` (100 dB), `ssim` (`structural_similarity` with `data_range=255`, `win_size=11`, `gaussian_weights=True`, `sigma=1.5`, `use_sample_covariance=False`, `K1=0.01`, `K2=0.03`), and `percentile95` (nearest rank)
+    - Raise `ValueError` for mismatched shapes and for images smaller than 11x11. Confirm against the known vectors that `win_size=11` gives the Wang et al. window with the installed scikit-image
+    - _Requirements: 25.2, 25.4, 25.10_
+
+  - [ ] 16.3 Implement image IO and the degrade function
+    - In `rvr_eval/imageio.py` implement `load_frame(path)`, `decode_png`, `encode_png`, and `resize_to` with Pillow (`Image.LANCZOS`), keeping the default decompression-bomb limit
+    - In `rvr_eval/degrade.py` implement `quantize_gray16` and `encode_frame` (160x120 or 320x240, 16 gray levels with `level * 17`) and read the shared vector file `packages/contracts/vectors/quantize.json` in tests
+    - _Requirements: 10.2, 10.3, 11.2, 11.3, 25.1, 25.9_
+
+  - [ ] 16.4 Implement `run_evaluation`, report writing, model comparison, and the CLI
+    - In `rvr_eval/harness.py` degrade each sample with `encode_frame`, pass it through the Restoration_Adapter runnable as a `RestorationRequest` with `deadline_ms = math.inf` (no retry or fallback wrapper, so one attempt per sample, and a `PassthroughRunnable` baseline option), resize the restored image to the reference size, compute luma metrics, and honor the Rate_Limit with `SlidingWindowRateLimiter` and the injected `Clock` (sleep on `retry_after_sec`)
+    - In replay mode, use a `ManualClock` advanced by the recorded `latency_ms` so reports are identical across runs. In `rvr_eval/report.py` implement `Report`, `compare_reports`, and `write_report` (sorted keys, 6-decimal rounding, `allow_nan=False`, PSNR capped at 100 dB)
+    - In `rvr_eval/__main__.py` implement `run` (live or replay) and `compare` commands
+    - _Requirements: 25.1, 25.3, 25.4, 25.6, 25.7, 25.8, 25.10_
+
+  - [ ] 16.5 Implement fallback scenario generation
+    - In `rvr_eval/fallback.py` run each configured delay or failure scenario against the real proxy (`make_app` with a faulty runnable and a `ManualClock`), record the HTTP status, error code, retry-after, and elapsed time per request, and write `packages/contracts/vectors/fallback-scenarios.json` with the expected Requirement 16 result per scenario
+    - _Requirements: 25.5, 16.1, 16.2, 16.3_
+
+  - [ ]* 16.6 Write property test for sample and split validation
+    - **Property 38: Sample metadata and split validation**
+    - **Validates: Requirements 24.2, 24.3, 24.4, 24.6, 24.7**
+
+  - [ ]* 16.7 Write property test for evaluation metrics and report
+    - **Property 39: Evaluation metrics and report**
+    - **Validates: Requirements 25.1, 25.2, 25.3, 25.4, 25.9, 25.10**
+
+  - [ ]* 16.8 Write property test for replay determinism and comparison
+    - **Property 40: Replay determinism and comparison**
+    - **Validates: Requirements 25.6, 25.7**
+
+  - [ ]* 16.9 Write property test that evaluation honors the rate limit
+    - **Property 41: Evaluation honors the rate limit**
+    - **Validates: Requirements 25.8**
+
+  - [ ] 16.10 Implement the dataset curation script
+    - In `rvr_eval/curate.py` extract frames with the system `ffmpeg` binary through `subprocess.run` with an argument list (`shell=False`, `check=True`, `timeout`), check `shutil.which("ffmpeg")` and `ffmpeg -version` first and exit non-zero with an install message if missing, validate each sample with `validate_sample`, and document the `ffmpeg` prerequisite in `apps/server/src/rvr_eval/README.md`
+    - _Requirements: 24.1, 24.3, 24.4, 24.6_
+
+  - [ ]* 16.11 Write unit tests for PSNR and SSIM known vectors
+    - Identical images give SSIM 1 and PSNR infinity (100 after `cap_psnr`). Constant images `c1` and `c2` give `(2*c1*c2 + C1) / (c1^2 + c2^2 + C1)`. A constant offset `d` gives PSNR `10*log10(255^2 / d^2)`. Mismatched sizes and images under 11x11 raise `ValueError`. Add one fixed 16x16 gradient vector with a precomputed SSIM
+    - _Requirements: 25.2, 25.10_
+
+  - [ ]* 16.12 Write a Hypothesis test for the harness degrade function
+    - Python counterpart of the encoded-frame-format property: output dimensions, 16 gray levels with equal channels, and agreement with `quantize.json`
+    - **Property 15: Encoded frame format**
+    - **Validates: Requirements 10.2, 10.3, 11.2, 11.3**
+
+- [ ] 17. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [ ] 18. Add deployment configuration
+  - [ ] 18.1 Add the Vercel configuration for the static frontend
+    - Add `vercel.json` with the build command `pnpm turbo run build --filter=web`, output directory `apps/web/dist`, and SPA rewrites
+    - Add `apps/web/.env.example` listing only `VITE_SIGNALING_URL`, `VITE_PROXY_URL`, and `VITE_STUN_URLS`
+    - _Requirements: 23.1, 23.3_
+
+  - [ ] 18.2 Add the server container, Fly.io, and Render configuration
+    - Add `apps/server/Dockerfile`, multi-stage: a builder stage from the uv image (`ghcr.io/astral-sh/uv:0.13.9` binary on a Python 3.13 slim image) that runs `uv sync --frozen --no-dev --no-install-project` and installs the project, and a runtime stage on `python:3.13-slim` that copies the virtual environment, runs as a non-root user, and starts `uvicorn rvr_server.app:create_app --factory --host 0.0.0.0 --port ${PORT:-8080} --ws-max-size 65536` with one worker. The `eval` extra is not installed
+    - Add `apps/server/fly.toml` (internal port 8080, persistent WebSocket-capable service, HTTP health check on `/healthz`, one machine) and a root `render.yaml` (Docker web service with `dockerfilePath` and `dockerContext` under `apps/server`, health check path `/healthz`, one instance, `PORT` set to 8080). The health check never uses the rate-limited `/restore/health`
+    - Add `apps/server/.env.example` listing every server variable from the design table with no real values, including the fallback, attempts, and concurrency variables, and a comment that `LANGSMITH_*` and `LANGCHAIN_*` variables must stay unset
+    - _Requirements: 23.2, 14.1, 14.9_
+
+- [ ] 19. Integration and wiring
+  - [ ] 19.1 Add the live-server test fixture and server integration tests
+    - In `tests/support/live_server.py` implement a fixture that starts `uvicorn.Server` in an asyncio task on an ephemeral port with `make_app` settings and returns the base URL, used with aiohttp and `websockets` clients
+    - In `tests/integration/test_live_server.py` cover offer forwarding within 1 s between two clients, `/healthz` without rate limiting, and a rate-limited restoration request against a fake runnable
+    - _Requirements: 1.2, 14.7, 15.2, 23.2_
+
+  - [ ] 19.2 Wire all components into the Videophone_App
+    - Build `App.tsx` and `main.tsx` with `WindowHost`, the `sonner` Toaster, and the panels from task 19.6, and connect SessionManager, signaling client, FrameCodec, AudioWorklet, the lazy whiteboard, and the restoration pipeline with state, lag, fallback, and rate-limited indicators
+    - Validate every incoming signaling message with the zod schemas from `@rvr/contracts/signaling` and ignore invalid ones. Fetch time-limited TURN credentials from `GET /ice`
+    - Show the reconnecting indicator, bandwidth warning, no-signal indicator, and the TURN hint
+    - Read base URLs from `readViteEnv` and fetch the public restoration config from the proxy
+    - _Requirements: 1.3, 1.4, 4.1, 5.1, 7.1, 9.4, 13.1, 17.1, 18.1, 21.1, 21.2, 21.5, 22.4, 22.5, 23.3, 23.5, 28.3_
+
+  - [ ]* 19.3 Write integration tests
+    - Peer_Connection establishment, level meter refresh, encoder reconfiguration within 2 s, picture adjust within 100 ms, view-mode switch within 200 ms, whiteboard element delivery within 500 ms over a fake data channel, and a live-provider round trip gated by environment variables and excluded from default runs
+    - _Requirements: 1.3, 5.1, 8.1, 9.3, 10.4, 11.4, 18.3, 20.1_
+
+  - [ ]* 19.4 Write unit tests for UI behaviors and defaults
+    - WebCodecs detection and canvas fallback, undelivered marking, default settings, rate-limited and restoration-unavailable indicators, view-mode offers, phone book call action, keyboard reachability, keyboard window move and resize, reconnect indicator, TURN hint, AudioWorklet registration, whiteboard lazy-load, and rejection of an invalid signaling message
+    - Add Python unit tests for default config values (including 2 attempts and 4 concurrent calls), missing-key startup, a missing fallback key that drops the fallback, and startup failure with exit status 1 when `LANGSMITH_TRACING=true` is set, in `apps/server/tests/test_startup.py`
+    - _Requirements: 4.4, 4.5, 6.4, 10.5, 11.5, 12.6, 13.10, 14.7, 14.9, 14.11, 15.3, 16.3, 18.1, 19.3, 21.5, 22.4, 23.5, 28.3_
+
+  - [ ] 19.5 Write the Playwright two-browser smoke test
+    - Add `apps/web/playwright.config.ts` with `webServer` entries for the Vite preview build and the uvicorn server (`uv run uvicorn rvr_server.app:create_app --factory --port 8080`, `cwd` set to `apps/server`, `ALLOWED_ORIGINS` set to the preview origin), and Chromium launch args `--use-fake-device-for-media-stream` and `--use-fake-ui-for-media-stream`
+    - In `apps/web/e2e/call.spec.ts` open two browser contexts, complete a call between them, and assert both sides reach Active and that a chat message sent by one arrives at the other. Add an `e2e` job to `.github/workflows/ci.yml` that sets up Node, pnpm, and uv, installs Chromium, and runs it
+    - _Requirements: 26.4, 1.3_
+
+  - [ ] 19.6 Build the shadcn-based panels and zustand stores
+    - Create `settingsStore`, `chatStore`, and `phoneBookStore` (backed by `createIdbPhoneBook`) in `apps/web/src/stores`
+    - Create the panels in `apps/web/src/panels`: `CallerIdDialog` (shadcn dialog with Accept and Decline and a `sonner` toast for missed calls), `PhoneBookPanel` (`react-hook-form` with a zod resolver, context menu for Call, Edit, Delete), `PicturePanel` and `TransmissionPanel` (shadcn sliders, switch, select, tabs), `TalkPanel` (scroll-area, 1000-character validation), `AudioPanel`, `LocalPanel`, and `VideoPanel` with the view-mode select and the lag, fallback, and rate-limited indicators
+    - _Requirements: 3.1, 3.3, 3.4, 5.1, 6.5, 8.1, 8.2, 9.1, 9.2, 17.1, 18.1, 19.1, 19.5, 19.6, 21.5_
+
+- [ ] 20. Final checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+## Notes
+
+- Tasks marked with `*` are optional and can be skipped for faster MVP. The Playwright smoke test (19.5) and the fallback scenario replay (14.14) are required by Requirements 26.4 and 25.5 and are not optional
+- npm dependencies are declared once in task 1.1 and by `shadcn add` in task 1.3. Python dependencies are declared once in task 1.7. Later tasks never edit a `package.json` or `pyproject.toml`, and `packages/core` has no barrel file, so tasks in the same wave write different files
+- Run `pnpm audit:deps` (which runs `uv run python scripts/audit_deps.py`) after any dependency change. A failing package is replaced, not allowlisted
+- Contract_Artifacts under `packages/contracts` are generated. Never edit `openapi.json`, `signaling.schema.json`, or `src/api.d.ts` by hand. Re-run `turbo run gen:contracts` after any change to a pydantic model or route, because CI fails on a stale artifact
+- Python property tests are synchronous functions that drive coroutines with `asyncio.run`. Each carries `@settings(max_examples=100, deadline=None)`, a `@pytest.mark.property(N)` marker, and the tag `Feature: retro-videophone-resurrection, Property N: <title>`. TypeScript property tests use `numRuns: 100` and the same tag
+- Server tests must not import `httpx` or Starlette's `TestClient`. Use `tests/support/asgi.py` and `tests/support/live_server.py`
+- Server tests that need the application use `make_app` from `tests/support/apps.py` (task 4.3), so server property tests run after task 4.3
+- Clock, provider runnables, HTTP client, and transport are faked in property tests, so no test sleeps or calls a network. The `no_external_network` fixture fails any test that contacts a non-loopback host
+- `langchain-core` is the only LangChain package. Do not add `langchain`, `langgraph`, `langchain-community`, `langchain-huggingface`, `litellm`, or `huggingface-hub`, and never import `httpx` or `langsmith` in project code. `RunnableConfig.max_concurrency` does not cap calls across requests, so the concurrency cap is the `anyio.CapacityLimiter` in `GuardedRunnable`
+- LangChain tracing stays disabled. Never set `LANGSMITH_*` or `LANGCHAIN_*` variables in any environment file or CI job. Run task 3.14 before task 3.15, and adjust the chain if a compatibility result differs from the design
+- CI evaluation runs use replay mode. Live provider runs are manual and honor the Rate_Limit
+- Each task references specific requirements for traceability
+- This workflow produces planning artifacts only. Implementation starts from these tasks
+
+## Task Dependency Graph
+
+```json
+{
+  "waves": [
+    { "id": 0, "tasks": ["1.1", "1.7"]},
+    { "id": 1, "tasks": ["1.2", "1.3", "1.4", "1.6", "2.1", "2.5", "3.1", "3.2"]},
+    { "id": 2, "tasks": ["1.5", "2.2", "2.3", "2.6", "2.7", "2.8", "3.3", "3.7", "4.1", "4.2", "6.1", "6.2", "7.1", "7.2", "8.1", "9.1", "10.1", "11.1", "14.1", "14.2", "14.4", "15.1", "16.1", "16.2", "16.3"]},
+    { "id": 3, "tasks": ["2.4", "3.4", "3.5", "3.14", "6.3", "6.4", "6.5", "6.6", "6.7", "6.8", "7.3", "7.4", "7.5", "7.6", "8.2", "8.3", "9.2", "10.2", "10.3", "11.2", "11.3", "13.1", "13.3", "14.6", "14.7", "14.8", "14.10", "15.2", "15.3", "16.6", "16.10", "16.11", "16.12"]},
+    { "id": 4, "tasks": ["3.6", "3.8", "3.15", "10.4", "11.4", "13.2", "13.4", "13.5", "13.6", "13.7", "16.4", "18.1"]},
+    { "id": 5, "tasks": ["3.16", "3.17", "3.19", "4.3", "13.8", "16.7", "16.8", "16.9", "19.6"]},
+    { "id": 6, "tasks": ["3.9", "3.10", "3.11", "3.12", "3.13", "3.18", "4.4", "4.5", "4.6", "4.7", "4.8", "16.5", "18.2", "19.1"]},
+    { "id": 7, "tasks": ["14.3", "14.14"]},
+    { "id": 8, "tasks": ["14.5"]},
+    { "id": 9, "tasks": ["14.9", "14.11", "14.12", "14.13", "19.2"]},
+    { "id": 10, "tasks": ["19.3", "19.4", "19.5"]}
+  ]
+}
+```

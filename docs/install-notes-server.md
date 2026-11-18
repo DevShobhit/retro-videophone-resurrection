@@ -31,3 +31,9 @@ Task 1.4 copies these into the design's install-time table. Task 3.14 appends it
 - `apps/server/pyproject.toml` uses `hatchling` and builds both `rvr_server` and `rvr_eval` (`uv build` succeeds).
 - Pytest has `asyncio_mode = "auto"`, `pythonpath = ["../../scripts"]`, markers `property` and `live`, and a Hypothesis profile (`max_examples=100`, `deadline=None`) loaded in `tests/conftest.py`.
 - mypy strict covers `src` and `tests`. `../../scripts` is on `mypy_path`.
+
+## Tracing guard variable names (task 2.8)
+Checked against `langchain-core` 1.8.2 and `langsmith` 0.15.0. `langsmith.utils.get_env_var` is `lru_cache`d and searches the `LANGSMITH` then `LANGCHAIN` prefixes, so the guard must run before the first import. `is_truish` accepts only `true` (any case) and `1`.
+- Flags read: `*_TRACING`, `*_TRACING_V2`, `*_OTEL_ENABLED`, `*_OTEL_ONLY`. The guard treats `1`, `true`, `yes`, `on`, and `local` as enabling.
+- Credentials and endpoints read: `*_API_KEY`, `*_ENDPOINT`, `*_BASE_URL` (`LANGCHAIN_` only), `*_RUNS_ENDPOINTS`. `*_API_URL` is not read by the installed code but stays in the guard as the design lists it.
+- Differs from the design: `OTEL_ONLY`, `BASE_URL`, and `RUNS_ENDPOINTS` were added to the patterns, and `LANGSMITH_TRACING_MODE` is not covered (the forced-false flags already disable tracing).

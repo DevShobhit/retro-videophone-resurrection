@@ -1,0 +1,26 @@
+{
+  "name": "@rvr/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./openapi.json": "./openapi.json",
+    "./signaling.schema.json": "./signaling.schema.json",
+    "./api": {
+      "types": "./src/api.d.ts"
+    },
+    "./signaling": "./src/signaling.ts"
+  },
+  "scripts": {
+    "gen:types": "openapi-typescript openapi.json -o src/api.d.ts",
+    "gen:contracts": "pnpm --filter @rvr/server run gen:contracts && pnpm run gen:types",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint . --no-error-on-unmatched-pattern",
+    "test": "vitest --run --passWithNoTests --config ../../vitest.config.ts --project @rvr/contracts"
+  },
+  "dependencies": {
+    "openapi-typescript": "7.13.0",
+    "zod": "^4.6.7"
+  }
+}

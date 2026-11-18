@@ -1,0 +1,33 @@
+{
+  "name": "@rvr/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json && vite build",
+    "postbuild": "tsx ../../scripts/verify-no-secrets.ts && tsx ../../scripts/verify-bundle-split.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint . --no-error-on-unmatched-pattern",
+    "test": "vitest --run --passWithNoTests --config ../../vitest.config.ts --project @rvr/web"
+  },
+  "dependencies": {
+    "@excalidraw/excalidraw": "0.18.1",
+    "@hookform/resolvers": "^7.0.7",
+    "@rvr/contracts": "workspace:*",
+    "@rvr/core": "workspace:*",
+    "@vitejs/plugin-react": "^6.3.0",
+    "idb": "^8.0.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-hook-form": "^7.92.0",
+    "react-rnd": "^10.5.3",
+    "vite": "^8.3.8",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0"
+  }
+}

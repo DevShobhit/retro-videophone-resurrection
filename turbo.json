@@ -1,0 +1,23 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**"]
+    },
+    "typecheck": {
+      "dependsOn": ["^typecheck"]
+    },
+    "lint": {},
+    "test": {
+      "dependsOn": ["^build"]
+    },
+    "gen:contracts": {
+      "cache": false
+    },
+    "@rvr/contracts#gen:contracts": {
+      "dependsOn": ["@rvr/server#gen:contracts"],
+      "outputs": ["openapi.json", "signaling.schema.json", "src/api.d.ts", "vectors/**"]
+    }
+  }
+}

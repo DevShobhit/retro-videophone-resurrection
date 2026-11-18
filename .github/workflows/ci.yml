@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: web
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec turbo run typecheck lint test build --filter=!@rvr/server
+
+  server:
+    name: server
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          python-version-file: apps/server/.python-version
+          enable-cache: true
+          cache-dependency-glob: apps/server/uv.lock
+      - run: pnpm install --frozen-lockfile
+      - name: Sync Python environment
+        working-directory: apps/server
+        run: uv sync --frozen --all-groups
+      # Runs `uv run mypy`, `uv run ruff check`, `uv run ruff format --check`,
+      # and `uv run pytest` through the @rvr/server package scripts.
+      - run: pnpm exec turbo run typecheck lint test --filter=@rvr/server
+
+  contracts:
+    name: contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          python-version-file: apps/server/.python-version
+          enable-cache: true
+          cache-dependency-glob: apps/server/uv.lock
+      - run: pnpm install --frozen-lockfile
+      - name: Sync Python environment
+        working-directory: apps/server
+        run: uv sync --frozen --all-groups
+      - run: pnpm exec turbo run gen:contracts
+      - name: Fail on stale contract artifacts
+        run: git diff --exit-code -- packages/contracts
+
+  audit:
+    name: audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          python-version-file: apps/server/.python-version
+          enable-cache: true
+          cache-dependency-glob: apps/server/uv.lock
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm audit:deps

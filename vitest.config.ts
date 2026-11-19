@@ -25,6 +25,7 @@ export default defineConfig({
           name: '@rvr/web',
           root: resolve(import.meta.dirname, 'apps/web'),
           environment: 'jsdom',
+          server: { deps: { inline: ['@excalidraw/excalidraw'] } },
           include: ['src/**/*.test.{ts,tsx}', 'test/**/*.test.{ts,tsx}'],
         },
       },

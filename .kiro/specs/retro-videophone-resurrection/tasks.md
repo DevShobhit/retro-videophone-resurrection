@@ -212,7 +212,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - In `apps/server/tests/restoration/test_chain_units.py`, cover the budget boundary (an attempt starting exactly at the deadline is not made), `BudgetExhausted` winning over an earlier `ProviderError`, the fallback list with a dropped provider, and the proxy error mapping (`BudgetExhausted` and `TimeoutError` to 504, `ProviderError` to 502, a `LangChainException` to 500 with a fixed message)
     - _Requirements: 13.12, 13.13, 13.14, 14.3_
 
-- [ ] 4. Implement the Signaling_Server, the application factory, and the contracts
+- [x] 4. Implement the Signaling_Server, the application factory, and the contracts
   - [x] 4.1 Implement the signaling router and hub
     - In `hub.py` implement `SignalingHub` (connections with bounded outbound queues, `try_register`, `unregister`, `route(msg, sender)` returning `ERR_SPOOFED_SENDER`, `ERR_UNKNOWN_PARTICIPANT`, or delivered, and registry updates on OFFER, DECLINE, and HANGUP) and `origin_allowed`
     - In `routers/signaling.py` implement the `/signal` WebSocket route: origin check and duplicate-id check before `accept()` (close code 1008), `SignalMessage.model_validate_json` per frame, close code 1007 for invalid frames, `SignalError` replies, and cleanup in `finally`
@@ -229,7 +229,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Implement `__main__.py` (`uvicorn.run(..., factory=True)`) and `tests/support/apps.py` with `make_app(**overrides)` that builds the app with a `ManualClock`, a fake runnable (`ScriptedRunnable` or `PassthroughRunnable`) or the real chain, and test settings
     - _Requirements: 14.7, 14.9, 14.11, 15.6, 23.2, 23.4_
 
-  - [-] 4.4 Generate and commit the Contract_Artifacts and add the contract tests
+  - [x] 4.4 Generate and commit the Contract_Artifacts and add the contract tests
     - Run `turbo run gen:contracts` and commit `packages/contracts/openapi.json`, `signaling.schema.json`, `src/api.d.ts`, and the `vectors/signaling-*.json` fixtures
     - Add `packages/contracts/src/signaling.check.ts` with the type-level assertion `satisfies z.ZodType<components['schemas']['SignalMessage']>` (and the same for `SignalError`), and a Vitest test that validates `signaling-valid.json` and `signaling-invalid.json` with the zod schemas
     - Add a pytest test that asserts the OpenAPI document lists every `/restore/*` route and every `ProxyErrorCode`
@@ -270,7 +270,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Reconfigure mode, profile, frame rate, and bitrate at the next keyframe without renegotiating the Peer_Connection
     - _Requirements: 4.4, 4.5, 8.1, 9.3, 10.4, 11.4_
 
-  - [ ]* 6.4 Write property test for encoded frame format
+  - [-]* 6.4 Write property test for encoded frame format
     - **Property 15: Encoded frame format**
     - **Validates: Requirements 10.2, 10.3, 11.2, 11.3**
 
@@ -437,7 +437,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Implement `Ctl`, `classify`, `step`, `onRateLimited`, `mayRequest`, `onProbeResult`, and the 30 s probe scheduling using the injected Clock
     - _Requirements: 13.8, 15.3, 16.2, 16.3, 16.4, 16.6_
 
-  - [ ] 14.3 Implement the browser RestorationClient
+  - [-] 14.3 Implement the browser RestorationClient
     - Implement `restoreFrame`, `restoreAudio`, `probe`, and `fetchConfig` against the proxy base URL, mapping 429 to `rateLimited` with `retryAfterSec` and other failures to `error`
     - Send only to the Restoration_Proxy, never to a provider. Import `ProxyErrorCode`, `ProxyErrorBody`, and `PublicRestorationConfig` from the generated `@rvr/contracts/api` types and read the `Retry-After` header and `retryAfterSec`
     - _Requirements: 13.1, 13.2, 14.2, 15.3_
@@ -485,7 +485,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 32: Rate-limited fallback and resume**
     - **Validates: Requirements 15.3**
 
-  - [ ] 14.14 Replay the fallback scenarios through the restoration controller
+  - [-] 14.14 Replay the fallback scenarios through the restoration controller
     - In `apps/web/test/fallback-scenarios.test.ts`, read `packages/contracts/vectors/fallback-scenarios.json` (written by the Python harness in task 16.5), map each recorded proxy response to a `ClientResult`, run it through `classify`, `step`, `mayRequest`, and `RestoredPresenter`, and assert the expected Requirement 16 result (late frame shows the authentic frame with lag 0.0 and the fallback label, three consecutive late frames give Unavailable and a 30 s probe, a proxy error gives Unavailable)
     - _Requirements: 25.5, 16.1, 16.2, 16.3, 16.4_
 
@@ -524,7 +524,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - In `rvr_eval/__main__.py` implement `run` (live or replay) and `compare` commands
     - _Requirements: 25.1, 25.3, 25.4, 25.6, 25.7, 25.8, 25.10_
 
-  - [-] 16.5 Implement fallback scenario generation
+  - [x] 16.5 Implement fallback scenario generation
     - In `rvr_eval/fallback.py` run each configured delay or failure scenario against the real proxy (`make_app` with a faulty runnable and a `ManualClock`), record the HTTP status, error code, retry-after, and elapsed time per request, and write `packages/contracts/vectors/fallback-scenarios.json` with the expected Requirement 16 result per scenario
     - _Requirements: 25.5, 16.1, 16.2, 16.3_
 
@@ -569,20 +569,20 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
 - [ ] 17. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 18. Add deployment configuration
+- [x] 18. Add deployment configuration
   - [x] 18.1 Add the Vercel configuration for the static frontend
     - Add `vercel.json` with the build command `pnpm turbo run build --filter=web`, output directory `apps/web/dist`, and SPA rewrites
     - Add `apps/web/.env.example` listing only `VITE_SIGNALING_URL`, `VITE_PROXY_URL`, and `VITE_STUN_URLS`
     - _Requirements: 23.1, 23.3_
 
-  - [-] 18.2 Add the server container, Fly.io, and Render configuration
+  - [x] 18.2 Add the server container, Fly.io, and Render configuration
     - Add `apps/server/Dockerfile`, multi-stage: a builder stage from the uv image (`ghcr.io/astral-sh/uv:0.13.9` binary on a Python 3.13 slim image) that runs `uv sync --frozen --no-dev --no-install-project` and installs the project, and a runtime stage on `python:3.13-slim` that copies the virtual environment, runs as a non-root user, and starts `uvicorn rvr_server.app:create_app --factory --host 0.0.0.0 --port ${PORT:-8080} --ws-max-size 65536` with one worker. The `eval` extra is not installed
     - Add `apps/server/fly.toml` (internal port 8080, persistent WebSocket-capable service, HTTP health check on `/healthz`, one machine) and a root `render.yaml` (Docker web service with `dockerfilePath` and `dockerContext` under `apps/server`, health check path `/healthz`, one instance, `PORT` set to 8080). The health check never uses the rate-limited `/restore/health`
     - Add `apps/server/.env.example` listing every server variable from the design table with no real values, including the fallback, attempts, and concurrency variables, and a comment that `LANGSMITH_*` and `LANGCHAIN_*` variables must stay unset
     - _Requirements: 23.2, 14.1, 14.9_
 
 - [ ] 19. Integration and wiring
-  - [-] 19.1 Add the live-server test fixture and server integration tests
+  - [x] 19.1 Add the live-server test fixture and server integration tests
     - In `tests/support/live_server.py` implement a fixture that starts `uvicorn.Server` in an asyncio task on an ephemeral port with `make_app` settings and returns the base URL, used with aiohttp and `websockets` clients
     - In `tests/integration/test_live_server.py` cover offer forwarding within 1 s between two clients, `/healthz` without rate limiting, and a rate-limited restoration request against a fake runnable
     - _Requirements: 1.2, 14.7, 15.2, 23.2_

@@ -1,0 +1,74 @@
+{
+  "samples": [
+    {
+      "id": "nasa-apollo11-broll",
+      "source": "nasa-images",
+      "source_url": "https://images.nasa.gov/details/KSC-19690716-MH-NAS01-0001-Apollo_11_Historical_Footage_and_Broll-DVC_1560",
+      "license": "public-domain",
+      "attribution_text": "Courtesy of NASA. NASA media is generally not copyrighted (https://www.nasa.gov/multimedia/guidelines/index.html). Apollo 11 25th Anniversary B Roll Footage.",
+      "capture_year": 1969,
+      "media_type": "AudioVideo",
+      "duration_sec": 2403.0
+    },
+    {
+      "id": "nasa-hwhap-ep370",
+      "source": "nasa-images",
+      "source_url": "https://images.nasa.gov/details/Ep370_Spaceflight_Adaptation",
+      "license": "public-domain",
+      "attribution_text": "Courtesy of NASA. NASA media is generally not copyrighted (https://www.nasa.gov/multimedia/guidelines/index.html). Houston We Have a Podcast, Ep370.",
+      "capture_year": 2025,
+      "media_type": "Audio",
+      "duration_sec": 3510.0
+    },
+    {
+      "id": "ia-jsc272-lunar-space-suits",
+      "source": "internet-archive",
+      "source_url": "https://archive.org/details/JSC272_Lunar_Space_Suits.wmv",
+      "license": "public-domain",
+      "attribution_text": "Courtesy of NASA via the Internet Archive NASA collection. JSC272 Lunar Space Suits.",
+      "capture_year": 1966,
+      "media_type": "AudioVideo",
+      "duration_sec": 366.69
+    },
+    {
+      "id": "ia-jsc345-atmospheric-entry",
+      "source": "internet-archive",
+      "source_url": "https://archive.org/details/JSC345_Apollo_Atmospheric_Entry_Phase.wmv",
+      "license": "public-domain",
+      "attribution_text": "Courtesy of NASA via the Internet Archive NASA collection. JSC345 Apollo Atmospheric Entry Phase.",
+      "capture_year": 1968,
+      "media_type": "AudioVideo",
+      "duration_sec": 1530.94
+    },
+    {
+      "id": "ia-cmp306-reflections",
+      "source": "internet-archive",
+      "source_url": "https://archive.org/details/CMP306_Reflections.wmv",
+      "license": "public-domain",
+      "attribution_text": "Courtesy of NASA via the Internet Archive NASA collection. CMP306 Reflections.",
+      "capture_year": 1969,
+      "media_type": "AudioVideo",
+      "duration_sec": 977.95
+    },
+    {
+      "id": "ia-goddard-micro-biography",
+      "source": "internet-archive",
+      "source_url": "https://archive.org/details/NIX-LV-1998-00114",
+      "license": "public-domain",
+      "attribution_text": "Courtesy of NASA via the Internet Archive NASA collection. Rocket pioneer Robert Goddard: A micro-biography (pt 1/3).",
+      "capture_year": 1974,
+      "media_type": "Video",
+      "duration_sec": 27.4
+    }
+  ],
+  "tuning": [
+    "nasa-apollo11-broll",
+    "ia-jsc272-lunar-space-suits",
+    "ia-goddard-micro-biography"
+  ],
+  "held_out": [
+    "nasa-hwhap-ep370",
+    "ia-jsc345-atmospheric-entry",
+    "ia-cmp306-reflections"
+  ]
+}

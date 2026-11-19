@@ -1,3 +1,4 @@
+import type { components } from '../../contracts/src/api';
 export type ColorMode = 'Grayscale_4bit' | 'Color_24bit';
 export type CompressionProfile = 'Standard' | 'High_Res';
 export type ViewMode = 'Authentic_Only' | 'Restored_Only' | 'Side_By_Side';
@@ -34,11 +35,11 @@ export interface AudioClip {
 }
 
 /**
- * Placeholder until task 14.3 replaces it with the generated
- * `ProxyErrorCode` from `@rvr/contracts/api`.
+ * Error code returned by the Restoration_Proxy, taken from the generated contract types so the
+ * browser cannot drift from the server models. `@rvr/core` does not depend on `@rvr/contracts`
+ * (no package.json edits), so the type-only import uses a relative path.
  */
-export type ProxyErrorCode = string;
-
+export type ProxyErrorCode = components['schemas']['ProxyErrorCode'];
 export type ClientResult<T> =
   | { kind: 'ok'; value: T; returnedAt: Millis }
   | { kind: 'rateLimited'; retryAfterSec: number }

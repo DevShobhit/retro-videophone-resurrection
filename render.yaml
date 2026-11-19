@@ -1,0 +1,38 @@
+# Render Blueprint. Provider keys and TURN secrets are set in the Render dashboard
+# (sync: false), never in this file.
+services:
+  - type: web
+    name: rvr-server
+    runtime: docker
+    dockerfilePath: apps/server/Dockerfile
+    dockerContext: apps/server
+    plan: starter
+    # The registry and rate limiter are in memory: exactly one instance, never autoscale.
+    numInstances: 1
+    # Never /restore/health, which counts toward the rate limit.
+    healthCheckPath: /healthz
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: RESTORATION_PROVIDER
+        sync: false
+      - key: RESTORATION_FALLBACKS
+        sync: false
+      - key: REPLICATE_API_TOKEN
+        sync: false
+      - key: HF_API_TOKEN
+        sync: false
+      - key: HF_VIDEO_ENDPOINT_URL
+        sync: false
+      - key: HF_AUDIO_ENDPOINT_URL
+        sync: false
+      - key: TURN_URLS
+        sync: false
+      - key: TURN_USERNAME
+        sync: false
+      - key: TURN_CREDENTIAL
+        sync: false
+      - key: TURN_SHARED_SECRET
+        sync: false

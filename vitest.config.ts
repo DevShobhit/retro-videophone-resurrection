@@ -21,6 +21,7 @@ export default defineConfig({
         },
       },
       {
+        resolve: { alias: { '@': resolve(import.meta.dirname, 'apps/web/src') } },
         test: {
           name: '@rvr/web',
           root: resolve(import.meta.dirname, 'apps/web'),

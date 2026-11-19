@@ -13,7 +13,7 @@ import {
   type Ctl,
   type Outcome,
 } from './restoration-controller';
-import type { ClientResult } from './types';
+import type { ClientResult, ProxyErrorCode } from './types';
 
 /**
  * Replays packages/contracts/vectors/fallback-scenarios.json (written by the
@@ -59,11 +59,34 @@ const file: ScenarioFile = JSON.parse(
   readFileSync(new URL('../../contracts/vectors/fallback-scenarios.json', import.meta.url), 'utf8'),
 );
 
+/**
+ * Record keyed by ProxyErrorCode: the compiler rejects a missing or extra key,
+ * so this list stays in sync with the generated contract type.
+ */
+const PROXY_ERROR_CODES: Record<ProxyErrorCode, true> = {
+  INTERNAL_ERROR: true,
+  MALFORMED_REQUEST: true,
+  PAYLOAD_TOO_LARGE: true,
+  PROVIDER_ERROR: true,
+  PROVIDER_TIMEOUT: true,
+  RATE_LIMITED: true,
+  RESTORATION_UNAVAILABLE: true,
+  UNKNOWN_SESSION: true,
+};
+function isProxyErrorCode(code: string): code is ProxyErrorCode {
+  return Object.hasOwn(PROXY_ERROR_CODES, code);
+}
+
 /** Maps a recorded proxy response to the client result the browser would see. */
 function toResult(r: Response, returnedAt: number): ClientResult<unknown> {
   if (r.status === 200) return { kind: 'ok', value: null, returnedAt };
   if (r.status === 429) return { kind: 'rateLimited', retryAfterSec: r.retryAfterSec ?? 0 };
-  return { kind: 'error', code: r.code ?? 'NETWORK' };
+  if (r.code === null) return { kind: 'error', code: 'NETWORK' };
+  const code = r.code;
+  if (!isProxyErrorCode(code)) {
+    throw new Error(`scenario uses "${code}", which is not a valid ProxyErrorCode`);
+  }
+  return { kind: 'error', code };
 }
 
 type Observed = Expected;
@@ -120,6 +143,23 @@ function replay(s: Scenario): Observed[] {
 }
 
 describe('fallback scenario replay (Req 25.5, 16.1 to 16.4)', () => {
+  it('only uses valid ProxyErrorCode values in scenario responses', () => {
+    const bad = file.scenarios.flatMap((sc) =>
+      sc.steps.flatMap((st) =>
+        'response' in st && st.response.code !== null && !isProxyErrorCode(st.response.code)
+          ? [`${sc.name}: ${st.response.code}`]
+          : [],
+      ),
+    );
+    expect(bad, `invalid ProxyErrorCode in scenarios: ${bad.join(', ')}`).toEqual([]);
+  });
+
+  it('rejects a code that is not a ProxyErrorCode instead of coercing it', () => {
+    expect(isProxyErrorCode('PROVIDER_TIMEOUT')).toBe(true);
+    expect(isProxyErrorCode('NOT_A_CODE')).toBe(false);
+    expect(isProxyErrorCode('toString')).toBe(false);
+  });
+
   it('uses the controller constants recorded in the file', () => {
     expect(file.schemaVersion).toBe(1);
     expect(file.lateLimit).toBe(LATE_LIMIT);

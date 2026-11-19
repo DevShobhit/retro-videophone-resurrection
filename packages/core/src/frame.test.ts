@@ -33,6 +33,15 @@ function buildVectors() {
   };
 }
 
+/** Index of the first pixel whose R, G, B are not equal or not a multiple of 17, or -1. */
+function findNonGrayLevelPixel(px: Uint8ClampedArray): number {
+  for (let i = 0; i < px.length; i += 4) {
+    const v = px[i]!;
+    if (px[i + 1] !== v || px[i + 2] !== v || v % 17 !== 0) return i;
+  }
+  return -1;
+}
+
 describe('quantizeGray16', () => {
   it('maps black and white to the extremes', () => {
     expect(quantizeGray16(0, 0, 0)).toEqual([0, 0, 0]);
@@ -69,17 +78,27 @@ describe('encodeFrame', () => {
           expect([out.width, out.height]).toEqual([w, h]);
           expect(out.pixels.length).toBe(w * h * 4);
           if (mode === 'Grayscale_4bit') {
-            for (let i = 0; i < out.pixels.length; i += 4) {
-              const v = out.pixels[i]!;
-              expect(out.pixels[i + 1]).toBe(v);
-              expect(out.pixels[i + 2]).toBe(v);
-              expect(v % 17).toBe(0);
-            }
+            // Plain loop: an expect() call per pixel (up to 76,800) dominated the run time.
+            expect(findNonGrayLevelPixel(out.pixels)).toBe(-1);
           }
         },
       ),
-      { ...fcOptions, numRuns: 20 },
+      fcOptions,
     );
+  });
+
+  it.each([
+    ['Standard', 160, 120],
+    ['High_Res', 320, 240],
+  ] as const)('encodes a larger 640x480 frame at %s resolution', (profile, w, h) => {
+    const pixels = new Uint8ClampedArray(640 * 480 * 4);
+    for (let i = 0; i < pixels.length; i++) pixels[i] = (i * 7) % 256;
+    const src = { seq: 1, width: 640, height: 480, pixels, receivedAt: 0 };
+    const gray = encodeFrame(src, 'Grayscale_4bit', profile);
+    expect([gray.width, gray.height]).toEqual([w, h]);
+    expect(findNonGrayLevelPixel(gray.pixels)).toBe(-1);
+    const color = encodeFrame(src, 'Color_24bit', profile);
+    expect([color.width, color.height, color.pixels.length]).toEqual([w, h, w * h * 4]);
   });
 
   it('keeps a solid color frame unchanged in Color_24bit', () => {

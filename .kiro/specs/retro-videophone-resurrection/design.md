@@ -38,6 +38,7 @@ Language: TypeScript for browser interfaces and types, Python 3.13 for server an
 - CI runs the audit on every pull request and on a weekly schedule, because a package can become stale without any change in this repository. Dependabot (`.github/dependabot.yml`, weekly) proposes updates for the `npm`, `uv`, `docker`, and `github-actions` ecosystems.
 - Where an established library or a component-library registry entry meets the policy, use it instead of custom code.
 - The policy fails the build for direct dependencies only. For the Python project the audit also reads the locked packages from `uv.lock`, finds the ones that are not direct dependencies, fetches their registry metadata, and reports each one that is older than 12 months, deprecated, yanked, or inactive as a non-blocking warning that names the requiring direct dependency (Requirement 27.10). Every accepted transitive warning is documented under "Known transitive exceptions" below (Requirement 27.11). npm transitive dependencies are covered by `pnpm audit` only. Both ecosystems keep the high and critical vulnerability gate for transitive packages. Compatibility notes about specific packages are listed under "Install-time verification" below.
+- **npm advisories are handled with pnpm overrides.** On 2026-11-19 `pnpm audit --audit-level=high` failed on `lodash-es` (below 4.18.1, GHSA-r5fr-rjxr-66jc) and `nanoid` (3.x below 3.3.18 and 4.x below 5.1.16; GHSA-28wg-ghj8-5hjv, GHSA-2v37-7h3g-55p8, GHSA-xwg4-73v4-xw9w). Both are reached only through `@excalidraw/excalidraw` 0.18.1. `pnpm-workspace.yaml` (pnpm 12 reads `overrides` there) pins patched ranges: `'lodash-es@<4.18.1': '^4.18.1'`, `'nanoid@>=3 <3.3.18': '^3.3.18'`, and `'nanoid@>=4 <5.1.16': '^5.1.16'`. After the change the audit reports no high or critical findings (1 low and 1 moderate remain), and the whiteboard tests that use the real `reconcileElements` pass. Maintenance: re-check the overrides whenever `@excalidraw/excalidraw` is upgraded, and remove them once upstream ships patched ranges. `pip-audit` reported no findings.
 
 ### npm dependency table
 
@@ -110,11 +111,13 @@ Notes:
 
 ### Known transitive exceptions
 
-The audit lists transitive packages in `deps-audit.json`. The packages below are expected to come with `langchain-core` (confirm with `uv tree` in task 1.7). Their versions and dates are filled in from `deps-audit.json`.
+The audit lists transitive packages in `deps-audit.json`. The packages below come with `langchain-core` (verified with `uv tree` in task 1.7). Transitive findings are non-blocking warnings: they never change the audit exit code, and every one is listed in `deps-audit.json` and printed in the report. The 2026-11-19 run reported 13 transitive warnings (frozenlist, h11, httpcore, httpx, license-expression, mdurl, pip-requirements-parser, pyyaml, requests-toolbelt, sniffio, sortedcontainers, tomli-w, zstandard) among 60 direct and 81 transitive packages. `httpcore` and `h11` come through `httpx`. Their versions and dates are taken from `deps-audit.json`.
 
 | Package | Required by | Latest release | Audit result | Reason accepted |
 |---|---|---|---|---|
-| httpx | `langsmith`, which `langchain-core` requires | 2024-12 | Warning (about 23 months old, so it would fail as a direct dependency) | We never import it (ruff `TID251` bans `httpx`), provider HTTP uses aiohttp, Starlette's `TestClient` is not used, and `langsmith` makes no requests because tracing is disabled and guarded. A newer release or a `langsmith` change removes the warning |
+| httpx | `langchain-core` 1.8.2 directly (verified with `uv tree --invert --package httpx`, 2026-11-19) | 0.28.1, 2024-12-06 | Warning (Rejected_Package_List hit and about 23 months old, so it would fail as a direct dependency) | We never import it (ruff `TID251` bans `httpx`), provider HTTP uses aiohttp, Starlette's `TestClient` is not used, and nothing in project code makes requests through it. Accepted only as transitive. A newer `httpx` release or a `langchain-core` change removes the warning |
+| httpx2 | `langsmith` 0.15.0 | 2.16.2 | Pass (not stale) | `langsmith` depends on this separate package, not on `httpx`. Never imported by project code |
+| langchain-protocol | `langchain-core` 1.8.2 | 0.0.21 | Resolved at install | New transitive dependency of `langchain-core`. Never imported by project code |
 | langsmith | `langchain-core` | 0.15.0, 2026-11-17 | Pass | Fresh. Never imported by project code. Tracing is disabled (Requirements 14.8 and 14.9) |
 | tenacity, jsonpatch, PyYAML, typing-extensions, packaging, uuid-utils | `langchain-core` | resolved at install | Reported by the audit | Document each one that warns, with its reason, in this table (Requirement 27.11) |
 
@@ -135,7 +138,7 @@ These items depend on package behavior that the plan cannot confirm without inst
 | LangChain and LangSmith environment variable names, and the read-once caching of `langsmith` | Flag names can change between releases, and the guard must set the flags before the first LangChain import | 2.8 |
 | `get_debug()` and `get_verbose()` from `langchain_core.globals` | Both must stay false, because debug mode prints chain inputs | 3.14 |
 | No package imports `huggingface-hub` | `uv.lock` must not contain `huggingface-hub`, and the source must not import `huggingface_hub` | 3.14 |
-| `httpx` arrives only through `langsmith` | `uv tree --invert --package httpx` lists only `langsmith`, and no project module imports `httpx` | 1.7 |
+| `httpx` provenance (verified 2026-11-19) | `uv tree --invert --package httpx` lists `langchain-core` 1.8.2 as the requirer of httpx 0.28.1 (2024-12-06). `langsmith` 0.15.0 uses `httpx2` 2.16.2 instead, and `langchain-protocol` 0.0.21 is a further transitive dependency of `langchain-core`. No project module imports `httpx` | 1.7 |
 | scikit-image `structural_similarity` parameters | `win_size=11` must be passed with `gaussian_weights=True`, because the crop width follows `win_size` (default 7) while the gaussian filter radius follows `sigma` and `truncate`. Confirm the result matches the known vectors | 16.2 |
 | `pytest-asyncio` 1.5 with Hypothesis 6.170 | `@given` does not support `async def` tests, so property tests are synchronous and drive coroutines with `asyncio.run` | 1.7 |
 | Starlette `TestClient` needs `httpx` | Not used. Tests call the app through an in-house ASGI driver and through a real uvicorn server with aiohttp and `websockets` clients | 1.7 |
@@ -148,7 +151,7 @@ These items depend on package behavior that the plan cannot confirm without inst
 
 | Package | Ecosystem | Reason |
 |---|---|---|
-| httpx | PyPI | Last release 2024-12, stale. Rejected as a direct dependency and never imported. It arrives transitively through `langsmith` (a dependency of `langchain-core`) and is a known, accepted transitive exception (see "Known transitive exceptions"). Starlette's `TestClient` needs it, so tests do not use `TestClient` |
+| httpx | PyPI | Last release 2024-12, stale. Rejected as a direct dependency and never imported. It arrives transitively as a direct requirement of `langchain-core` and is a known, accepted transitive exception (see "Known transitive exceptions"). Starlette's `TestClient` needs it, so tests do not use `TestClient` |
 | langchain | PyPI | Meta package for agents and chains that pulls `langgraph` and more surface. A linear Runnable chain needs only `langchain-core` |
 | langgraph | PyPI | Stateful agent graph runtime. Not needed |
 | langchain-community | PyPI | Text and LLM integrations. The Replicate integration returns the first output as text and none handle binary image or audio. Latest 0.4.2 (2026-05-22) passes the age rule, so the reason is fit, not age |

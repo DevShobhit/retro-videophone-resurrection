@@ -1,0 +1,198 @@
+"""Application factory: ``create_app`` wires settings, state, middleware, routers and lifespan.
+
+Run it with ``uvicorn rvr_server.app:create_app --factory`` (one worker: the session registry and
+the rate limiter live in memory).
+"""
+
+from __future__ import annotations
+
+import contextlib
+import os
+import time
+from collections.abc import AsyncIterator, Callable
+from dataclasses import dataclass
+from typing import Any, cast
+
+import aiohttp
+import structlog
+from fastapi import FastAPI
+from langchain_core.runnables import Runnable, RunnableConfig
+from starlette.requests import HTTPConnection
+
+import rvr_server
+from rvr_server.adapters.base import RestorationRequest, RestorationResult
+from rvr_server.adapters.chain import build_restoration_chain
+from rvr_server.clock import Clock, MonotonicClock
+from rvr_server.cost import CostLedger
+from rvr_server.hub import SignalingHub
+from rvr_server.logging import configure_logging
+from rvr_server.middleware import SecurityHeadersMiddleware, add_cors
+from rvr_server.ratelimit import SlidingWindowRateLimiter
+from rvr_server.registry import SessionInfo, SessionRegistry
+from rvr_server.routers.ice import create_ice_router
+from rvr_server.routers.restore import create_restore_router, register_restore_exception_handlers
+from rvr_server.routers.signaling import create_signaling_router
+from rvr_server.settings import Settings, startup
+from rvr_server.turn import TurnProvider, build_turn_provider
+
+_log = structlog.get_logger("rvr_server.app")
+
+Adapter = Runnable[RestorationRequest, RestorationResult]
+
+
+@dataclass
+class AppState:
+    """Everything the routes share. Stored on ``app.state.rvr``; tests may replace members."""
+
+    settings: Settings
+    clock: Clock
+    registry: SessionRegistry
+    hub: SignalingHub
+    limiter: SlidingWindowRateLimiter
+    ledger: CostLedger
+    adapter: Adapter | None
+    turn_provider: TurnProvider
+    secrets: Callable[[], list[str]]
+    session: aiohttp.ClientSession | None = None
+
+
+def get_state(connection: HTTPConnection) -> AppState:
+    """FastAPI dependency (and helper) returning the ``AppState`` of the running app."""
+    return cast(AppState, connection.app.state.rvr)
+
+
+class _StateChain:
+    """Stands in for the chain in the restore router: reads ``AppState.adapter`` per call, so the
+    lifespan can build the real chain after the router exists and tests can replace it."""
+
+    def __init__(self, app: FastAPI) -> None:
+        self._app = app
+
+    async def ainvoke(
+        self, input: RestorationRequest, config: RunnableConfig | None = None, **kwargs: Any
+    ) -> RestorationResult:
+        adapter = get_state_from_app(self._app).adapter
+        if adapter is None:
+            raise RuntimeError("restoration adapter is not ready")
+        return await adapter.ainvoke(input, config, **kwargs)
+
+
+def get_state_from_app(app: FastAPI) -> AppState:
+    return cast(AppState, app.state.rvr)
+
+
+def _log_availability(settings: Settings) -> None:
+    """Log what ``startup`` logs, for settings that were passed in instead of loaded."""
+    missing = settings.key_missing
+    if missing is not None:
+        _log.error("missing key", variable=missing)
+    if settings.restoration_provider is None:
+        _log.warning("no restoration provider configured")
+    for name in settings.usable_chain()[1]:
+        _log.warning("fallback provider dropped, missing variable", variable=name)
+
+
+def create_app(
+    settings: Settings | None = None,
+    *,
+    adapter: Adapter | None = None,
+    clock: Clock | None = None,
+    registry: SessionRegistry | None = None,
+) -> FastAPI:
+    """Build the application.
+
+    ``settings=None`` loads and validates the process environment and exits with status 1 on any
+    issue. ``adapter`` replaces the Restoration_Adapter that the lifespan would build. The proxy
+    reports Unavailable (503) whenever ``settings`` has no usable primary provider, even when an
+    adapter is injected.
+    """
+    current: list[Settings] = []
+
+    def secrets() -> list[str]:
+        return current[0].secret_values() if current else []
+
+    configure_logging(secrets)
+
+    issues = rvr_server.STARTUP_TRACING_ISSUES
+    if issues:
+        for issue in issues:
+            _log.error("tracing configuration is not allowed", variable=issue.field)
+        raise SystemExit(1)
+
+    if settings is None:
+        settings = startup(os.environ).settings
+    else:
+        _log_availability(settings)
+    current.append(settings)
+    config = settings
+
+    clock = clock if clock is not None else MonotonicClock()
+    registry = registry if registry is not None else SessionRegistry()
+    limiter = SlidingWindowRateLimiter(settings.rate_limit_per_min, clock)
+    ledger = CostLedger(limiter, clock)
+    registry.add_close_listener(lambda info: _end_session(ledger, info))
+    state = AppState(
+        settings=settings,
+        clock=clock,
+        registry=registry,
+        hub=SignalingHub(registry),
+        limiter=limiter,
+        ledger=ledger,
+        adapter=adapter,
+        turn_provider=build_turn_provider(settings),
+        secrets=settings.secret_values,
+    )
+
+    @contextlib.asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        built = False
+        async with aiohttp.ClientSession() as session:
+            state.session = session
+            try:
+                if state.adapter is None and config.usable_chain()[0]:
+                    state.adapter = build_restoration_chain(config, session, state.clock)
+                    built = True
+                yield
+            finally:
+                if built:
+                    state.adapter = None
+                state.session = None
+
+    app = FastAPI(title="Retro Videophone Resurrection", lifespan=lifespan)
+    app.state.rvr = state
+
+    # Starlette makes the last middleware added the outermost: security headers wrap CORS.
+    add_cors(app, settings.allowed_origins)
+    app.add_middleware(SecurityHeadersMiddleware)
+
+    chain = (
+        cast(Adapter, _StateChain(app))
+        if adapter is not None or settings.usable_chain()[0]
+        else None
+    )
+    app.include_router(create_signaling_router(state.hub, settings.allowed_origins))
+    app.include_router(create_ice_router(lambda: get_state_from_app(app).turn_provider, time.time))
+    app.include_router(
+        create_restore_router(
+            chain=chain,
+            limiter=limiter,
+            registry=registry,
+            ledger=ledger,
+            clock=clock,
+            settings=settings,
+        )
+    )
+    register_restore_exception_handlers(app, settings.secret_values)
+
+    @app.get("/healthz")
+    async def healthz() -> dict[str, str]:
+        return {"status": "ok"}
+
+    return app
+
+
+def _end_session(ledger: CostLedger, info: SessionInfo) -> None:
+    ledger.end_session(info.session_id)
+
+
+__all__ = ["AppState", "create_app", "get_state"]

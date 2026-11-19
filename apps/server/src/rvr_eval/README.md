@@ -1,0 +1,29 @@
+# rvr_eval
+
+Evaluation harness helpers. See `../../eval/README.md` for the dataset manifest.
+
+## Prerequisite: ffmpeg
+
+Dataset curation (`rvr_eval.curate`) extracts frames with the system `ffmpeg` binary, called
+through `subprocess.run` with an argument list (no shell, `check=True`, timeout). It checks
+`shutil.which("ffmpeg")` and `ffmpeg -version` first and exits with code 2 and an install message
+if either fails. Install with `sudo apt install ffmpeg` or `brew install ffmpeg`.
+
+## Curation script
+
+```
+uv run python -m rvr_eval.curate spec.json --out-dir build/curated
+```
+
+The script is offline by default. Clips with `local_path` use local media and inline `metadata`.
+Clips with `item_id` need `--allow-network`, which enables `UrllibFetcher` (stdlib `urllib`, hosts
+limited to `*.nasa.gov` and `*.archive.org`, HTTPS only). Implement the `ClipFetcher` protocol
+(`fetch_metadata`, `download`) to supply another fetcher. Each clip is checked with
+`validate_sample`. A clip with no license is rejected, never defaulted. The NASA API has no
+license field, so NASA clips need an explicit `metadata.license` in the spec. Exit codes: 0 ok,
+1 some clips rejected, 2 ffmpeg missing, 3 fatal error.
+
+API references: NASA Image and Video Library
+(<https://images.nasa.gov/docs/images.nasa.gov_api_docs.pdf>: `/search`, `/asset/{nasa_id}`) and
+Internet Archive Item Metadata API (<https://archive.org/developers/md-read.html>:
+`/metadata/{identifier}`, `licenseurl`).

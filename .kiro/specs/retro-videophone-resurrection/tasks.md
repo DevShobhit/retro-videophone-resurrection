@@ -112,7 +112,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - In `rvr_server/__init__.py` compute `STARTUP_TRACING_ISSUES` from `os.environ` and then call `force_tracing_off`, before any module imports LangChain, because LangSmith caches environment reads. Confirm the variable names against the installed `langchain-core` and `langsmith` (task 3.14)
     - _Requirements: 14.8, 14.9_
 
-- [ ] 3. Implement the Restoration_Proxy and the provider runnables
+- [x] 3. Implement the Restoration_Proxy and the provider runnables
   - [x] 3.1 Implement key redaction and structlog configuration in `rvr_server/logging.py`
     - Implement `redact(text, secrets)` replacing each non-empty secret and its URL-encoded and base64 forms with `[REDACTED]`
     - Implement `redaction_processor(secrets)` (recursive over the event dict, censoring keys named authorization, token, api_key, apikey, credential, secret, and password, and rendering exception text through `redact`) and `configure_logging(secrets)` that installs it last before rendering and routes standard-library loggers (uvicorn, aiohttp, langchain_core, langsmith) through `structlog.stdlib.ProcessorFormatter` with the same processor
@@ -139,7 +139,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Map HTTP 503 loading responses to `ProviderError` (no retry on the same endpoint), HTTP 429, 500, 502, and 504, connection errors, and timeouts to `TransientProviderError`, and other failures to `ProviderError`, with redacted messages and `from None`. Do not import `huggingface_hub`
     - _Requirements: 13.3, 13.4, 13.5, 13.13, 14.5_
 
-  - [-] 3.6 Implement the Restoration_Proxy router
+  - [x] 3.6 Implement the Restoration_Proxy router
     - In `routers/restoration.py` implement `POST /restore/frame`, `POST /restore/audio`, `GET /restore/health` (frame path, counts toward the limit), and `GET /restore/config` (`response_model=PublicRestorationConfig`), with `responses=` entries and `ProxyErrorBody` models so OpenAPI documents every error code, and header parameters declared for documentation
     - Implement one ordered gate dependency per endpoint: availability (503), content-length and streamed body limit (413), `RestoreHeaders` and content type and magic bytes (400), session check (404), then rate limit (429 with `Retry-After`), then build a `RestorationRequest` with `deadline_ms = clock.now_ms() + latency_budget_ms` and call the Restoration_Adapter chain with `ainvoke` and an explicit config that attaches no callbacks, inside `anyio.fail_after(latency_budget + grace)`
     - Register exception handlers: `ProxyFailure` to `ProxyErrorBody` (every message through `redact()`), `RequestValidationError` to 400 `MALFORMED_REQUEST` with a fixed message, and a catch-all to 500 `INTERNAL_ERROR` with a fixed message. Map `BudgetExhausted` and `TimeoutError` to 504 `PROVIDER_TIMEOUT`, `ProviderError` to 502 `PROVIDER_ERROR`, and any other exception, including LangChain exceptions, to 500
@@ -224,7 +224,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - In `turn.py` implement `TurnProvider`, `HmacTurnProvider` (stdlib `hmac` and `hashlib`, username `<expiry>:<participant>`), and `StaticTurnProvider`. In `routers/ice.py` implement `GET /ice` returning `IceServersResponse`
     - _Requirements: 22.2, 22.5, 23.4_
 
-  - [ ] 4.3 Implement the application factory and entry points
+  - [-] 4.3 Implement the application factory and entry points
     - In `app.py` implement `create_app(settings=None, *, adapter=None, clock=None, registry=None)`: load and validate settings (exit 1 with logged issues on failure), exit 1 and log the variable names when `STARTUP_TRACING_ISSUES` is not empty, `configure_logging`, build `AppState` on `app.state.rvr`, add the middleware in the design order, include the signaling, ICE, and restoration routers, add `GET /healthz`, create and close the shared `aiohttp.ClientSession` in the lifespan, build the Restoration_Adapter with `build_restoration_chain(settings, session, clock)` unless an `adapter` was injected, log the variable names that `usable_chain()` dropped, and write the `CostRecord` when a session ends
     - Implement `__main__.py` (`uvicorn.run(..., factory=True)`) and `tests/support/apps.py` with `make_app(**overrides)` that builds the app with a `ManualClock`, a fake runnable (`ScriptedRunnable` or `PassthroughRunnable`) or the real chain, and test settings
     - _Requirements: 14.7, 14.9, 14.11, 15.6, 23.2, 23.4_
@@ -389,7 +389,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
 - [ ] 12. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 13. Implement session management
+- [x] 13. Implement session management
   - [x] 13.1 Implement SessionManager in `apps/web`
     - Implement `Session`, `ParticipantSlot`, `startCall`, `addSlot` (capacity 1), `onSetupTimeout` (30 s, with TURN hint when no TURN server is configured), `onConnectionLost` (10 s), and `endSession` closing the Peer_Connection, stopping the restoration pipeline, and releasing camera and microphone
     - Use `buildIceServers` and the injected Clock. Continue audio only when the camera is denied or unavailable
@@ -423,7 +423,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 6: Caller ID name resolution and unanswered timeout**
     - **Validates: Requirements 3.5, 3.6**
 
-  - [-] 13.9 Cap signaling reconnection retries for close code 1008
+  - [x] 13.9 Cap signaling reconnection retries for close code 1008
     - In `apps/web/src/session/signaling-client.ts`, a 1008 close (origin rejected or duplicate participant id) currently retries forever with backoff capped at 30 s. Add a retry cap for 1008 only: default 5 consecutive 1008 closes, configurable through the client options
     - After the cap, set the status to `failed` with `lastCloseCode` 1008 and a user-visible reason. Other transient closes keep reconnecting as before, 1007 still stops immediately, and the counter resets after a successful open
     - Update `signaling-client.test.ts` with `FakeClock` tests for the cap, the reset, and the unchanged behaviors. Only touch `signaling-client.ts` and its test
@@ -570,7 +570,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 18. Add deployment configuration
-  - [-] 18.1 Add the Vercel configuration for the static frontend
+  - [x] 18.1 Add the Vercel configuration for the static frontend
     - Add `vercel.json` with the build command `pnpm turbo run build --filter=web`, output directory `apps/web/dist`, and SPA rewrites
     - Add `apps/web/.env.example` listing only `VITE_SIGNALING_URL`, `VITE_PROXY_URL`, and `VITE_STUN_URLS`
     - _Requirements: 23.1, 23.3_
@@ -608,7 +608,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - In `apps/web/e2e/call.spec.ts` open two browser contexts, complete a call between them, and assert both sides reach Active and that a chat message sent by one arrives at the other. Add an `e2e` job to `.github/workflows/ci.yml` that sets up Node, pnpm, and uv, installs Chromium, and runs it
     - _Requirements: 26.4, 1.3_
 
-  - [ ] 19.6 Build the shadcn-based panels and zustand stores
+  - [-] 19.6 Build the shadcn-based panels and zustand stores
     - Create `settingsStore`, `chatStore`, and `phoneBookStore` (backed by `createIdbPhoneBook`) in `apps/web/src/stores`
     - Create the panels in `apps/web/src/panels`: `CallerIdDialog` (shadcn dialog with Accept and Decline and a `sonner` toast for missed calls), `PhoneBookPanel` (`react-hook-form` with a zod resolver, context menu for Call, Edit, Delete), `PicturePanel` and `TransmissionPanel` (shadcn sliders, switch, select, tabs), `TalkPanel` (scroll-area, 1000-character validation), `AudioPanel`, `LocalPanel`, and `VideoPanel` with the view-mode select and the lag, fallback, and rate-limited indicators
     - _Requirements: 3.1, 3.3, 3.4, 5.1, 6.5, 8.1, 8.2, 9.1, 9.2, 17.1, 18.1, 19.1, 19.5, 19.6, 21.5_

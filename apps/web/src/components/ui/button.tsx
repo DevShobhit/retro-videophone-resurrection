@@ -1,6 +1,5 @@
 import * as React from "react"
-import { clsx } from "clsx"
-import { cn } from "@/lib/utils"
+import { classNames, cn } from "@/lib/utils"
 import { Slot } from "radix-ui"
 
 const buttonBase =
@@ -48,7 +47,7 @@ function buttonVariants({
   className,
 }: ButtonVariantProps = {}): string {
   return cn(
-    clsx(
+    classNames(
       buttonBase,
       buttonVariantClasses[variant ?? "default"],
       buttonSizeClasses[size ?? "default"]

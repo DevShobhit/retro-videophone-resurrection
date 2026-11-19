@@ -1,8 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { clsx } from "clsx"
-import { cn } from "@/lib/utils"
+import { classNames, cn } from "@/lib/utils"
 import { Tabs as TabsPrimitive } from "radix-ui"
 
 function Tabs({
@@ -36,7 +35,7 @@ type TabsListVariant = keyof typeof tabsListVariantClasses
 function tabsListVariants({
   variant,
 }: { variant?: TabsListVariant | null | undefined } = {}): string {
-  return clsx(tabsListBase, tabsListVariantClasses[variant ?? "default"])
+  return classNames(tabsListBase, tabsListVariantClasses[variant ?? "default"])
 }
 
 function TabsList({

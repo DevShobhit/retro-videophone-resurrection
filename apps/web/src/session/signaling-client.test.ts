@@ -42,13 +42,14 @@ const msg: SignalMessage = {
   payload: '{}',
 };
 
-function setup(): { client: SignalingClient; clock: FakeClock; sockets: FakeSocket[] } {
+function setup(extra: { maxPolicyRetries?: number } = {}): { client: SignalingClient; clock: FakeClock; sockets: FakeSocket[] } {
   const clock = new FakeClock();
   const sockets: FakeSocket[] = [];
   const client = createSignalingClient({
     url: 'wss://example.test/signal',
     participantId: 'alice',
     clock,
+    ...extra,
     createSocket: (url) => {
       const s = new FakeSocket(url);
       sockets.push(s);
@@ -153,6 +154,72 @@ describe('signaling client', () => {
     expect(client.lastCloseCode).toBe(1008);
     clock.advance(1_000);
     expect(sockets).toHaveLength(2);
+  });
+
+  it('fails after 5 consecutive 1008 closes by default', () => {
+    const { client, clock, sockets } = setup();
+    client.connect();
+    for (let i = 0; i < 4; i += 1) {
+      sockets[i]?.drop(1008);
+      expect(client.status).toBe('reconnecting');
+      clock.advance(30_000);
+    }
+    expect(sockets).toHaveLength(5);
+    sockets[4]?.drop(1008);
+    expect(client.status).toBe('failed');
+    expect(client.lastCloseCode).toBe(1008);
+    expect(client.failureReason).toBeTruthy();
+    clock.advance(120_000);
+    expect(sockets).toHaveLength(5);
+  });
+
+  it('honours a configured 1008 cap', () => {
+    const { client, clock, sockets } = setup({ maxPolicyRetries: 2 });
+    client.connect();
+    sockets[0]?.drop(1008);
+    clock.advance(30_000);
+    sockets[1]?.drop(1008);
+    expect(client.status).toBe('failed');
+    expect(sockets).toHaveLength(2);
+  });
+
+  it('resets the 1008 counter after a successful open', () => {
+    const { client, clock, sockets } = setup({ maxPolicyRetries: 2 });
+    client.connect();
+    sockets[0]?.drop(1008);
+    clock.advance(30_000);
+    sockets[1]?.open();
+    sockets[1]?.drop(1006);
+    clock.advance(30_000);
+    sockets[2]?.drop(1008);
+    expect(client.status).toBe('reconnecting');
+    expect(client.failureReason).toBeNull();
+  });
+
+  it('resets the 1008 counter on an intervening non-1008 close', () => {
+    const { client, clock, sockets } = setup({ maxPolicyRetries: 2 });
+    client.connect();
+    sockets[0]?.drop(1008);
+    clock.advance(30_000);
+    sockets[1]?.drop(1006);
+    clock.advance(30_000);
+    sockets[2]?.drop(1008);
+    expect(client.status).toBe('reconnecting');
+    clock.advance(30_000);
+    sockets[3]?.drop(1008);
+    expect(client.status).toBe('failed');
+  });
+
+  it('keeps reconnecting on other transient closes without a cap', () => {
+    const { client, clock, sockets } = setup();
+    client.connect();
+    for (let i = 0; i < 20; i += 1) {
+      sockets[i]?.drop(1006);
+      clock.advance(30_000);
+    }
+    expect(sockets).toHaveLength(21);
+    expect(client.status).toBe('reconnecting');
+    expect(client.failureReason).toBeNull();
   });
 
   it('stops on 1007 without reconnecting', () => {

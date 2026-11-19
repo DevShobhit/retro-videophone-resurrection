@@ -17,6 +17,8 @@ export const ERR_UNKNOWN_PARTICIPANT = 4404;
 export const BACKOFF_BASE_MS = 1_000;
 export const BACKOFF_MAX_MS = 30_000;
 export const MAX_QUEUED_MESSAGES = 64;
+/** Default number of consecutive 1008 closes tolerated before the client gives up. */
+export const DEFAULT_MAX_POLICY_RETRIES = 5;
 
 export type SignalingStatus = 'connecting' | 'open' | 'reconnecting' | 'closed' | 'failed';
 
@@ -38,6 +40,11 @@ export interface SignalingClientOptions {
   createSocket(url: string): WebSocketLike;
   /** Returns a number in [0, 1). Defaults to no jitter so the delay is deterministic. */
   random?: () => number;
+  /**
+   * Consecutive 1008 closes (origin rejected or duplicate participant id) allowed before the
+   * client fails. Defaults to {@link DEFAULT_MAX_POLICY_RETRIES}. Other closes are never capped.
+   */
+  maxPolicyRetries?: number;
 }
 
 export interface SignalingClient extends SessionSignaling {
@@ -46,6 +53,8 @@ export interface SignalingClient extends SessionSignaling {
   readonly status: SignalingStatus;
   /** Close code of the most recent close, or null. */
   readonly lastCloseCode: number | null;
+  /** User-visible reason once the status is `failed`, otherwise null. */
+  readonly failureReason: string | null;
   connect(): void;
   close(): void;
   onStatus(handler: (status: SignalingStatus) => void): () => void;
@@ -72,6 +81,7 @@ export function createSignalingClient(opts: SignalingClientOptions): SignalingCl
   const messageHandlers = new Set<(msg: SignalMessage) => void>();
   const statusHandlers = new Set<(status: SignalingStatus) => void>();
   const errorHandlers = new Set<(error: SignalError) => void>();
+  const maxPolicyRetries = opts.maxPolicyRetries ?? DEFAULT_MAX_POLICY_RETRIES;
   const queue: string[] = [];
   let socket: WebSocketLike | null = null;
   let retryTimer: number | null = null;
@@ -79,6 +89,9 @@ export function createSignalingClient(opts: SignalingClientOptions): SignalingCl
   let status: SignalingStatus = 'closed';
   let lastCloseCode: number | null = null;
   let stopped = true;
+  let failureReason: string | null = null;
+  // Consecutive 1008 closes. Reset by a successful open or by any non-1008 close.
+  let policyCloses = 0;
 
   const setStatus = (next: SignalingStatus): void => {
     if (status === next) return;
@@ -136,6 +149,7 @@ export function createSignalingClient(opts: SignalingClientOptions): SignalingCl
     ws.onopen = () => {
       if (socket !== ws) return;
       attempt = 0;
+      policyCloses = 0;
       setStatus('open');
       flush(ws);
     };
@@ -150,15 +164,24 @@ export function createSignalingClient(opts: SignalingClientOptions): SignalingCl
       detach(ws);
       socket = null;
       lastCloseCode = ev.code;
+      policyCloses = ev.code === WS_POLICY_VIOLATION ? policyCloses + 1 : 0;
       if (stopped) {
         setStatus('closed');
       } else if (ev.code === WS_INVALID_PAYLOAD) {
         // The server rejected a frame we sent. Retrying would repeat the fault.
         stopped = true;
         queue.length = 0;
+        failureReason = 'The signaling server rejected an invalid message.';
+        setStatus('failed');
+      } else if (policyCloses >= maxPolicyRetries) {
+        // Origin rejected or participant id still in use. Retrying forever will not help.
+        stopped = true;
+        queue.length = 0;
+        failureReason =
+          'The signaling server keeps rejecting this connection (origin not allowed or participant already connected).';
         setStatus('failed');
       } else {
-        // Includes 1008 (duplicate participant after an unclean drop clears on its own).
+        // Below the 1008 cap a duplicate participant after an unclean drop can clear on its own.
         scheduleRetry();
       }
     };
@@ -174,10 +197,15 @@ export function createSignalingClient(opts: SignalingClientOptions): SignalingCl
     get lastCloseCode() {
       return lastCloseCode;
     },
+    get failureReason() {
+      return failureReason;
+    },
     connect() {
       if (!stopped) return;
       stopped = false;
       attempt = 0;
+      policyCloses = 0;
+      failureReason = null;
       setStatus('connecting');
       open();
     },

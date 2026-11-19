@@ -1,0 +1,69 @@
+{
+  "$defs": {
+    "SignalType": {
+      "enum": [
+        "OFFER",
+        "ANSWER",
+        "ICE",
+        "DECLINE",
+        "HANGUP"
+      ],
+      "title": "SignalType",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "displayName": {
+      "anyOf": [
+        {
+          "maxLength": 64,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Displayname"
+    },
+    "fromParticipant": {
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Fromparticipant",
+      "type": "string"
+    },
+    "payload": {
+      "maxLength": 65536,
+      "title": "Payload",
+      "type": "string"
+    },
+    "sessionId": {
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Sessionid",
+      "type": "string"
+    },
+    "toParticipant": {
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Toparticipant",
+      "type": "string"
+    },
+    "type": {
+      "$ref": "#/$defs/SignalType"
+    }
+  },
+  "required": [
+    "type",
+    "sessionId",
+    "fromParticipant",
+    "toParticipant",
+    "payload"
+  ],
+  "title": "SignalMessage",
+  "type": "object"
+}

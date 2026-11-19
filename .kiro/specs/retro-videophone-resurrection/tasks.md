@@ -63,7 +63,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - In `tests/conftest.py` also add the autouse fixture `no_external_network` that records every socket connection attempt of the test process and fails the test when a host other than loopback is contacted (skipped for tests marked `live`)
     - _Requirements: 26.2, 26.5, 27.1, 27.5_
 
-  - [ ] 1.8 Replace clsx with tailwind-merge twJoin
+  - [x] 1.8 Replace clsx with tailwind-merge twJoin
     - `pnpm audit:deps` fails on `clsx` 2.1.1 (last release 2024-04-23, over the 18-month limit). Replace every `clsx` import and usage in `apps/web` (`src/lib/utils.ts` `cn()`, the variant maps in `src/components/ui/*.tsx`, and tests) with `twJoin` or `twMerge` from `tailwind-merge` (already a dependency)
     - Keep `cn()` behavior: conditional class objects and arrays must still work. If `twJoin` does not accept objects, implement a tiny local helper in `src/lib/utils.ts`. Add no new dependency
     - Remove `clsx` from `apps/web/package.json` and `pnpm-lock.yaml`, then confirm `pnpm audit:deps` reports no failure for `clsx`
@@ -139,7 +139,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Map HTTP 503 loading responses to `ProviderError` (no retry on the same endpoint), HTTP 429, 500, 502, and 504, connection errors, and timeouts to `TransientProviderError`, and other failures to `ProviderError`, with redacted messages and `from None`. Do not import `huggingface_hub`
     - _Requirements: 13.3, 13.4, 13.5, 13.13, 14.5_
 
-  - [ ] 3.6 Implement the Restoration_Proxy router
+  - [-] 3.6 Implement the Restoration_Proxy router
     - In `routers/restoration.py` implement `POST /restore/frame`, `POST /restore/audio`, `GET /restore/health` (frame path, counts toward the limit), and `GET /restore/config` (`response_model=PublicRestorationConfig`), with `responses=` entries and `ProxyErrorBody` models so OpenAPI documents every error code, and header parameters declared for documentation
     - Implement one ordered gate dependency per endpoint: availability (503), content-length and streamed body limit (413), `RestoreHeaders` and content type and magic bytes (400), session check (404), then rate limit (429 with `Retry-After`), then build a `RestorationRequest` with `deadline_ms = clock.now_ms() + latency_budget_ms` and call the Restoration_Adapter chain with `ainvoke` and an explicit config that attaches no callbacks, inside `anyio.fail_after(latency_budget + grace)`
     - Register exception handlers: `ProxyFailure` to `ProxyErrorBody` (every message through `redact()`), `RequestValidationError` to 400 `MALFORMED_REQUEST` with a fixed message, and a catch-all to 500 `INTERNAL_ERROR` with a fixed message. Map `BudgetExhausted` and `TimeoutError` to 504 `PROVIDER_TIMEOUT`, `ProviderError` to 502 `PROVIDER_ERROR`, and any other exception, including LangChain exceptions, to 500
@@ -187,7 +187,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - If a behavior differs from the design, record the difference in the notes file and adjust the chain design in task 3.15 before it starts
     - _Requirements: 13.3, 13.12, 13.13, 14.8_
 
-  - [-] 3.15 Implement the deadline guard, the model registry, and the chain factory
+  - [x] 3.15 Implement the deadline guard, the model registry, and the chain factory
     - In `adapters/guard.py` implement `GuardedRunnable` (raises `BudgetExhausted` when the injected `Clock` is at or past `deadline_ms`, acquires a slot from a shared `anyio.CapacityLimiter` within the remaining time, re-checks the deadline after the wait, and always releases the slot)
     - In `adapters/registry.py` implement `ProviderSpec` and `MODEL_REGISTRY` (`replicate`, `huggingface`) with the required environment variables per provider. In `adapters/chain.py` implement `build_restoration_chain(settings, session, clock)`: for each provider in the chain build the leaf, wrap it in `GuardedRunnable`, apply `with_retry(retry_if_exception_type=(TransientProviderError,), wait_exponential_jitter=False, stop_after_attempt=settings.provider_max_attempts)`, and combine the legs with `with_fallbacks(..., exceptions_to_handle=(ProviderError,))`. Use a registry factory and not `configurable_alternatives`, as the design explains
     - Always invoke the chain with an explicit config that attaches no callbacks. Do not use `RunnableConfig.max_concurrency` for the cross-request cap
@@ -344,7 +344,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 33: Phone book invariants**
     - **Validates: Requirements 19.1, 19.2, 19.4, 19.5, 19.6**
 
-- [ ] 10. Implement the Whiteboard
+- [x] 10. Implement the Whiteboard
   - [x] 10.1 Implement the whiteboard sync wrapper in `apps/web/src/whiteboard/sync.ts`
     - Implement `createWhiteboardSync` with the zod `WbMessageSchema`, changed-element detection against the last version sent or received, a 50 ms coalescing flush on the injected Clock, `pending` buffering until `attachScene`, `onRemoteMessage` using the injected `reconcile`, `onChannelOpen` full-set send, and `clear` using `makeClearedElements`
     - Keep the module free of static imports from `@excalidraw/excalidraw` so it stays in the main chunk
@@ -361,11 +361,11 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Add `whiteboard.css` overriding Excalidraw CSS variables with the Halloween tokens
     - _Requirements: 20.2, 20.3, 20.6, 20.7, 20.8_
 
-  - [-] 10.4 Add the bundle-split verification script
+  - [x] 10.4 Add the bundle-split verification script
     - Implement `scripts/verify-bundle-split.ts` that reads the Vite manifest in `apps/web/dist` and fails if the entry chunk statically imports any chunk containing `@excalidraw/excalidraw`
     - _Requirements: 20.7_
 
-- [ ] 11. Implement layout persistence and theme
+- [x] 11. Implement layout persistence and theme
   - [x] 11.1 Implement layout persistence and Halloween_Theme tokens
     - Implement `saveLayout`, `loadLayout` (defaults on bad JSON, key `rvr.layout`), `contrastRatio`, and `TEXT_PAIRS` covering every theme foreground and background pair
     - Define the eight window ids and the theme design tokens in `packages/core/src/theme.ts`
@@ -381,7 +381,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Add a unit test that compares the generated CSS color values with `TEXT_PAIRS`
     - _Requirements: 21.2, 21.6_
 
-  - [-] 11.4 Implement react-rnd windows and the layout store
+  - [x] 11.4 Implement react-rnd windows and the layout store
     - Implement `windows/RndWindow.tsx` wrapping `react-rnd` with title-bar drag, resize handles, z-order on focus, and keyboard control (arrow keys move by 8 px, Shift with arrow keys resizes), and `windows/WindowHost.tsx` rendering the eight windows
     - Implement `stores/layoutStore.ts` (zustand 5 with `persist` and a custom storage using `saveLayout` and `loadLayout`, key `rvr.layout`)
     - _Requirements: 21.1, 21.3, 21.4, 21.5_
@@ -395,7 +395,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Use `buildIceServers` and the injected Clock. Continue audio only when the camera is denied or unavailable
     - _Requirements: 1.1, 1.3, 1.5, 1.6, 1.7, 2.1, 2.3, 7.2, 7.3, 7.4, 22.4_
 
-  - [-] 13.2 Implement Caller ID handling
+  - [x] 13.2 Implement Caller ID handling
     - Implement `onIncomingOffer`, `resolveDisplayName` using the Phone_Book, accept, decline, and the 30 s timer that sends a decline and records one missed call
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6_
 
@@ -423,7 +423,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 6: Caller ID name resolution and unanswered timeout**
     - **Validates: Requirements 3.5, 3.6**
 
-  - [ ] 13.9 Cap signaling reconnection retries for close code 1008
+  - [-] 13.9 Cap signaling reconnection retries for close code 1008
     - In `apps/web/src/session/signaling-client.ts`, a 1008 close (origin rejected or duplicate participant id) currently retries forever with backoff capped at 30 s. Add a retry cap for 1008 only: default 5 consecutive 1008 closes, configurable through the client options
     - After the cap, set the status to `failed` with `lastCloseCode` 1008 and a user-visible reason. Other transient closes keep reconnecting as before, 1007 still stops immediately, and the counter resets after a successful open
     - Update `signaling-client.test.ts` with `FakeClock` tests for the cap, the reset, and the unchanged behaviors. Only touch `signaling-client.ts` and its test
@@ -518,7 +518,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - In `rvr_eval/degrade.py` implement `quantize_gray16` and `encode_frame` (160x120 or 320x240, 16 gray levels with `level * 17`) and read the shared vector file `packages/contracts/vectors/quantize.json` in tests
     - _Requirements: 10.2, 10.3, 11.2, 11.3, 25.1, 25.9_
 
-  - [-] 16.4 Implement `run_evaluation`, report writing, model comparison, and the CLI
+  - [x] 16.4 Implement `run_evaluation`, report writing, model comparison, and the CLI
     - In `rvr_eval/harness.py` degrade each sample with `encode_frame`, pass it through the Restoration_Adapter runnable as a `RestorationRequest` with `deadline_ms = math.inf` (no retry or fallback wrapper, so one attempt per sample, and a `PassthroughRunnable` baseline option), resize the restored image to the reference size, compute luma metrics, and honor the Rate_Limit with `SlidingWindowRateLimiter` and the injected `Clock` (sleep on `retry_after_sec`)
     - In replay mode, use a `ManualClock` advanced by the recorded `latency_ms` so reports are identical across runs. In `rvr_eval/report.py` implement `Report`, `compare_reports`, and `write_report` (sorted keys, 6-decimal rounding, `allow_nan=False`, PSNR capped at 100 dB)
     - In `rvr_eval/__main__.py` implement `run` (live or replay) and `compare` commands
@@ -570,7 +570,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 18. Add deployment configuration
-  - [ ] 18.1 Add the Vercel configuration for the static frontend
+  - [-] 18.1 Add the Vercel configuration for the static frontend
     - Add `vercel.json` with the build command `pnpm turbo run build --filter=web`, output directory `apps/web/dist`, and SPA rewrites
     - Add `apps/web/.env.example` listing only `VITE_SIGNALING_URL`, `VITE_PROXY_URL`, and `VITE_STUN_URLS`
     - _Requirements: 23.1, 23.3_

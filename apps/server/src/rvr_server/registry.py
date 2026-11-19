@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+from collections.abc import Callable
 from dataclasses import dataclass
 
 
@@ -19,6 +20,12 @@ class SessionRegistry:
         self._lock = threading.Lock()
         self._sessions: dict[str, SessionInfo] = {}
         self._by_participant: dict[str, set[str]] = {}
+        self._close_listeners: list[Callable[[SessionInfo], None]] = []
+
+    def add_close_listener(self, listener: Callable[[SessionInfo], None]) -> None:
+        """Call ``listener`` with the session after each ``close`` that ended an active session.
+        Listeners run outside the lock."""
+        self._close_listeners.append(listener)
 
     def open(self, session_id: str, participants: tuple[str, ...] | frozenset[str]) -> bool:
         """Register a session. Returns False, changing nothing, if it is already active."""
@@ -43,7 +50,9 @@ class SessionRegistry:
                     owned.discard(session_id)
                     if not owned:
                         del self._by_participant[participant]
-            return info
+        for listener in self._close_listeners:
+            listener(info)
+        return info
 
     def is_active(self, session_id: str) -> bool:
         with self._lock:

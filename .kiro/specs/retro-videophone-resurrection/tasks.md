@@ -270,7 +270,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Reconfigure mode, profile, frame rate, and bitrate at the next keyframe without renegotiating the Peer_Connection
     - _Requirements: 4.4, 4.5, 8.1, 9.3, 10.4, 11.4_
 
-  - [-]* 6.4 Write property test for encoded frame format
+  - [x]* 6.4 Write property test for encoded frame format
     - **Property 15: Encoded frame format**
     - **Validates: Requirements 10.2, 10.3, 11.2, 11.3**
 
@@ -437,7 +437,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Implement `Ctl`, `classify`, `step`, `onRateLimited`, `mayRequest`, `onProbeResult`, and the 30 s probe scheduling using the injected Clock
     - _Requirements: 13.8, 15.3, 16.2, 16.3, 16.4, 16.6_
 
-  - [-] 14.3 Implement the browser RestorationClient
+  - [x] 14.3 Implement the browser RestorationClient
     - Implement `restoreFrame`, `restoreAudio`, `probe`, and `fetchConfig` against the proxy base URL, mapping 429 to `rateLimited` with `retryAfterSec` and other failures to `error`
     - Send only to the Restoration_Proxy, never to a provider. Import `ProxyErrorCode`, `ProxyErrorBody`, and `PublicRestorationConfig` from the generated `@rvr/contracts/api` types and read the `Retry-After` header and `retryAfterSec`
     - _Requirements: 13.1, 13.2, 14.2, 15.3_
@@ -447,7 +447,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Implement `AuthenticRing` retaining frames for at least `2 * latencyBudgetMs + 1000 / samplingRateFps` with a byte bound and oldest-first eviction
     - _Requirements: 13.7, 17.1, 17.2, 17.3, 17.4, 17.5, 18.4_
 
-  - [ ] 14.5 Implement the receive-side restoration pipeline orchestration
+  - [-] 14.5 Implement the receive-side restoration pipeline orchestration
     - Implement `onAuthenticFrame` rendering the authentic frame first on a path that never awaits restoration, then sampling, gating with `mayRequest`, the Latency_Budget abort timer, and presenting in-budget results
     - Implement `onDecodedAudio` and the AudioRouter that always plays authentic audio, plays restored clips only in Restored_Only, discards late clips, and skips audio first when rate limited
     - Show the rate-limited and restoration-unavailable indicators, schedule probes, expose `stop()`, and send nothing when restoration is disabled
@@ -485,7 +485,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 32: Rate-limited fallback and resume**
     - **Validates: Requirements 15.3**
 
-  - [-] 14.14 Replay the fallback scenarios through the restoration controller
+  - [x] 14.14 Replay the fallback scenarios through the restoration controller
     - In `apps/web/test/fallback-scenarios.test.ts`, read `packages/contracts/vectors/fallback-scenarios.json` (written by the Python harness in task 16.5), map each recorded proxy response to a `ClientResult`, run it through `classify`, `step`, `mayRequest`, and `RestoredPresenter`, and assert the expected Requirement 16 result (late frame shows the authentic frame with lag 0.0 and the fallback label, three consecutive late frames give Unavailable and a 30 s probe, a proxy error gives Unavailable)
     - _Requirements: 25.5, 16.1, 16.2, 16.3, 16.4_
 
@@ -557,7 +557,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 15: Encoded frame format**
     - **Validates: Requirements 10.2, 10.3, 11.2, 11.3**
 
-  - [ ] 16.13 Verify the dataset curation script against the live NASA and Internet Archive APIs
+  - [-] 16.13 Verify the dataset curation script against the live NASA and Internet Archive APIs
     - Runs only when explicitly invoked. Network access is allowed for this task only, and only for dataset curation
     - Run `rvr_eval.curate` with `--allow-network` on a small spec of 2 to 4 clips: at least one NASA Image and Video Library video and one Internet Archive item, public domain only
     - Confirm the real API field names and the `license` and `licenseurl` handling against the live responses. If they differ, fix `UrllibFetcher` parsing and the file-choice heuristics, and add offline tests with captured response fixtures for each parsing fix

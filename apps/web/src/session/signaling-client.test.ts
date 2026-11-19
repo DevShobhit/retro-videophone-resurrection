@@ -1,0 +1,218 @@
+import type { SignalMessage } from '@rvr/contracts/signaling';
+import { FakeClock } from '@rvr/core/clock';
+import { describe, expect, it } from 'vitest';
+import { fetchRuntimeTurn } from './ice-client';
+import {
+  backoffDelay,
+  createSignalingClient,
+  type SignalingClient,
+  type WebSocketLike,
+} from './signaling-client';
+
+class FakeSocket implements WebSocketLike {
+  onopen: (() => void) | null = null;
+  onmessage: ((ev: { data: unknown }) => void) | null = null;
+  onclose: ((ev: { code: number }) => void) | null = null;
+  onerror: (() => void) | null = null;
+  sent: string[] = [];
+  closedWith: number | undefined;
+  constructor(readonly url: string) {}
+  send(data: string): void {
+    this.sent.push(data);
+  }
+  close(code?: number): void {
+    this.closedWith = code;
+  }
+  open(): void {
+    this.onopen?.();
+  }
+  receive(data: unknown): void {
+    this.onmessage?.({ data });
+  }
+  drop(code = 1006): void {
+    this.onclose?.({ code });
+  }
+}
+
+const msg: SignalMessage = {
+  type: 'OFFER',
+  sessionId: 's1',
+  fromParticipant: 'alice',
+  toParticipant: 'bob',
+  payload: '{}',
+};
+
+function setup(): { client: SignalingClient; clock: FakeClock; sockets: FakeSocket[] } {
+  const clock = new FakeClock();
+  const sockets: FakeSocket[] = [];
+  const client = createSignalingClient({
+    url: 'wss://example.test/signal',
+    participantId: 'alice',
+    clock,
+    createSocket: (url) => {
+      const s = new FakeSocket(url);
+      sockets.push(s);
+      return s;
+    },
+  });
+  return { client, clock, sockets };
+}
+
+describe('signaling client', () => {
+  it('connects with the participantId query parameter', () => {
+    const { client, sockets } = setup();
+    client.connect();
+    expect(sockets[0]?.url).toBe('wss://example.test/signal?participantId=alice');
+    expect(client.status).toBe('connecting');
+    sockets[0]?.open();
+    expect(client.status).toBe('open');
+  });
+
+  it('delivers valid frames and ignores invalid ones', () => {
+    const { client, sockets } = setup();
+    const got: SignalMessage[] = [];
+    client.onMessage((m) => got.push(m));
+    client.connect();
+    const s = sockets[0]!;
+    s.open();
+    s.receive('not json');
+    s.receive(JSON.stringify({ ...msg, type: 'NOPE' }));
+    s.receive(JSON.stringify({ ...msg, extra: 1 }));
+    s.receive(new ArrayBuffer(2));
+    s.receive(JSON.stringify(msg));
+    expect(got).toEqual([msg]);
+  });
+
+  it('routes ERROR frames to onError only', () => {
+    const { client, sockets } = setup();
+    const msgs: SignalMessage[] = [];
+    const errs: number[] = [];
+    client.onMessage((m) => msgs.push(m));
+    client.onError((e) => errs.push(e.errorCode));
+    client.connect();
+    sockets[0]?.open();
+    sockets[0]?.receive(JSON.stringify({ type: 'ERROR', errorCode: 4404, message: 'x' }));
+    sockets[0]?.receive(JSON.stringify({ type: 'ERROR', errorCode: 'bad', message: 'x' }));
+    expect(msgs).toEqual([]);
+    expect(errs).toEqual([4404]);
+  });
+
+  it('validates outgoing messages and sends valid ones', () => {
+    const { client, sockets } = setup();
+    client.connect();
+    sockets[0]?.open();
+    expect(() => client.send({ ...msg, sessionId: 'bad id!' })).toThrow();
+    client.send(msg);
+    expect(JSON.parse(sockets[0]!.sent[0]!)).toEqual(msg);
+  });
+
+  it('queues while disconnected and flushes after reconnect', () => {
+    const { client, clock, sockets } = setup();
+    client.connect();
+    sockets[0]?.open();
+    sockets[0]?.drop();
+    expect(client.reconnecting).toBe(true);
+    client.send(msg);
+    clock.advance(1_000);
+    expect(sockets).toHaveLength(2);
+    sockets[1]?.open();
+    expect(client.reconnecting).toBe(false);
+    expect(sockets[1]?.sent).toHaveLength(1);
+  });
+
+  it('backs off exponentially and resets after a successful open', () => {
+    const { client, clock, sockets } = setup();
+    client.connect();
+    sockets[0]?.drop();
+    clock.advance(999);
+    expect(sockets).toHaveLength(1);
+    clock.advance(1);
+    expect(sockets).toHaveLength(2);
+    sockets[1]?.drop();
+    clock.advance(1_999);
+    expect(sockets).toHaveLength(2);
+    clock.advance(1);
+    expect(sockets).toHaveLength(3);
+    sockets[2]?.open();
+    sockets[2]?.drop();
+    clock.advance(1_000);
+    expect(sockets).toHaveLength(4);
+  });
+
+  it('caps the delay at 30 s', () => {
+    expect(backoffDelay(0)).toBe(1_000);
+    expect(backoffDelay(3)).toBe(8_000);
+    expect(backoffDelay(50)).toBe(30_000);
+    expect(backoffDelay(50, () => 0.99)).toBe(30_000);
+  });
+
+  it('retries after 1008 and records the close code', () => {
+    const { client, clock, sockets } = setup();
+    client.connect();
+    sockets[0]?.drop(1008);
+    expect(client.lastCloseCode).toBe(1008);
+    clock.advance(1_000);
+    expect(sockets).toHaveLength(2);
+  });
+
+  it('stops on 1007 without reconnecting', () => {
+    const { client, clock, sockets } = setup();
+    client.connect();
+    sockets[0]?.open();
+    sockets[0]?.drop(1007);
+    expect(client.status).toBe('failed');
+    clock.advance(60_000);
+    expect(sockets).toHaveLength(1);
+  });
+
+  it('close() cancels the pending retry and closes the socket', () => {
+    const { client, clock, sockets } = setup();
+    client.connect();
+    sockets[0]?.drop();
+    client.close();
+    clock.advance(60_000);
+    expect(sockets).toHaveLength(1);
+    expect(client.status).toBe('closed');
+    client.connect();
+    sockets[1]?.open();
+    client.close();
+    expect(sockets[1]?.closedWith).toBe(1000);
+  });
+
+  it('notifies status changes', () => {
+    const { client, sockets } = setup();
+    const seen: string[] = [];
+    client.onStatus((s) => seen.push(s));
+    client.connect();
+    sockets[0]?.open();
+    sockets[0]?.drop();
+    expect(seen).toEqual(['connecting', 'open', 'reconnecting']);
+  });
+});
+
+describe('fetchRuntimeTurn', () => {
+  const ok = (body: unknown) => () => Promise.resolve({ ok: true, json: () => Promise.resolve(body) });
+
+  it('requests /ice with participantId and returns the TURN entry', async () => {
+    let requested = '';
+    const turn = await fetchRuntimeTurn('https://example.test/', 'alice', (u) => {
+      requested = u;
+      return ok({
+        iceServers: [{ urls: ['turn:t.test:3478'], username: 'u', credential: 'c' }],
+      })();
+    });
+    expect(requested).toBe('https://example.test/ice?participantId=alice');
+    expect(turn).toEqual({ urls: ['turn:t.test:3478'], username: 'u', credential: 'c' });
+  });
+
+  it('returns null for empty, invalid, failed, or throwing responses', async () => {
+    expect(await fetchRuntimeTurn('https://e.test', 'a', ok({ iceServers: [] }))).toBeNull();
+    expect(await fetchRuntimeTurn('https://e.test', 'a', ok({ nope: 1 }))).toBeNull();
+    expect(
+      await fetchRuntimeTurn('https://e.test', 'a', () =>
+        Promise.resolve({ ok: false, json: () => Promise.resolve({}) }),
+      ),
+    ).toBeNull();
+    expect(await fetchRuntimeTurn('https://e.test', 'a', () => Promise.reject(new Error('x')))).toBeNull();
+  });
+});

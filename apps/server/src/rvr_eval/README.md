@@ -39,3 +39,14 @@ mode reads `JsonDirStore` recordings on a `ManualClock`, so reports are byte-ide
 and need no network (use it in CI). `--live replicate --allow-network` calls the provider (token
 in `REPLICATE_API_TOKEN`) and `--record-dir` saves the responses for later replay. Reports use
 sorted keys, 6-decimal floats, and PSNR capped at 100 dB.
+
+## Fallback scenarios
+```
+uv run python -m rvr_eval.fallback            # writes packages/contracts/vectors/fallback-scenarios.json
+uv run python -m rvr_eval.fallback --check    # exits 1 if the committed file is stale
+```
+Each scenario runs against the real proxy (`create_app`) with a faulty runnable and a
+`ManualClock`, and records status, error code, retry-after and elapsed time per request, plus the
+expected Requirement 16 controller result per step. The restoration controller test
+(`apps/web/test/fallback-scenarios.test.ts`) replays the file. The schema is documented in
+`rvr_eval/fallback.py` (`SCHEMA_DOC`).

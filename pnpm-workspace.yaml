@@ -14,3 +14,9 @@ minimumReleaseAgeExclude:
   - '@turbo/windows-arm64@2.11.12'
   - msw@3.0.7
   - turbo@2.11.12
+overrides:
+  # High-severity advisories reached only through @excalidraw/excalidraw (dependency audit, task 1.4).
+  # One entry per vulnerable major line so each is bumped inside its own major where a patch exists.
+  'lodash-es@<4.18.1': '^4.18.1'
+  'nanoid@>=3 <3.3.18': '^3.3.18'
+  'nanoid@>=4 <5.1.16': '^5.1.16'

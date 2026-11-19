@@ -1,0 +1,913 @@
+{
+  "description": "Proxy responses recorded by rvr_eval.fallback with a faulty runnable and a manual clock, with the expected Requirement 16 controller result per step. Replayed by apps/web/test/fallback-scenarios.test.ts. Regenerate: cd apps/server && uv run python -m rvr_eval.fallback",
+  "lateLimit": 3,
+  "probeIntervalMs": 30000,
+  "scenarios": [
+    {
+      "available": true,
+      "budgetMs": 3000,
+      "description": "A restored frame inside the budget keeps restoration Active.",
+      "name": "in-budget",
+      "rateLimitPerMin": 120,
+      "steps": [
+        {
+          "atMs": 200,
+          "expected": {
+            "consecutiveLate": 0,
+            "indicator": null,
+            "mayRequest": true,
+            "nextProbeAtMs": null,
+            "outcome": "InBudget",
+            "pane": "restored",
+            "rateLimitedUntilMs": null,
+            "state": "Active"
+          },
+          "op": "frame",
+          "response": {
+            "code": null,
+            "elapsedMs": 200,
+            "retryAfterSec": null,
+            "status": 200
+          }
+        },
+        {
+          "atMs": 3199,
+          "expected": {
+            "consecutiveLate": 0,
+            "indicator": null,
+            "mayRequest": true,
+            "nextProbeAtMs": null,
+            "outcome": "InBudget",
+            "pane": "restored",
+            "rateLimitedUntilMs": null,
+            "state": "Active"
+          },
+          "op": "frame",
+          "response": {
+            "code": null,
+            "elapsedMs": 2999,
+            "retryAfterSec": null,
+            "status": 200
+          }
+        },
+        {
+          "atMs": 6199,
+          "expected": {
+            "consecutiveLate": 0,
+            "indicator": null,
+            "mayRequest": true,
+            "nextProbeAtMs": null,
+            "outcome": "InBudget",
+            "pane": "restored",
+            "rateLimitedUntilMs": null,
+            "state": "Active"
+          },
+          "op": "frame",
+          "response": {
+            "code": null,
+            "elapsedMs": 3000,
+            "retryAfterSec": null,
+            "status": 200
+          }
+        }
+      ]
+    },
+    {
+      "available": true,
+      "budgetMs": 3000,
+      "description": "A frame returned after the budget shows the authentic frame (Degraded); an in-budget frame resets the late counter.",
+      "name": "late-frame",
+      "rateLimitPerMin": 120,
+      "steps": [
+        {
+          "atMs": 3500,
+          "expected": {
+            "consecutiveLate": 1,
+            "indicator": null,
+            "mayRequest": true,
+            "nextProbeAtMs": null,
+            "outcome": "Late",
+            "pane": "authentic",
+            "rateLimitedUntilMs": null,
+            "state": "Degraded"
+          },
+          "op": "frame",
+          "response": {
+            "code": null,
+            "elapsedMs": 3500,
+            "retryAfterSec": null,
+            "status": 200
+          }
+        },
+        {
+          "atMs": 3700,
+          "expected": {
+            "consecutiveLate": 0,
+            "indicator": null,
+            "mayRequest": true,
+            "nextProbeAtMs": null,
+            "outcome": "InBudget",
+            "pane": "restored",
+            "rateLimitedUntilMs": null,
+            "state": "Active"
+          },
+          "op": "frame",
+          "response": {
+            "code": null,
+            "elapsedMs": 200,
+            "retryAfterSec": null,
+            "status": 200
+          }
+        },
+        {
+          "atMs": 7200,
+          "expected": {
+            "consecutiveLate": 1,
+            "indicator": null,
+            "mayRequest": true,
+            "nextProbeAtMs": null,
+            "outcome": "Late",
+            "pane": "authentic",
+            "rateLimitedUntilMs": null,
+            "state": "Degraded"
+          },
+          "op": "frame",
+          "response": {
+            "code": null,
+            "elapsedMs": 3500,
+            "retryAfterSec": null,
+            "status": 200
+          }
+        }
+      ]
+    },
+    {
+      "available": true,
+      "budgetMs": 3000,
+      "description": "Two late frames then an in-budget frame never reach three consecutive late frames.",
+      "name": "late-counter-resets",
+      "rateLimitPerMin": 120,
+      "steps": [
+        {
+          "atMs": 3500,
+          "expected": {
+            "consecutiveLate": 1,
+            "indicator": null,
+            "mayRequest": true,
+            "nextProbeAtMs": null,
+            "outcome": "Late",
+            "pane": "authentic",
+            "rateLimitedUntilMs": null,
+            "state": "Degraded"
+          },
+          "op": "frame",
+          "response": {
+            "code": null,
+            "elapsedMs": 3500,
+            "retryAfterSec": null,
+            "status": 200
+          }
+        },
+        {
+          "atMs": 7000,
+          "expected": {
+            "consecutiveLate": 2,
+            "indicator": null,
+            "mayRequest": true,
+            "nextProbeAtMs": null,
+            "outcome": "Late",
+            "pane": "authentic",
+            "rateLimitedUntilMs": null,
+            "state": "Degraded"
+          },
+          "op": "frame",
+          "response": {
+            "code": null,
+            "elapsedMs": 3500,
+            "retryAfterSec": null,
+            "status": 200
+          }
+        },
+        {
+          "atMs": 7200,
+          "expected": {
+            "consecutiveLate": 0,
+            "indicator": null,
+            "mayRequest": true,
+            "nextProbeAtMs": null,
+            "outcome": "InBudget",
+            "pane": "restored",
+            "rateLimitedUntilMs": null,
+            "state": "Active"
+          },
+          "op": "frame",
+          "response": {
+            "code": null,
+            "elapsedMs": 200,
+            "retryAfterSec": null,
+            "status": 200
+          }
+        },
+        {
+          "atMs": 10700,
+          "expected": {
+            "consecutiveLate": 1,
+            "indicator": null,
+            "mayRequest": true,
+            "nextProbeAtMs": null,
+            "outcome": "Late",
+            "pane": "authentic",
+            "rateLimitedUntilMs": null,
+            "state": "Degraded"
+          },
+          "op": "frame",
+          "response": {
+            "code": null,
+            "elapsedMs": 3500,
+            "retryAfterSec": null,
+            "status": 200
+          }
+        },
+        {
+          "atMs": 14200,
+          "expected": {
+            "consecutiveLate": 2,
+            "indicator": null,
+            "mayRequest": true,
+            "nextProbeAtMs": null,
+            "outcome": "Late",
+            "pane": "authentic",
+            "rateLimitedUntilMs": null,
+            "state": "Degraded"
+          },
+          "op": "frame",
+          "response": {
+            "code": null,
+            "elapsedMs": 3500,
+            "retryAfterSec": null,
+            "status": 200
+          }
+        }
+      ]
+    },
+    {
+      "available": true,
+      "budgetMs": 3000,
+      "description": "Three consecutive late frames (a slow 200, a proxy 504, a slow 200) suspend restoration; no probe is due at 29.999 s; a probe at 30 s within the budget resumes.",
+      "name": "three-late-suspends-then-probe-resumes",
+      "rateLimitPerMin": 120,
+      "steps": [
+        {
+          "atMs": 3500,
+          "expected": {
+            "consecutiveLate": 1,
+            "indicator": null,
+            "mayRequest": true,
+            "nextProbeAtMs": null,
+            "outcome": "Late",
+            "pane": "authentic",
+            "rateLimitedUntilMs": null,
+            "state": "Degraded"
+          },
+          "op": "frame",
+          "response": {
+            "code": null,
+            "elapsedMs": 3500,
+            "retryAfterSec": null,
+            "status": 200
+          }
+        },
+        {
+          "atMs": 3500,
+          "expected": {
+            "consecutiveLate": 2,
+            "indicator": null,
+            "mayRequest": true,
+            "nextProbeAtMs": null,
+            "outcome": "Late",
+            "pane": "authentic",
+            "rateLimitedUntilMs": null,
+            "state": "Degraded"
+          },
+          "op": "frame",
+          "response": {
+            "code": "PROVIDER_TIMEOUT",
+            "elapsedMs": 0,
+            "retryAfterSec": null,
+            "status": 504
+          }
+        },
+        {
+          "atMs": 7000,
+          "expected": {
+            "consecutiveLate": 3,
+            "indicator": "restoration-unavailable",
+            "mayRequest": false,
+            "nextProbeAtMs": 37000,
+            "outcome": "Late",
+            "pane": "authentic",
+            "rateLimitedUntilMs": null,
+            "state": "Unavailable"
+          },
+          "op": "frame",
+          "response": {
+            "code": null,
+            "elapsedMs": 3500,
+            "retryAfterSec": null,
+            "status": 200
+          }
+        },
+        {
+          "atMs": 36999,
+          "expected": {
+            "consecutiveLate": 3,
+            "indicator": "restoration-unavailable",
+            "mayRequest": false,
+            "nextProbeAtMs": 37000,
+            "outcome": null,
+            "pane": "authentic",
+            "rateLimitedUntilMs": null,
+            "state": "Unavailable"
+          },
+          "ms": 29999,
+          "op": "advance"
+        },
+        {
+          "atMs": 37000,
+          "expected": {
+            "consecutiveLate": 3,
+            "indicator": "restoration-unavailable",
+            "mayRequest": false,
+            "nextProbeAtMs": 37000,
+            "outcome": null,
+            "pane": "authentic",
+            "rateLimitedUntilMs": null,
+            "state": "Unavailable"
+          },
+          "ms": 1,
+          "op": "advance"
+        },
+        {
+          "atMs": 37200,
+          "expected": {
+            "consecutiveLate": 0,
+            "indicator": null,
+            "mayRequest": true,
+            "nextProbeAtMs": null,
+            "outcome": "InBudget",
+            "pane": "restored",
+            "rateLimitedUntilMs": null,
+            "state": "Active"
+          },
+          "op": "probe",
+          "response": {
+            "code": null,
+            "elapsedMs": 200,
+            "retryAfterSec": null,
+            "status": 200
+          }
+        },
+        {
+          "atMs": 37400,
+          "expected": {
+            "consecutiveLate": 0,
+            "indicator": null,
+            "mayRequest": true,
+            "nextProbeAtMs": null,
+            "outcome": "InBudget",
+            "pane": "restored",
+            "rateLimitedUntilMs": null,
+            "state": "Active"
+          },
+          "op": "frame",
+          "response": {
+            "code": null,
+            "elapsedMs": 200,
+            "retryAfterSec": null,
+            "status": 200
+          }
+        }
+      ]
+    },
+    {
+      "available": true,
+      "budgetMs": 3000,
+      "description": "A late probe and a failed probe keep restoration Unavailable and schedule the next probe 30 s later; a later in-budget probe resumes.",
+      "name": "late-probe-stays-suspended",
+      "rateLimitPerMin": 120,
+      "steps": [
+        {
+          "atMs": 3500,
+          "expected": {
+            "consecutiveLate": 1,
+            "indicator": null,
+            "mayRequest": true,
+            "nextProbeAtMs": null,
+            "outcome": "Late",
+            "pane": "authentic",
+            "rateLimitedUntilMs": null,
+            "state": "Degraded"
+          },
+          "op": "frame",
+          "response": {
+            "code": null,
+            "elapsedMs": 3500,
+            "retryAfterSec": null,
+            "status": 200
+          }
+        },
+        {
+          "atMs": 7000,
+          "expected": {
+            "consecutiveLate": 2,
+            "indicator": null,
+            "mayRequest": true,
+            "nextProbeAtMs": null,
+            "outcome": "Late",
+            "pane": "authentic",
+            "rateLimitedUntilMs": null,
+            "state": "Degraded"
+          },
+          "op": "frame",
+          "response": {
+            "code": null,
+            "elapsedMs": 3500,
+            "retryAfterSec": null,
+            "status": 200
+          }
+        },
+        {
+          "atMs": 10500,
+          "expected": {
+            "consecutiveLate": 3,
+            "indicator": "restoration-unavailable",
+            "mayRequest": false,
+            "nextProbeAtMs": 40500,
+            "outcome": "Late",
+            "pane": "authentic",
+            "rateLimitedUntilMs": null,
+            "state": "Unavailable"
+          },
+          "op": "frame",
+          "response": {
+            "code": null,
+            "elapsedMs": 3500,
+            "retryAfterSec": null,
+            "status": 200
+          }
+        },
+        {
+          "atMs": 40500,
+          "expected": {
+            "consecutiveLate": 3,
+            "indicator": "restoration-unavailable",
+            "mayRequest": false,
+            "nextProbeAtMs": 40500,
+            "outcome": null,
+            "pane": "authentic",
+            "rateLimitedUntilMs": null,
+            "state": "Unavailable"
+          },
+          "ms": 30000,
+          "op": "advance"
+        },
+        {
+          "atMs": 44000,
+          "expected": {
+            "consecutiveLate": 3,
+            "indicator": "restoration-unavailable",
+            "mayRequest": false,
+            "nextProbeAtMs": 74000,
+            "outcome": "Late",
+            "pane": "authentic",
+            "rateLimitedUntilMs": null,
+            "state": "Unavailable"
+          },
+          "op": "probe",
+          "response": {
+            "code": null,
+            "elapsedMs": 3500,
+            "retryAfterSec": null,
+            "status": 200
+          }
+        },
+        {
+          "atMs": 74000,
+          "expected": {
+            "consecutiveLate": 3,
+            "indicator": "restoration-unavailable",
+            "mayRequest": false,
+            "nextProbeAtMs": 74000,
+            "outcome": null,
+            "pane": "authentic",
+            "rateLimitedUntilMs": null,
+            "state": "Unavailable"
+          },
+          "ms": 30000,
+          "op": "advance"
+        },
+        {
+          "atMs": 74000,
+          "expected": {
+            "consecutiveLate": 3,
+            "indicator": "restoration-unavailable",
+            "mayRequest": false,
+            "nextProbeAtMs": 104000,
+            "outcome": "Error",
+            "pane": "authentic",
+            "rateLimitedUntilMs": null,
+            "state": "Unavailable"
+          },
+          "op": "probe",
+          "response": {
+            "code": "PROVIDER_ERROR",
+            "elapsedMs": 0,
+            "retryAfterSec": null,
+            "status": 502
+          }
+        },
+        {
+          "atMs": 104000,
+          "expected": {
+            "consecutiveLate": 3,
+            "indicator": "restoration-unavailable",
+            "mayRequest": false,
+            "nextProbeAtMs": 104000,
+            "outcome": null,
+            "pane": "authentic",
+            "rateLimitedUntilMs": null,
+            "state": "Unavailable"
+          },
+          "ms": 30000,
+          "op": "advance"
+        },
+        {
+          "atMs": 104200,
+          "expected": {
+            "consecutiveLate": 0,
+            "indicator": null,
+            "mayRequest": true,
+            "nextProbeAtMs": null,
+            "outcome": "InBudget",
+            "pane": "restored",
+            "rateLimitedUntilMs": null,
+            "state": "Active"
+          },
+          "op": "probe",
+          "response": {
+            "code": null,
+            "elapsedMs": 200,
+            "retryAfterSec": null,
+            "status": 200
+          }
+        }
+      ]
+    },
+    {
+      "available": true,
+      "budgetMs": 3000,
+      "description": "A proxy 502 shows the authentic frame and the restoration-unavailable indicator; the 30 s probe resumes restoration.",
+      "name": "provider-error",
+      "rateLimitPerMin": 120,
+      "steps": [
+        {
+          "atMs": 0,
+          "expected": {
+            "consecutiveLate": 0,
+            "indicator": "restoration-unavailable",
+            "mayRequest": false,
+            "nextProbeAtMs": 30000,
+            "outcome": "Error",
+            "pane": "authentic",
+            "rateLimitedUntilMs": null,
+            "state": "Unavailable"
+          },
+          "op": "frame",
+          "response": {
+            "code": "PROVIDER_ERROR",
+            "elapsedMs": 0,
+            "retryAfterSec": null,
+            "status": 502
+          }
+        },
+        {
+          "atMs": 30000,
+          "expected": {
+            "consecutiveLate": 0,
+            "indicator": "restoration-unavailable",
+            "mayRequest": false,
+            "nextProbeAtMs": 30000,
+            "outcome": null,
+            "pane": "authentic",
+            "rateLimitedUntilMs": null,
+            "state": "Unavailable"
+          },
+          "ms": 30000,
+          "op": "advance"
+        },
+        {
+          "atMs": 30200,
+          "expected": {
+            "consecutiveLate": 0,
+            "indicator": null,
+            "mayRequest": true,
+            "nextProbeAtMs": null,
+            "outcome": "InBudget",
+            "pane": "restored",
+            "rateLimitedUntilMs": null,
+            "state": "Active"
+          },
+          "op": "probe",
+          "response": {
+            "code": null,
+            "elapsedMs": 200,
+            "retryAfterSec": null,
+            "status": 200
+          }
+        }
+      ]
+    },
+    {
+      "available": true,
+      "budgetMs": 3000,
+      "description": "A proxy 500 gives Unavailable.",
+      "name": "internal-error",
+      "rateLimitPerMin": 120,
+      "steps": [
+        {
+          "atMs": 0,
+          "expected": {
+            "consecutiveLate": 0,
+            "indicator": "restoration-unavailable",
+            "mayRequest": false,
+            "nextProbeAtMs": 30000,
+            "outcome": "Error",
+            "pane": "authentic",
+            "rateLimitedUntilMs": null,
+            "state": "Unavailable"
+          },
+          "op": "frame",
+          "response": {
+            "code": "INTERNAL_ERROR",
+            "elapsedMs": 0,
+            "retryAfterSec": null,
+            "status": 500
+          }
+        }
+      ]
+    },
+    {
+      "available": false,
+      "budgetMs": 3000,
+      "description": "A proxy with no usable provider answers 503 RESTORATION_UNAVAILABLE: Unavailable.",
+      "name": "proxy-unavailable",
+      "rateLimitPerMin": 120,
+      "steps": [
+        {
+          "atMs": 0,
+          "expected": {
+            "consecutiveLate": 0,
+            "indicator": "restoration-unavailable",
+            "mayRequest": false,
+            "nextProbeAtMs": 30000,
+            "outcome": "Error",
+            "pane": "authentic",
+            "rateLimitedUntilMs": null,
+            "state": "Unavailable"
+          },
+          "op": "frame",
+          "response": {
+            "code": "RESTORATION_UNAVAILABLE",
+            "elapsedMs": 0,
+            "retryAfterSec": null,
+            "status": 503
+          }
+        }
+      ]
+    },
+    {
+      "available": true,
+      "budgetMs": 3000,
+      "description": "A 429 shows the rate-limited indicator without changing the Active state; requests resume at the Retry-After time.",
+      "name": "rate-limited-overlay",
+      "rateLimitPerMin": 2,
+      "steps": [
+        {
+          "atMs": 3500,
+          "expected": {
+            "consecutiveLate": 1,
+            "indicator": null,
+            "mayRequest": true,
+            "nextProbeAtMs": null,
+            "outcome": "Late",
+            "pane": "authentic",
+            "rateLimitedUntilMs": null,
+            "state": "Degraded"
+          },
+          "op": "frame",
+          "response": {
+            "code": null,
+            "elapsedMs": 3500,
+            "retryAfterSec": null,
+            "status": 200
+          }
+        },
+        {
+          "atMs": 3700,
+          "expected": {
+            "consecutiveLate": 0,
+            "indicator": null,
+            "mayRequest": true,
+            "nextProbeAtMs": null,
+            "outcome": "InBudget",
+            "pane": "restored",
+            "rateLimitedUntilMs": null,
+            "state": "Active"
+          },
+          "op": "frame",
+          "response": {
+            "code": null,
+            "elapsedMs": 200,
+            "retryAfterSec": null,
+            "status": 200
+          }
+        },
+        {
+          "atMs": 3700,
+          "expected": {
+            "consecutiveLate": 0,
+            "indicator": "rate-limited",
+            "mayRequest": false,
+            "nextProbeAtMs": null,
+            "outcome": "RateLimited",
+            "pane": "authentic",
+            "rateLimitedUntilMs": 60700,
+            "state": "Active"
+          },
+          "op": "frame",
+          "response": {
+            "code": "RATE_LIMITED",
+            "elapsedMs": 0,
+            "retryAfterSec": 57,
+            "status": 429
+          }
+        },
+        {
+          "atMs": 4700,
+          "expected": {
+            "consecutiveLate": 0,
+            "indicator": null,
+            "mayRequest": false,
+            "nextProbeAtMs": null,
+            "outcome": null,
+            "pane": "authentic",
+            "rateLimitedUntilMs": 60700,
+            "state": "Active"
+          },
+          "ms": 1000,
+          "op": "advance"
+        },
+        {
+          "atMs": 63700,
+          "expected": {
+            "consecutiveLate": 0,
+            "indicator": null,
+            "mayRequest": true,
+            "nextProbeAtMs": null,
+            "outcome": null,
+            "pane": "authentic",
+            "rateLimitedUntilMs": 60700,
+            "state": "Active"
+          },
+          "ms": 59000,
+          "op": "advance"
+        },
+        {
+          "atMs": 63900,
+          "expected": {
+            "consecutiveLate": 0,
+            "indicator": null,
+            "mayRequest": true,
+            "nextProbeAtMs": null,
+            "outcome": "InBudget",
+            "pane": "restored",
+            "rateLimitedUntilMs": 60700,
+            "state": "Active"
+          },
+          "op": "frame",
+          "response": {
+            "code": null,
+            "elapsedMs": 200,
+            "retryAfterSec": null,
+            "status": 200
+          }
+        }
+      ]
+    },
+    {
+      "available": true,
+      "budgetMs": 3000,
+      "description": "A late frame, a 429, and the next late frame count as consecutive late frames.",
+      "name": "rate-limited-keeps-late-count",
+      "rateLimitPerMin": 2,
+      "steps": [
+        {
+          "atMs": 3500,
+          "expected": {
+            "consecutiveLate": 1,
+            "indicator": null,
+            "mayRequest": true,
+            "nextProbeAtMs": null,
+            "outcome": "Late",
+            "pane": "authentic",
+            "rateLimitedUntilMs": null,
+            "state": "Degraded"
+          },
+          "op": "frame",
+          "response": {
+            "code": null,
+            "elapsedMs": 3500,
+            "retryAfterSec": null,
+            "status": 200
+          }
+        },
+        {
+          "atMs": 7000,
+          "expected": {
+            "consecutiveLate": 2,
+            "indicator": null,
+            "mayRequest": true,
+            "nextProbeAtMs": null,
+            "outcome": "Late",
+            "pane": "authentic",
+            "rateLimitedUntilMs": null,
+            "state": "Degraded"
+          },
+          "op": "frame",
+          "response": {
+            "code": null,
+            "elapsedMs": 3500,
+            "retryAfterSec": null,
+            "status": 200
+          }
+        },
+        {
+          "atMs": 7000,
+          "expected": {
+            "consecutiveLate": 2,
+            "indicator": "rate-limited",
+            "mayRequest": false,
+            "nextProbeAtMs": null,
+            "outcome": "RateLimited",
+            "pane": "authentic",
+            "rateLimitedUntilMs": 60000,
+            "state": "Degraded"
+          },
+          "op": "frame",
+          "response": {
+            "code": "RATE_LIMITED",
+            "elapsedMs": 0,
+            "retryAfterSec": 53,
+            "status": 429
+          }
+        },
+        {
+          "atMs": 67000,
+          "expected": {
+            "consecutiveLate": 2,
+            "indicator": null,
+            "mayRequest": true,
+            "nextProbeAtMs": null,
+            "outcome": null,
+            "pane": "authentic",
+            "rateLimitedUntilMs": 60000,
+            "state": "Degraded"
+          },
+          "ms": 60000,
+          "op": "advance"
+        },
+        {
+          "atMs": 70500,
+          "expected": {
+            "consecutiveLate": 3,
+            "indicator": "restoration-unavailable",
+            "mayRequest": false,
+            "nextProbeAtMs": 100500,
+            "outcome": "Late",
+            "pane": "authentic",
+            "rateLimitedUntilMs": 60000,
+            "state": "Unavailable"
+          },
+          "op": "frame",
+          "response": {
+            "code": null,
+            "elapsedMs": 3500,
+            "retryAfterSec": null,
+            "status": 200
+          }
+        }
+      ]
+    }
+  ],
+  "schemaVersion": 1
+}

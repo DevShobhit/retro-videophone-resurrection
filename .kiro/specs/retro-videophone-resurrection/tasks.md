@@ -63,6 +63,13 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - In `tests/conftest.py` also add the autouse fixture `no_external_network` that records every socket connection attempt of the test process and fails the test when a host other than loopback is contacted (skipped for tests marked `live`)
     - _Requirements: 26.2, 26.5, 27.1, 27.5_
 
+  - [ ] 1.8 Replace clsx with tailwind-merge twJoin
+    - `pnpm audit:deps` fails on `clsx` 2.1.1 (last release 2024-04-23, over the 18-month limit). Replace every `clsx` import and usage in `apps/web` (`src/lib/utils.ts` `cn()`, the variant maps in `src/components/ui/*.tsx`, and tests) with `twJoin` or `twMerge` from `tailwind-merge` (already a dependency)
+    - Keep `cn()` behavior: conditional class objects and arrays must still work. If `twJoin` does not accept objects, implement a tiny local helper in `src/lib/utils.ts`. Add no new dependency
+    - Remove `clsx` from `apps/web/package.json` and `pnpm-lock.yaml`, then confirm `pnpm audit:deps` reports no failure for `clsx`
+    - Only touch `apps/web` (utils, ui components, tests, `package.json`) and `pnpm-lock.yaml`
+    - _Requirements: 27.1, 27.3, 27.5_
+
 - [x] 2. Implement configuration, ICE handling, and message models
   - [x] 2.1 Implement the settings loader in `apps/server/src/rvr_server/settings.py`
     - Implement `Settings(BaseSettings)` with the fields, defaults, and ranges in the design (budget 500 to 30000 ms default 3000, sampling 0.5 to 2 default 1, rate limit positive integer default 120 parsed from base-10 digit strings only, `max_payload_bytes`, `audio_clip_seconds`, `port`, `allowed_origins` split from a comma-separated string, provider literal, `restoration_fallbacks` (comma-separated, no unknown provider, no duplicate, not the primary), model identifiers, model parameters (JSON objects of scalars), `hf_payload_mode`, `provider_max_attempts` (1 to 5, default 2), `provider_max_concurrency` (at least 1, default 4), HF endpoint URLs, TURN settings) and `allow_inf_nan=False` on float fields
@@ -122,12 +129,12 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - In `adapters/replicate.py` implement `ReplicateRunnable` with aiohttp: create a prediction with `Prefer: wait`, poll `urls.get` until completion or the request deadline, and download the output. Merge the configured model parameters into the prediction input. Restrict the output URL to `https` and an injectable host allowlist (default `replicate.delivery` and subdomains, `api.replicate.com`), do not send the Authorization header to it, set the Authorization header only inside the runnable, and pass provider error text through `redact()`. Use an aiohttp timeout of the time left before `deadline_ms` plus `PROVIDER_GRACE_MS`. Translate `aiohttp.ClientError`, timeouts, and HTTP 429, 500, 502, and 504 into `TransientProviderError`, and every other failure into `ProviderError`, with redacted messages and `from None`. Do not use the `replicate` package
     - _Requirements: 13.3, 13.4, 13.13, 14.3, 14.5_
 
-  - [ ] 3.4 Implement the record, replay, and passthrough runnables
+  - [x] 3.4 Implement the record, replay, and passthrough runnables
     - In `adapters/recording.py` implement `RecordedResponse`, the `RecordingStore` protocol, `JsonDirStore`, `record_key` (sha256 of model id, kind, and request bytes), `RecordRunnable` (wraps a runnable and stores the response bytes and the latency measured with the injected `Clock`), and `ReplayRunnable` (takes a `ManualClock` and advances it by the recorded latency). A missing key raises `MissingRecordingError` and never creates a network client
     - In `adapters/passthrough.py` implement `PassthroughRunnable`, which returns the request payload unchanged as a `RestorationResult`. The harness uses it as a baseline
     - _Requirements: 13.3, 25.6_
 
-  - [ ] 3.5 Implement the Hugging Face endpoint runnable
+  - [x] 3.5 Implement the Hugging Face endpoint runnable
     - In `adapters/huggingface.py` implement `HuggingFaceEndpointRunnable` with aiohttp only: POST to `HF_VIDEO_ENDPOINT_URL` or `HF_AUDIO_ENDPOINT_URL` with `Authorization: Bearer <token>` (set only inside the runnable). With `HF_PAYLOAD_MODE=bytes` send the raw media bytes with the request content type. With `json` send `{"inputs": <base64>, "parameters": {...}}` built from the model parameters. The response body is the restored media bytes in both modes
     - Map HTTP 503 loading responses to `ProviderError` (no retry on the same endpoint), HTTP 429, 500, 502, and 504, connection errors, and timeouts to `TransientProviderError`, and other failures to `ProviderError`, with redacted messages and `from None`. Do not import `huggingface_hub`
     - _Requirements: 13.3, 13.4, 13.5, 13.13, 14.5_
@@ -174,13 +181,13 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 31: Request accounting**
     - **Validates: Requirements 15.6, 15.7**
 
-  - [ ] 3.14 Add the chain test fakes and the langchain-core compatibility check
+  - [x] 3.14 Add the chain test fakes and the langchain-core compatibility check
     - In `tests/support/fakes.py` implement `ScriptedRunnable` (a `RestorationRunnable` that follows a per-call script of success bytes, `TransientProviderError`, `ProviderError`, or a hang, advances the `ManualClock` by a scripted latency, and records call order and the `deadline_ms` it saw) and a `ProbeRunnable` that records the callback handlers present in the config it receives
     - In `tests/test_langchain_compat.py` verify, and write the results to `docs/install-notes-server.md`: `langchain-core` imports on Python 3.13, an async-only `RestorationRunnable` subclass works with `with_retry` and `with_fallbacks` through `ainvoke`, the `with_retry` argument names and that no wait happens between attempts with `wait_exponential_jitter=False`, that `with_fallbacks` re-raises the first handled error and lets an unhandled exception propagate at once, that `RunnableConfig.max_concurrency` does not cap independent `ainvoke` calls, that pydantic 2.14 models with a `bytes` field work as Runnable input and output, that `get_debug()` and `get_verbose()` are false, and that `huggingface_hub` is neither installed nor imported by any module under `src`
     - If a behavior differs from the design, record the difference in the notes file and adjust the chain design in task 3.15 before it starts
     - _Requirements: 13.3, 13.12, 13.13, 14.8_
 
-  - [ ] 3.15 Implement the deadline guard, the model registry, and the chain factory
+  - [-] 3.15 Implement the deadline guard, the model registry, and the chain factory
     - In `adapters/guard.py` implement `GuardedRunnable` (raises `BudgetExhausted` when the injected `Clock` is at or past `deadline_ms`, acquires a slot from a shared `anyio.CapacityLimiter` within the remaining time, re-checks the deadline after the wait, and always releases the slot)
     - In `adapters/registry.py` implement `ProviderSpec` and `MODEL_REGISTRY` (`replicate`, `huggingface`) with the required environment variables per provider. In `adapters/chain.py` implement `build_restoration_chain(settings, session, clock)`: for each provider in the chain build the leaf, wrap it in `GuardedRunnable`, apply `with_retry(retry_if_exception_type=(TransientProviderError,), wait_exponential_jitter=False, stop_after_attempt=settings.provider_max_attempts)`, and combine the legs with `with_fallbacks(..., exceptions_to_handle=(ProviderError,))`. Use a registry factory and not `configurable_alternatives`, as the design explains
     - Always invoke the chain with an explicit config that attaches no callbacks. Do not use `RunnableConfig.max_concurrency` for the cross-request cap
@@ -247,7 +254,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
 - [ ] 5. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 6. Implement the video pipeline
+- [x] 6. Implement the video pipeline
   - [x] 6.1 Implement frame encoding transforms in `packages/core`
     - Implement `quantizeGray16`, `encodeFrame` (resize to 160x120 or 320x240 and quantize in Grayscale_4bit), and `fitAspect`
     - Defaults: `Grayscale_4bit` and `Standard`
@@ -258,7 +265,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Implement `setPicture`, `resetPicture`, `isSaturationEnabled`, `validateTransmission`, and `bandwidthWarning`
     - _Requirements: 8.2, 8.3, 8.4, 9.1, 9.2, 9.5_
 
-  - [ ] 6.3 Implement the FrameCodec with WebCodecs and canvas fallback in `apps/web`
+  - [x] 6.3 Implement the FrameCodec with WebCodecs and canvas fallback in `apps/web`
     - Implement `createFrameCodec()` that uses `VideoEncoder` and `VideoDecoder` when available and an `OffscreenCanvas` JPEG pipeline otherwise
     - Reconfigure mode, profile, frame rate, and bitrate at the next keyframe without renegotiating the Peer_Connection
     - _Requirements: 4.4, 4.5, 8.1, 9.3, 10.4, 11.4_
@@ -283,7 +290,11 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 14: Bandwidth warning**
     - **Validates: Requirements 9.5**
 
-- [ ] 7. Implement LPC-10 voice
+  - [ ]* 6.9 Negotiate a common video format between peers (low priority, deferred)
+    - Deferred and not required for the MVP. A peer without WebCodecs cannot decode VP8. This phase assumes WebCodecs is available in the test browser
+    - The future task negotiates VP8 versus JPEG per call through the signaling payload and falls back to JPEG when either peer lacks WebCodecs
+    - _Requirements: 10.2, 10.3_
+- [x] 7. Implement LPC-10 voice
   - [x] 7.1 Implement the LPC10_Vocoder in `packages/core`
     - Implement `resampleTo8k`, `encode` (180-sample, 54-bit frames), and `decode` with repeat-previous-parameters concealment for lost or corrupt frames
     - _Requirements: 12.1, 12.2, 12.3, 12.4_
@@ -293,7 +304,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Apply `out[i] = clamp(in[i] * gain, -1, 1)` on playback
     - _Requirements: 5.2, 5.3_
 
-  - [ ] 7.3 Implement the AudioWorklet LPC-10 processor in `apps/web`
+  - [x] 7.3 Implement the AudioWorklet LPC-10 processor in `apps/web`
     - Implement `LpcWorkletProcessor` that runs encode and decode off the main thread and exchanges frames over a `MessagePort`
     - Register the processor and add level metering output at least 10 times per second
     - _Requirements: 5.1, 12.6_
@@ -344,13 +355,13 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 34: Whiteboard convergence**
     - **Validates: Requirements 20.1, 20.3, 20.4, 20.9**
 
-  - [ ] 10.3 Implement the lazy-loaded Whiteboard window
+  - [x] 10.3 Implement the lazy-loaded Whiteboard window
     - Create `WhiteboardPanel.tsx` that loads `ExcalidrawBoard.tsx` with `React.lazy` on first open, shows a loading state, calls `sync.attachScene` when ready, and wires `onChange` to `sync.onLocalChange` and data-channel messages to `sync.onRemoteMessage` and `sync.onChannelOpen`
     - In `ExcalidrawBoard.tsx` pass `theme="dark"`, a Halloween `initialData.appState`, `UIOptions` that hide image insertion and the built-in reset canvas, and a custom clear action that calls `sync.clear()`, and use `updateScene` with `CaptureUpdateAction.NEVER` for remote merges
     - Add `whiteboard.css` overriding Excalidraw CSS variables with the Halloween tokens
     - _Requirements: 20.2, 20.3, 20.6, 20.7, 20.8_
 
-  - [ ] 10.4 Add the bundle-split verification script
+  - [-] 10.4 Add the bundle-split verification script
     - Implement `scripts/verify-bundle-split.ts` that reads the Vite manifest in `apps/web/dist` and fails if the entry chunk statically imports any chunk containing `@excalidraw/excalidraw`
     - _Requirements: 20.7_
 
@@ -364,13 +375,13 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 35: Layout round trip and contrast**
     - **Validates: Requirements 21.3, 21.4, 21.6**
 
-  - [ ] 11.3 Implement the Halloween CU-SeeMe skin on top of shadcn
+  - [x] 11.3 Implement the Halloween CU-SeeMe skin on top of shadcn
     - Implement `scripts/gen-theme-css.ts` that reads the tokens from `packages/core/src/theme.ts` and writes `apps/web/src/styles/theme.generated.css`
     - Write `styles/skin.css` with beveled gray chrome, title bars, a self-hosted pixel font, a high-contrast focus ring, and the orange, purple, and green palette on near-black, and map the shadcn CSS variables in `index.css` to the skin tokens
     - Add a unit test that compares the generated CSS color values with `TEXT_PAIRS`
     - _Requirements: 21.2, 21.6_
 
-  - [ ] 11.4 Implement react-rnd windows and the layout store
+  - [-] 11.4 Implement react-rnd windows and the layout store
     - Implement `windows/RndWindow.tsx` wrapping `react-rnd` with title-bar drag, resize handles, z-order on focus, and keyboard control (arrow keys move by 8 px, Shift with arrow keys resizes), and `windows/WindowHost.tsx` rendering the eight windows
     - Implement `stores/layoutStore.ts` (zustand 5 with `persist` and a custom storage using `saveLayout` and `loadLayout`, key `rvr.layout`)
     - _Requirements: 21.1, 21.3, 21.4, 21.5_
@@ -379,16 +390,16 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 13. Implement session management
-  - [ ] 13.1 Implement SessionManager in `apps/web`
+  - [x] 13.1 Implement SessionManager in `apps/web`
     - Implement `Session`, `ParticipantSlot`, `startCall`, `addSlot` (capacity 1), `onSetupTimeout` (30 s, with TURN hint when no TURN server is configured), `onConnectionLost` (10 s), and `endSession` closing the Peer_Connection, stopping the restoration pipeline, and releasing camera and microphone
     - Use `buildIceServers` and the injected Clock. Continue audio only when the camera is denied or unavailable
     - _Requirements: 1.1, 1.3, 1.5, 1.6, 1.7, 2.1, 2.3, 7.2, 7.3, 7.4, 22.4_
 
-  - [ ] 13.2 Implement Caller ID handling
+  - [-] 13.2 Implement Caller ID handling
     - Implement `onIncomingOffer`, `resolveDisplayName` using the Phone_Book, accept, decline, and the 30 s timer that sends a decline and records one missed call
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6_
 
-  - [ ] 13.3 Implement the signaling client with reconnection
+  - [x] 13.3 Implement the signaling client with reconnection
     - Implement a WebSocket client against `/signal?participantId=...` that reconnects with backoff, exposes a reconnecting state for the UI, and validates every incoming message with the zod schemas from `@rvr/contracts/signaling`, ignoring invalid messages
     - _Requirements: 23.5_
 
@@ -412,6 +423,11 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 6: Caller ID name resolution and unanswered timeout**
     - **Validates: Requirements 3.5, 3.6**
 
+  - [ ] 13.9 Cap signaling reconnection retries for close code 1008
+    - In `apps/web/src/session/signaling-client.ts`, a 1008 close (origin rejected or duplicate participant id) currently retries forever with backoff capped at 30 s. Add a retry cap for 1008 only: default 5 consecutive 1008 closes, configurable through the client options
+    - After the cap, set the status to `failed` with `lastCloseCode` 1008 and a user-visible reason. Other transient closes keep reconnecting as before, 1007 still stops immediately, and the counter resets after a successful open
+    - Update `signaling-client.test.ts` with `FakeClock` tests for the cap, the reset, and the unchanged behaviors. Only touch `signaling-client.ts` and its test
+    - _Requirements: 23.5_
 - [ ] 14. Implement the browser restoration pipeline
   - [x] 14.1 Implement the Sampler and audio clipper in `packages/core`
     - Implement `createSampler(rateFps)` selecting frames spaced at least `1000 / rate` ms apart, and `createAudioClipper(clipSeconds, sampleRate)` producing contiguous clips
@@ -502,7 +518,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - In `rvr_eval/degrade.py` implement `quantize_gray16` and `encode_frame` (160x120 or 320x240, 16 gray levels with `level * 17`) and read the shared vector file `packages/contracts/vectors/quantize.json` in tests
     - _Requirements: 10.2, 10.3, 11.2, 11.3, 25.1, 25.9_
 
-  - [ ] 16.4 Implement `run_evaluation`, report writing, model comparison, and the CLI
+  - [-] 16.4 Implement `run_evaluation`, report writing, model comparison, and the CLI
     - In `rvr_eval/harness.py` degrade each sample with `encode_frame`, pass it through the Restoration_Adapter runnable as a `RestorationRequest` with `deadline_ms = math.inf` (no retry or fallback wrapper, so one attempt per sample, and a `PassthroughRunnable` baseline option), resize the restored image to the reference size, compute luma metrics, and honor the Rate_Limit with `SlidingWindowRateLimiter` and the injected `Clock` (sleep on `retry_after_sec`)
     - In replay mode, use a `ManualClock` advanced by the recorded `latency_ms` so reports are identical across runs. In `rvr_eval/report.py` implement `Report`, `compare_reports`, and `write_report` (sorted keys, 6-decimal rounding, `allow_nan=False`, PSNR capped at 100 dB)
     - In `rvr_eval/__main__.py` implement `run` (live or replay) and `compare` commands
@@ -528,7 +544,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 41: Evaluation honors the rate limit**
     - **Validates: Requirements 25.8**
 
-  - [ ] 16.10 Implement the dataset curation script
+  - [x] 16.10 Implement the dataset curation script
     - In `rvr_eval/curate.py` extract frames with the system `ffmpeg` binary through `subprocess.run` with an argument list (`shell=False`, `check=True`, `timeout`), check `shutil.which("ffmpeg")` and `ffmpeg -version` first and exit non-zero with an install message if missing, validate each sample with `validate_sample`, and document the `ffmpeg` prerequisite in `apps/server/src/rvr_eval/README.md`
     - _Requirements: 24.1, 24.3, 24.4, 24.6_
 
@@ -541,6 +557,15 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 15: Encoded frame format**
     - **Validates: Requirements 10.2, 10.3, 11.2, 11.3**
 
+  - [ ] 16.13 Verify the dataset curation script against the live NASA and Internet Archive APIs
+    - Runs only when explicitly invoked. Network access is allowed for this task only, and only for dataset curation
+    - Run `rvr_eval.curate` with `--allow-network` on a small spec of 2 to 4 clips: at least one NASA Image and Video Library video and one Internet Archive item, public domain only
+    - Confirm the real API field names and the `license` and `licenseurl` handling against the live responses. If they differ, fix `UrllibFetcher` parsing and the file-choice heuristics, and add offline tests with captured response fixtures for each parsing fix
+    - Record the confirmed field names and the recorded attribution in `apps/server/eval/README.md`
+    - Add curated manifest entries only when the license is verified from the live record. Never default a license
+    - Commit no large media files. Store only metadata and, if small, a few extracted PNG frames. Otherwise keep media out of git and document how to re-fetch it
+    - Only touch `apps/server/src/rvr_eval/curate.py`, its tests, and `apps/server/eval/**`
+    - _Requirements: 24.1, 24.3, 24.4, 24.6_
 - [ ] 17. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
@@ -605,6 +630,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
 - LangChain tracing stays disabled. Never set `LANGSMITH_*` or `LANGCHAIN_*` variables in any environment file or CI job. Run task 3.14 before task 3.15, and adjust the chain if a compatibility result differs from the design
 - CI evaluation runs use replay mode. Live provider runs are manual and honor the Rate_Limit
 - Each task references specific requirements for traceability
+- Network access is allowed only for task 16.13 (dataset curation). Every other task and all tests run offline
 - This workflow produces planning artifacts only. Implementation starts from these tasks
 
 ## Task Dependency Graph
@@ -614,15 +640,16 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
   "waves": [
     { "id": 0, "tasks": ["1.1", "1.7"]},
     { "id": 1, "tasks": ["1.2", "1.3", "1.4", "1.6", "2.1", "2.5", "3.1", "3.2"]},
-    { "id": 2, "tasks": ["1.5", "2.2", "2.3", "2.6", "2.7", "2.8", "3.3", "3.7", "4.1", "4.2", "6.1", "6.2", "7.1", "7.2", "8.1", "9.1", "10.1", "11.1", "14.1", "14.2", "14.4", "15.1", "16.1", "16.2", "16.3"]},
+    { "id": 2, "tasks": ["1.8", "1.5", "2.2", "2.3", "2.6", "2.7", "2.8", "3.3", "3.7", "4.1", "4.2", "6.1", "6.2", "7.1", "7.2", "8.1", "9.1", "10.1", "11.1", "14.1", "14.2", "14.4", "15.1", "16.1", "16.2", "16.3"]},
     { "id": 3, "tasks": ["2.4", "3.4", "3.5", "3.14", "6.3", "6.4", "6.5", "6.6", "6.7", "6.8", "7.3", "7.4", "7.5", "7.6", "8.2", "8.3", "9.2", "10.2", "10.3", "11.2", "11.3", "13.1", "13.3", "14.6", "14.7", "14.8", "14.10", "15.2", "15.3", "16.6", "16.10", "16.11", "16.12"]},
-    { "id": 4, "tasks": ["3.6", "3.8", "3.15", "10.4", "11.4", "13.2", "13.4", "13.5", "13.6", "13.7", "16.4", "18.1"]},
+    { "id": 4, "tasks": ["3.6", "3.8", "3.15", "10.4", "11.4", "13.2", "13.4", "13.9", "13.5", "13.6", "13.7", "16.4", "18.1"]},
     { "id": 5, "tasks": ["3.16", "3.17", "3.19", "4.3", "13.8", "16.7", "16.8", "16.9", "19.6"]},
     { "id": 6, "tasks": ["3.9", "3.10", "3.11", "3.12", "3.13", "3.18", "4.4", "4.5", "4.6", "4.7", "4.8", "16.5", "18.2", "19.1"]},
     { "id": 7, "tasks": ["14.3", "14.14"]},
-    { "id": 8, "tasks": ["14.5"]},
+    { "id": 8, "tasks": ["14.5", "16.13"]},
     { "id": 9, "tasks": ["14.9", "14.11", "14.12", "14.13", "19.2"]},
-    { "id": 10, "tasks": ["19.3", "19.4", "19.5"]}
+    { "id": 10, "tasks": ["19.3", "19.4", "19.5"]},
+    { "id": 11, "tasks": ["6.9"]}
   ]
 }
 ```

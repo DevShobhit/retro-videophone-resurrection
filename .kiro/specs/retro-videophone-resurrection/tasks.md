@@ -10,8 +10,8 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
 
 ## Tasks
 
-- [ ] 1. Scaffold the monorepo, the Python project, and shared foundations
-  - [ ] 1.1 Create the pnpm and Turborepo workspace for the TypeScript packages
+- [x] 1. Scaffold the monorepo, the Python project, and shared foundations
+  - [x] 1.1 Create the pnpm and Turborepo workspace for the TypeScript packages
     - Create the pnpm workspace root (`pnpm-workspace.yaml` listing `packages/*`, `apps/*`, and `scripts`, root `package.json` with `packageManager`), `tsconfig.base.json`, `turbo.json` with `build`, `typecheck`, `lint`, `test`, and `gen:contracts` tasks (the `packages/contracts` `gen:contracts` task depends on `@rvr/server#gen:contracts`), a root Vitest 5 config with one project per TypeScript package, and an `eslint` 10 flat config
     - Create the `package.json` files of `packages/core`, `packages/contracts`, and `apps/web` only. `apps/server/package.json` is created in task 1.7
     - Give `packages/core` an `exports` map that exposes each module by subpath (`@rvr/core/<module>`) and create no barrel file. Give `packages/contracts` an `exports` map for `openapi.json`, `signaling.schema.json`, `api` (generated types), and `signaling` (zod schemas)
@@ -21,19 +21,19 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Do not add `ssim.js`, `image-ssim`, `react95`, `fluent-ffmpeg`, `@ffmpeg/ffmpeg`, `sharp`, `class-variance-authority`, `98.css`, or any Node server framework
     - _Requirements: 23.1, 26.1, 27.1, 28.1_
 
-  - [ ] 1.2 Define shared types and the Clock abstraction in `packages/core`
+  - [x] 1.2 Define shared types and the Clock abstraction in `packages/core`
     - Define `ColorMode`, `CompressionProfile`, `ViewMode`, `RestorationState`, `Millis`, `RGB`, `Frame`, `AudioClip`, and `ClientResult` (its error code type is imported from the generated `@rvr/contracts/api` types when task 14.3 runs)
     - Define the `Clock` interface (`now`, `schedule`, `cancel`) and a `FakeClock` with a manual `advance(ms)` that fires due callbacks in order
     - Add a `testing` helper module with shared fast-check arbitraries for frames, audio buffers, and timestamp sequences, and a `numRuns: 100` default
     - _Requirements: 26.1, 26.2, 13.3_
 
-  - [ ] 1.3 Set up Tailwind CSS v4 and shadcn/ui in `apps/web`
+  - [x] 1.3 Set up Tailwind CSS v4 and shadcn/ui in `apps/web`
     - Add `@tailwindcss/vite` to `vite.config.ts`, create `src/index.css` with `@import "tailwindcss"`, `@import "tw-animate-css"`, and an `@theme` block, and run `shadcn init` to create `components.json`, `src/lib/utils.ts` (`cn` from `clsx` and `tailwind-merge`)
     - Run `shadcn add` for `button`, `dialog`, `alert-dialog`, `slider`, `tabs`, `switch`, `select`, `scroll-area`, `tooltip`, `context-menu`, `form`, `input`, `label`, `separator`, and `sonner`. Add `lucide-react` icons
     - Rewrite every `class-variance-authority` import in `src/components/ui` to plain variant maps built with `clsx` and `tailwind-merge`, and remove the package from `apps/web/package.json` if the CLI added it
     - _Requirements: 21.1, 21.5, 27.1, 27.5_
 
-  - [ ] 1.4 Implement the Dependency_Audit script in Python
+  - [x] 1.4 Implement the Dependency_Audit script in Python
     - Create `scripts/audit_deps.py` (standard library only: `urllib.request`, `concurrent.futures`, `tomllib`, `json`) with the pure `evaluate_dependency(meta, now, policy, *, direct=True)` returning pass, warn, or fail with a reason (with `direct=False` a fail becomes a warn that keeps the reason), and a `fetch_meta(ecosystem, name)` that reads `https://registry.npmjs.org/<name>` (`dist-tags.latest`, `time[latest]`, `versions[latest].deprecated`) or `https://pypi.org/pypi/<name>/json` (`info.version`, newest `upload_time_iso_8601` among `urls`, `urls[].yanked`, and the `Development Status :: 7 - Inactive` classifier)
     - Collect direct dependencies from every `package.json` in the workspace and from `apps/server/pyproject.toml` (`project.dependencies`, `project.optional-dependencies`, `dependency-groups`). Parse requirement names with a regex, so no `packaging` dependency is needed
     - Read `uv.lock` with `tomllib` to find the locked packages that are not direct dependencies and the direct dependency that requires each one, fetch their metadata, and evaluate them with `direct=False`. Transitive findings are warnings and never change the exit code
@@ -48,29 +48,29 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 42: Dependency audit decision rules**
     - **Validates: Requirements 27.3, 27.4, 27.5, 27.6, 27.10**
 
-  - [ ] 1.6 Add CI workflows and Dependabot configuration
+  - [x] 1.6 Add CI workflows and Dependabot configuration
     - Add `.github/workflows/ci.yml` with these jobs, all triggered on every pull request: `web` (pnpm install, `turbo run typecheck lint test build --filter=!@rvr/server`), `server` (`astral-sh/setup-uv`, `uv sync --frozen --all-groups`, `uv run ruff check`, `uv run ruff format --check`, `uv run mypy`, `uv run pytest`, run through `turbo run typecheck lint test --filter=@rvr/server`), `contracts` (`turbo run gen:contracts`, then `git diff --exit-code -- packages/contracts` so a stale artifact fails the job and names the file), and `audit` (`pnpm audit:deps`)
     - Add `.github/workflows/dependency-audit.yml` with a weekly `schedule` trigger that runs `audit:deps` and uploads `deps-audit.json`
     - Add `.github/dependabot.yml` with the `npm` ecosystem for the workspace root and each package, the `uv` ecosystem for `/apps/server` (use `pip` if the installed Dependabot does not support `uv.lock`), the `docker` ecosystem for `/apps/server`, and the `github-actions` ecosystem, all at a weekly interval with grouped minor and patch updates
     - _Requirements: 26.6, 27.7, 27.8, 28.4_
 
-  - [ ] 1.7 Create the Python project in `apps/server`
+  - [x] 1.7 Create the Python project in `apps/server`
     - Create `apps/server/pyproject.toml` with `requires-python = ">=3.13"`, the `src` layout, packages `rvr_server` and `rvr_eval`, exact pins for every runtime dependency (`fastapi`, `starlette`, `uvicorn`, `pydantic`, `pydantic-settings`, `websockets`, `anyio`, `structlog`, `aiohttp`, `langchain-core`), the `eval` extra (`numpy`, `pillow`, `scikit-image`), and the dev dependency group (`ruff`, `mypy`, `pytest`, `pytest-asyncio`, `hypothesis`, `pytest-httpserver`, `pip-audit`, and optional `schemathesis`), using the versions in the design's Python dependency table. Do not add `httpx`, `replicate`, `slowapi`, `sharp`, any SSIM package, `huggingface-hub`, `langchain`, `langgraph`, `langchain-community`, `langchain-huggingface`, or `litellm`. Run `uv lock` and commit `uv.lock` and `.python-version` (3.13)
-    - Verify at install time that every pinned package installs on Python 3.13, that `websockets` 17.4 works with uvicorn 0.54.0, and that Hypothesis `@given` tests run next to `pytest-asyncio` 1.5. Also verify that `langchain-core` 1.8.2 installs on Python 3.13 with pydantic 2.14.3 and aiohttp 3.14.5, that `uv tree --invert --package httpx` lists only `langsmith`, and that `uv.lock` contains no `huggingface-hub`. Record every finding, and any package that needs a different Python version or pin, in `docs/install-notes-server.md` (task 1.4 copies them into the design's install-time table)
+    - Verify at install time that every pinned package installs on Python 3.13, that `websockets` 17.4 works with uvicorn 0.54.0, and that Hypothesis `@given` tests run next to `pytest-asyncio` 1.5. Also verify that `langchain-core` 1.8.2 installs on Python 3.13 with pydantic 2.14.3 and aiohttp 3.14.5, that `uv tree --invert --package httpx` lists `langchain-core` (httpx 0.28.1) and that `langsmith` uses `httpx2`, and that `uv.lock` contains no `huggingface-hub`. Record every finding, and any package that needs a different Python version or pin, in `docs/install-notes-server.md` (task 1.4 copies them into the design's install-time table)
     - Configure ruff (lint and format, with the `TID251` banned-api rule for `httpx`, `huggingface_hub`, and `langsmith` so project code never imports them), mypy in strict mode, and pytest (`asyncio_mode = "auto"`, `pythonpath = ["../../scripts"]`, markers `property`, a Hypothesis profile with `max_examples=100` and `deadline=None` loaded in `tests/conftest.py`)
     - Create `apps/server/package.json` (`name: @rvr/server`, no dependencies) with scripts `build` (`uv build`), `typecheck` (`uv run mypy`), `lint` (`uv run ruff check . && uv run ruff format --check .`), `test` (`uv run pytest`), and `gen:contracts` (`uv run python -m rvr_server.contracts --out ../../packages/contracts`)
     - Create `src/rvr_server/__init__.py`, `src/rvr_eval/__init__.py`, and the test support in `tests/support`: `asgi.py` (in-house ASGI driver for HTTP and WebSocket scopes, no `httpx`), and `provider.py` (session-scoped `pytest-httpserver` fixture that records requests and exposes `clear()`)
     - In `tests/conftest.py` also add the autouse fixture `no_external_network` that records every socket connection attempt of the test process and fails the test when a host other than loopback is contacted (skipped for tests marked `live`)
     - _Requirements: 26.2, 26.5, 27.1, 27.5_
 
-- [ ] 2. Implement configuration, ICE handling, and message models
-  - [ ] 2.1 Implement the settings loader in `apps/server/src/rvr_server/settings.py`
+- [x] 2. Implement configuration, ICE handling, and message models
+  - [x] 2.1 Implement the settings loader in `apps/server/src/rvr_server/settings.py`
     - Implement `Settings(BaseSettings)` with the fields, defaults, and ranges in the design (budget 500 to 30000 ms default 3000, sampling 0.5 to 2 default 1, rate limit positive integer default 120 parsed from base-10 digit strings only, `max_payload_bytes`, `audio_clip_seconds`, `port`, `allowed_origins` split from a comma-separated string, provider literal, `restoration_fallbacks` (comma-separated, no unknown provider, no duplicate, not the primary), model identifiers, model parameters (JSON objects of scalars), `hf_payload_mode`, `provider_max_attempts` (1 to 5, default 2), `provider_max_concurrency` (at least 1, default 4), HF endpoint URLs, TURN settings) and `allow_inf_nan=False` on float fields
     - Hold provider tokens and TURN credentials as `SecretStr`. Implement `secret_values()`, `key_missing` (primary provider only), `usable_chain()` (providers with keys and endpoints, plus the variable names missing for dropped fallbacks), and `to_public()` returning only `PublicRestorationConfig`
     - Implement `load_settings(env)` that converts a `ValidationError` into `ConfigIssue` records (field, reason, value omitted for secret fields) without logging the raw error text, and `startup` behavior: exit status 1 on any issue, and on a missing key or missing provider log the variable name and start in Unavailable mode
     - _Requirements: 13.4, 13.10, 13.11, 14.1, 14.7, 14.11, 15.5, 23.2_
 
-  - [ ] 2.2 Implement the ICE configuration builder in `packages/core`
+  - [x] 2.2 Implement the ICE configuration builder in `packages/core`
     - Implement `buildIceServers(env, runtimeTurn)` with the Google STUN default and the TURN entry returned by the server's `GET /ice` response
     - Implement `readViteEnv` that reads only `VITE_SIGNALING_URL`, `VITE_PROXY_URL`, and `VITE_STUN_URLS`
     - _Requirements: 22.1, 22.2, 22.3, 22.5, 23.3_
@@ -85,12 +85,12 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 36: ICE server list construction**
     - **Validates: Requirements 22.1, 22.2, 22.3, 22.5**
 
-  - [ ] 2.5 Implement the pydantic models
+  - [x] 2.5 Implement the pydantic models
     - In `models/signaling.py` implement `WireModel` (frozen, camelCase aliases, `extra="forbid"`), `SignalType`, `SignalMessage`, `SignalError`, and the error code constants `ERR_UNKNOWN_PARTICIPANT` (4404), `ERR_SPOOFED_SENDER` (4403)
     - In `models/restoration.py` implement `ProxyErrorCode`, `ProxyErrorBody`, `PublicRestorationConfig`, `RestoreHeaders` (non-empty session id, integer sequence at least 0), `IceServer`, and `IceServersResponse`
     - _Requirements: 2.2, 2.4, 14.6, 15.2, 22.5, 28.2_
 
-  - [ ] 2.6 Implement the contract export and the browser signaling schemas
+  - [x] 2.6 Implement the contract export and the browser signaling schemas
     - In `rvr_server/contracts.py` implement `python -m rvr_server.contracts --out <dir>`: build the app with default test settings, merge the signaling models into `components.schemas` through a custom `app.openapi`, write `openapi.json` and `signaling.schema.json` (`TypeAdapter(SignalMessage).json_schema()`) with sorted keys and 2-space indentation, and write the fixtures `vectors/signaling-valid.json` and `vectors/signaling-invalid.json`
     - In `packages/contracts/src/signaling.ts` write the zod 4 schemas (`SignalMessageSchema`, `SignalErrorSchema`) that mirror the models. Do not rely on `z.fromJSONSchema`
     - _Requirements: 28.1, 28.2, 28.3_
@@ -100,24 +100,24 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 44: Signaling message round trip and validation**
     - **Validates: Requirements 2.2, 28.2, 28.5**
 
-  - [ ] 2.8 Implement the tracing guard
+  - [x] 2.8 Implement the tracing guard
     - In `rvr_server/tracing.py` implement `tracing_issues(env)` (tracing flags `LANGSMITH_TRACING`, `LANGCHAIN_TRACING_V2`, and the other `LANGSMITH_` or `LANGCHAIN_` tracing and OTEL flags with a true-like value, and the `LANGSMITH_` or `LANGCHAIN_` API key, endpoint, and API URL variables with a non-empty value, reported by name only), `force_tracing_off(environ)` (sets `LANGSMITH_TRACING=false` and `LANGCHAIN_TRACING_V2=false`), and `STARTUP_TRACING_ISSUES`
     - In `rvr_server/__init__.py` compute `STARTUP_TRACING_ISSUES` from `os.environ` and then call `force_tracing_off`, before any module imports LangChain, because LangSmith caches environment reads. Confirm the variable names against the installed `langchain-core` and `langsmith` (task 3.14)
     - _Requirements: 14.8, 14.9_
 
 - [ ] 3. Implement the Restoration_Proxy and the provider runnables
-  - [ ] 3.1 Implement key redaction and structlog configuration in `rvr_server/logging.py`
+  - [x] 3.1 Implement key redaction and structlog configuration in `rvr_server/logging.py`
     - Implement `redact(text, secrets)` replacing each non-empty secret and its URL-encoded and base64 forms with `[REDACTED]`
     - Implement `redaction_processor(secrets)` (recursive over the event dict, censoring keys named authorization, token, api_key, apikey, credential, secret, and password, and rendering exception text through `redact`) and `configure_logging(secrets)` that installs it last before rendering and routes standard-library loggers (uvicorn, aiohttp, langchain_core, langsmith) through `structlog.stdlib.ProcessorFormatter` with the same processor
     - _Requirements: 14.1, 14.3_
 
-  - [ ] 3.2 Implement the clock, the sliding-window rate limiter, the session registry, and the cost ledger
+  - [x] 3.2 Implement the clock, the sliding-window rate limiter, the session registry, and the cost ledger
     - In `clock.py` implement the `Clock` protocol, `MonotonicClock`, and `ManualClock` (`advance(ms)`, and `sleep_ms` that advances the clock)
     - In `ratelimit.py` implement `SlidingWindowRateLimiter(limit, clock)` with a sliding 60 s window per session, `try_acquire(session_id)` (synchronous, never awaits, guarded by a `threading.Lock`), `counts(session_id)`, and `forget(session_id)`. Rejected requests must not enter the window. `retry_after_sec` is at least 1
     - In `registry.py` implement `SessionRegistry` (open, close, `is_active`, sessions per participant). In `cost.py` implement `CostRecord` and `CostLedger` that logs the record on session end and removes the session from the limiter afterward
     - _Requirements: 15.1, 15.2, 15.4, 15.5, 15.6_
 
-  - [ ] 3.3 Implement the Restoration_Adapter Runnable contract and the Replicate runnable
+  - [x] 3.3 Implement the Restoration_Adapter Runnable contract and the Replicate runnable
     - In `adapters/base.py` (and `adapters/__init__.py`) define `RestorationKind`, the frozen pydantic models `RestorationRequest` (kind, `payload` bytes with `repr=False`, content type, `deadline_ms`) and `RestorationResult` (kind, `payload`, content type, `provider_id`, `model_id`), the errors `RestorationError`, `ProviderError`, `TransientProviderError`, `BudgetExhausted`, and `MissingRecordingError`, and `RestorationRunnable(Runnable[RestorationRequest, RestorationResult])` with `provider_id`, `video_model_id`, `audio_model_id`, a sync `invoke` that raises `NotImplementedError`, and an async `ainvoke` that each concrete runnable implements
     - In `adapters/replicate.py` implement `ReplicateRunnable` with aiohttp: create a prediction with `Prefer: wait`, poll `urls.get` until completion or the request deadline, and download the output. Merge the configured model parameters into the prediction input. Restrict the output URL to `https` and an injectable host allowlist (default `replicate.delivery` and subdomains, `api.replicate.com`), do not send the Authorization header to it, set the Authorization header only inside the runnable, and pass provider error text through `redact()`. Use an aiohttp timeout of the time left before `deadline_ms` plus `PROVIDER_GRACE_MS`. Translate `aiohttp.ClientError`, timeouts, and HTTP 429, 500, 502, and 504 into `TransientProviderError`, and every other failure into `ProviderError`, with redacted messages and `from None`. Do not use the `replicate` package
     - _Requirements: 13.3, 13.4, 13.13, 14.3, 14.5_
@@ -139,7 +139,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Call `limiter.try_acquire` once per request in the gate, and never inside the chain, so retries and fallbacks do not change the count
     - _Requirements: 13.14, 14.2, 14.3, 14.5, 14.6, 14.7, 15.1, 15.2, 15.6, 15.7, 28.1_
 
-  - [ ] 3.7 Implement the frontend build secret scan script
+  - [x] 3.7 Implement the frontend build secret scan script
     - Implement `scripts/verify-no-secrets.ts` that scans `apps/web/dist` for the values of all server secrets (read from the environment) and known token patterns, and exits non-zero on any match
     - Add it as a post-build step for `apps/web`
     - _Requirements: 14.4_
@@ -206,13 +206,13 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - _Requirements: 13.12, 13.13, 13.14, 14.3_
 
 - [ ] 4. Implement the Signaling_Server, the application factory, and the contracts
-  - [ ] 4.1 Implement the signaling router and hub
+  - [x] 4.1 Implement the signaling router and hub
     - In `hub.py` implement `SignalingHub` (connections with bounded outbound queues, `try_register`, `unregister`, `route(msg, sender)` returning `ERR_SPOOFED_SENDER`, `ERR_UNKNOWN_PARTICIPANT`, or delivered, and registry updates on OFFER, DECLINE, and HANGUP) and `origin_allowed`
     - In `routers/signaling.py` implement the `/signal` WebSocket route: origin check and duplicate-id check before `accept()` (close code 1008), `SignalMessage.model_validate_json` per frame, close code 1007 for invalid frames, `SignalError` replies, and cleanup in `finally`
     - Provide no code path that carries media, chat, or whiteboard payloads
     - _Requirements: 1.2, 1.4, 2.2, 2.4, 23.4, 28.5_
 
-  - [ ] 4.2 Implement security middleware, TURN credential providers, and the ICE route
+  - [x] 4.2 Implement security middleware, TURN credential providers, and the ICE route
     - In `middleware.py` implement `SecurityHeadersMiddleware` (pure ASGI) and a CORS setup helper using Starlette `CORSMiddleware` limited to `ALLOWED_ORIGINS`, the headers `Content-Type`, `X-Session-Id`, `X-Frame-Seq`, `X-Clip-Seq`, and `Retry-After` exposed
     - In `turn.py` implement `TurnProvider`, `HmacTurnProvider` (stdlib `hmac` and `hashlib`, username `<expiry>:<participant>`), and `StaticTurnProvider`. In `routers/ice.py` implement `GET /ice` returning `IceServersResponse`
     - _Requirements: 22.2, 22.5, 23.4_
@@ -248,13 +248,13 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 6. Implement the video pipeline
-  - [ ] 6.1 Implement frame encoding transforms in `packages/core`
+  - [x] 6.1 Implement frame encoding transforms in `packages/core`
     - Implement `quantizeGray16`, `encodeFrame` (resize to 160x120 or 320x240 and quantize in Grayscale_4bit), and `fitAspect`
     - Defaults: `Grayscale_4bit` and `Standard`
     - Write the shared vector file `packages/contracts/vectors/quantize.json` (expected output of `quantizeGray16` for all 256 gray levels and a set of sample colors) from the implementation, so the Python harness test (task 16.12) checks the same values
     - _Requirements: 4.3, 10.2, 10.3, 10.5, 11.2, 11.3, 11.5_
 
-  - [ ] 6.2 Implement picture settings and transmission validation
+  - [x] 6.2 Implement picture settings and transmission validation
     - Implement `setPicture`, `resetPicture`, `isSaturationEnabled`, `validateTransmission`, and `bandwidthWarning`
     - _Requirements: 8.2, 8.3, 8.4, 9.1, 9.2, 9.5_
 
@@ -284,11 +284,11 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Validates: Requirements 9.5**
 
 - [ ] 7. Implement LPC-10 voice
-  - [ ] 7.1 Implement the LPC10_Vocoder in `packages/core`
+  - [x] 7.1 Implement the LPC10_Vocoder in `packages/core`
     - Implement `resampleTo8k`, `encode` (180-sample, 54-bit frames), and `decode` with repeat-previous-parameters concealment for lost or corrupt frames
     - _Requirements: 12.1, 12.2, 12.3, 12.4_
 
-  - [ ] 7.2 Implement mute and volume controls
+  - [x] 7.2 Implement mute and volume controls
     - Skip `encode` input when mute is on so no frames are produced
     - Apply `out[i] = clamp(in[i] * gain, -1, 1)` on playback
     - _Requirements: 5.2, 5.3_
@@ -310,8 +310,8 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 9: Mute and volume**
     - **Validates: Requirements 5.2, 5.3**
 
-- [ ] 8. Implement chat
-  - [ ] 8.1 Implement Talk_Window chat logic in `packages/core`
+- [x] 8. Implement chat
+  - [x] 8.1 Implement Talk_Window chat logic in `packages/core`
     - Implement `validateMessage` (1000 characters), `routeChat`, `paneFor`, `formatMessage`, and Undelivered marking on send failure
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5_
 
@@ -323,8 +323,8 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 11: Message length limit**
     - **Validates: Requirements 6.5**
 
-- [ ] 9. Implement the Phone_Book
-  - [ ] 9.1 Implement Phone_Book validation and IndexedDB store
+- [x] 9. Implement the Phone_Book
+  - [x] 9.1 Implement Phone_Book validation and IndexedDB store
     - Implement pure `addContact`, `editContact`, `deleteContact` and `createIdbPhoneBook()` using `idb` (store `contacts`, keyPath `address`)
     - Persist after every accepted change and load at startup. Record missed-call entries
     - _Requirements: 19.1, 19.2, 19.3, 19.4, 19.5, 19.6_
@@ -334,7 +334,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Validates: Requirements 19.1, 19.2, 19.4, 19.5, 19.6**
 
 - [ ] 10. Implement the Whiteboard
-  - [ ] 10.1 Implement the whiteboard sync wrapper in `apps/web/src/whiteboard/sync.ts`
+  - [x] 10.1 Implement the whiteboard sync wrapper in `apps/web/src/whiteboard/sync.ts`
     - Implement `createWhiteboardSync` with the zod `WbMessageSchema`, changed-element detection against the last version sent or received, a 50 ms coalescing flush on the injected Clock, `pending` buffering until `attachScene`, `onRemoteMessage` using the injected `reconcile`, `onChannelOpen` full-set send, and `clear` using `makeClearedElements`
     - Keep the module free of static imports from `@excalidraw/excalidraw` so it stays in the main chunk
     - _Requirements: 20.1, 20.3, 20.4, 20.5, 20.9_
@@ -355,7 +355,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - _Requirements: 20.7_
 
 - [ ] 11. Implement layout persistence and theme
-  - [ ] 11.1 Implement layout persistence and Halloween_Theme tokens
+  - [x] 11.1 Implement layout persistence and Halloween_Theme tokens
     - Implement `saveLayout`, `loadLayout` (defaults on bad JSON, key `rvr.layout`), `contrastRatio`, and `TEXT_PAIRS` covering every theme foreground and background pair
     - Define the eight window ids and the theme design tokens in `packages/core/src/theme.ts`
     - _Requirements: 21.1, 21.2, 21.3, 21.4, 21.6_
@@ -413,11 +413,11 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Validates: Requirements 3.5, 3.6**
 
 - [ ] 14. Implement the browser restoration pipeline
-  - [ ] 14.1 Implement the Sampler and audio clipper in `packages/core`
+  - [x] 14.1 Implement the Sampler and audio clipper in `packages/core`
     - Implement `createSampler(rateFps)` selecting frames spaced at least `1000 / rate` ms apart, and `createAudioClipper(clipSeconds, sampleRate)` producing contiguous clips
     - _Requirements: 13.1, 13.2, 13.10_
 
-  - [ ] 14.2 Implement the restoration controller
+  - [x] 14.2 Implement the restoration controller
     - Implement `Ctl`, `classify`, `step`, `onRateLimited`, `mayRequest`, `onProbeResult`, and the 30 s probe scheduling using the injected Clock
     - _Requirements: 13.8, 15.3, 16.2, 16.3, 16.4, 16.6_
 
@@ -426,7 +426,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Send only to the Restoration_Proxy, never to a provider. Import `ProxyErrorCode`, `ProxyErrorBody`, and `PublicRestorationConfig` from the generated `@rvr/contracts/api` types and read the `Retry-After` header and `retryAfterSec`
     - _Requirements: 13.1, 13.2, 14.2, 15.3_
 
-  - [ ] 14.4 Implement the restored presenter, lag calculation, and AuthenticRing
+  - [x] 14.4 Implement the restored presenter, lag calculation, and AuthenticRing
     - Implement `present` (drops sequence numbers not greater than the last shown), `current`, `computeLagSec`, `formatLag` (one decimal), and fallback label handling
     - Implement `AuthenticRing` retaining frames for at least `2 * latencyBudgetMs + 1000 / samplingRateFps` with a byte bound and oldest-first eviction
     - _Requirements: 13.7, 17.1, 17.2, 17.3, 17.4, 17.5, 18.4_
@@ -473,8 +473,8 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - In `apps/web/test/fallback-scenarios.test.ts`, read `packages/contracts/vectors/fallback-scenarios.json` (written by the Python harness in task 16.5), map each recorded proxy response to a `ClientResult`, run it through `classify`, `step`, `mayRequest`, and `RestoredPresenter`, and assert the expected Requirement 16 result (late frame shows the authentic frame with lag 0.0 and the fallback label, three consecutive late frames give Unavailable and a 30 s probe, a proxy error gives Unavailable)
     - _Requirements: 25.5, 16.1, 16.2, 16.3, 16.4_
 
-- [ ] 15. Implement view composition
-  - [ ] 15.1 Implement view modes and the no-signal check in `packages/core`
+- [x] 15. Implement view composition
+  - [x] 15.1 Implement view modes and the no-signal check in `packages/core`
     - Implement `allowedViewModes`, `compose` (matched frame by `seq`), and `isNoSignal(lastFrameTime, now)` with a 3 s threshold
     - _Requirements: 4.2, 18.1, 18.2, 18.4, 18.5_
 
@@ -487,17 +487,17 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Validates: Requirements 4.2**
 
 - [ ] 16. Implement the Evaluation_Harness (Python, `rvr_eval`)
-  - [ ] 16.1 Implement dataset metadata validation and the split check
+  - [x] 16.1 Implement dataset metadata validation and the split check
     - In `rvr_eval/dataset.py` implement the pydantic `SampleMeta` and `DatasetManifest`, `validate_sample` (all required fields, allowed licenses) and `check_split`
     - Add the Attribution_Record fields, a manifest at `apps/server/eval/manifest.json` sourcing NASA Image and Video Library and Internet Archive samples, and the documented tuning and held-out split
     - _Requirements: 24.1, 24.2, 24.3, 24.4, 24.5, 24.6, 24.7_
 
-  - [ ] 16.2 Implement PSNR and SSIM metrics with scikit-image
+  - [x] 16.2 Implement PSNR and SSIM metrics with scikit-image
     - In `rvr_eval/metrics.py` implement `to_luma` (`round(0.299 R + 0.587 G + 0.114 B)` with numpy), `psnr` (`peak_signal_noise_ratio(data_range=255)`, `inf` when identical), `cap_psnr` (100 dB), `ssim` (`structural_similarity` with `data_range=255`, `win_size=11`, `gaussian_weights=True`, `sigma=1.5`, `use_sample_covariance=False`, `K1=0.01`, `K2=0.03`), and `percentile95` (nearest rank)
     - Raise `ValueError` for mismatched shapes and for images smaller than 11x11. Confirm against the known vectors that `win_size=11` gives the Wang et al. window with the installed scikit-image
     - _Requirements: 25.2, 25.4, 25.10_
 
-  - [ ] 16.3 Implement image IO and the degrade function
+  - [x] 16.3 Implement image IO and the degrade function
     - In `rvr_eval/imageio.py` implement `load_frame(path)`, `decode_png`, `encode_png`, and `resize_to` with Pillow (`Image.LANCZOS`), keeping the default decompression-bomb limit
     - In `rvr_eval/degrade.py` implement `quantize_gray16` and `encode_frame` (160x120 or 320x240, 16 gray levels with `level * 17`) and read the shared vector file `packages/contracts/vectors/quantize.json` in tests
     - _Requirements: 10.2, 10.3, 11.2, 11.3, 25.1, 25.9_

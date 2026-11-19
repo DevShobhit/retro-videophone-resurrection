@@ -428,7 +428,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - After the cap, set the status to `failed` with `lastCloseCode` 1008 and a user-visible reason. Other transient closes keep reconnecting as before, 1007 still stops immediately, and the counter resets after a successful open
     - Update `signaling-client.test.ts` with `FakeClock` tests for the cap, the reset, and the unchanged behaviors. Only touch `signaling-client.ts` and its test
     - _Requirements: 23.5_
-- [ ] 14. Implement the browser restoration pipeline
+- [x] 14. Implement the browser restoration pipeline
   - [x] 14.1 Implement the Sampler and audio clipper in `packages/core`
     - Implement `createSampler(rateFps)` selecting frames spaced at least `1000 / rate` ms apart, and `createAudioClipper(clipSeconds, sampleRate)` producing contiguous clips
     - _Requirements: 13.1, 13.2, 13.10_
@@ -447,7 +447,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Implement `AuthenticRing` retaining frames for at least `2 * latencyBudgetMs + 1000 / samplingRateFps` with a byte bound and oldest-first eviction
     - _Requirements: 13.7, 17.1, 17.2, 17.3, 17.4, 17.5, 18.4_
 
-  - [-] 14.5 Implement the receive-side restoration pipeline orchestration
+  - [x] 14.5 Implement the receive-side restoration pipeline orchestration
     - Implement `onAuthenticFrame` rendering the authentic frame first on a path that never awaits restoration, then sampling, gating with `mayRequest`, the Latency_Budget abort timer, and presenting in-budget results
     - Implement `onDecodedAudio` and the AudioRouter that always plays authentic audio, plays restored clips only in Restored_Only, discards late clips, and skips audio first when rate limited
     - Show the rate-limited and restoration-unavailable indicators, schedule probes, expose `stop()`, and send nothing when restoration is disabled
@@ -557,7 +557,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 15: Encoded frame format**
     - **Validates: Requirements 10.2, 10.3, 11.2, 11.3**
 
-  - [-] 16.13 Verify the dataset curation script against the live NASA and Internet Archive APIs
+  - [ ] 16.13 Verify the dataset curation script against the live NASA and Internet Archive APIs
     - Runs only when explicitly invoked. Network access is allowed for this task only, and only for dataset curation
     - Run `rvr_eval.curate` with `--allow-network` on a small spec of 2 to 4 clips: at least one NASA Image and Video Library video and one Internet Archive item, public domain only
     - Confirm the real API field names and the `license` and `licenseurl` handling against the live responses. If they differ, fix `UrllibFetcher` parsing and the file-choice heuristics, and add offline tests with captured response fixtures for each parsing fix
@@ -587,7 +587,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - In `tests/integration/test_live_server.py` cover offer forwarding within 1 s between two clients, `/healthz` without rate limiting, and a rate-limited restoration request against a fake runnable
     - _Requirements: 1.2, 14.7, 15.2, 23.2_
 
-  - [ ] 19.2 Wire all components into the Videophone_App
+  - [-] 19.2 Wire all components into the Videophone_App
     - Build `App.tsx` and `main.tsx` with `WindowHost`, the `sonner` Toaster, and the panels from task 19.6, and connect SessionManager, signaling client, FrameCodec, AudioWorklet, the lazy whiteboard, and the restoration pipeline with state, lag, fallback, and rate-limited indicators
     - Validate every incoming signaling message with the zod schemas from `@rvr/contracts/signaling` and ignore invalid ones. Fetch time-limited TURN credentials from `GET /ice`
     - Show the reconnecting indicator, bandwidth warning, no-signal indicator, and the TURN hint

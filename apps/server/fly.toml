@@ -1,0 +1,32 @@
+# Fly.io config. Deploy from the repository root:
+#   fly deploy --config apps/server/fly.toml apps/server
+# Set secrets with `fly secrets set NAME=value`, never in this file.
+app = "rvr-server"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8080"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # WebSockets need a persistent machine: never stop it or scale to zero.
+  auto_stop_machines = "off"
+  auto_start_machines = false
+  min_machines_running = 1
+
+  # Health check is /healthz. Never /restore/health, which counts toward the rate limit.
+  [[http_service.checks]]
+    method = "GET"
+    path = "/healthz"
+    protocol = "http"
+    grace_period = "10s"
+    interval = "15s"
+    timeout = "5s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

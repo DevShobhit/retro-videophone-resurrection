@@ -19,3 +19,9 @@ Source URLs, years, and durations were taken from the NASA Image and Video Libra
 Archive metadata APIs. Licenses are recorded as `public-domain` on the basis of the NASA media
 guidelines. The Internet Archive items carry no license field, so confirm before redistributing
 the media. Whether `ia-goddard-micro-biography` has an audio track was not checked.
+
+## Regenerating the manifest
+
+`rvr_eval.curate` builds a manifest from a curation spec, extracts frames with the system
+`ffmpeg`, and rejects clips with a missing or disallowed license. It is offline by default and
+only downloads with `--allow-network`. See `src/rvr_eval/README.md`.

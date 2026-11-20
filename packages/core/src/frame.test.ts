@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_COLOR_MODE, DEFAULT_PROFILE, encodeFrame, fitAspect, quantizeGray16 } from './frame';
+import { DEFAULT_COLOR_MODE, DEFAULT_PROFILE, encodeFrame, fitAspect, quantizeGray16, RESOLUTION } from './frame';
 import { fcOptions, frameArb, rgbArb } from './testing';
 
 const vectorsUrl = new URL('../../contracts/vectors/quantize.json', import.meta.url);
@@ -139,5 +139,79 @@ describe('fitAspect', () => {
 
   it('letterboxes 4:3 into a wide box', () => {
     expect(fitAspect(640, 480, 1000, 300)).toEqual({ w: 400, h: 300 });
+  });
+});
+
+describe('fitAspect (strengthened)', () => {
+  // Feature: retro-videophone-resurrection, Property 8: Aspect ratio preserved on resize
+  // **Validates: Requirements 4.3**
+  const dim = fc.integer({ min: 1, max: 4000 });
+  const extreme = fc.integer({ min: 1, max: 50 });
+
+  it('keeps each dimension within one pixel of its exact scaled value and fills the box on one axis', () => {
+    fc.assert(
+      fc.property(dim, dim, dim, dim, (sw, sh, bw, bh) => {
+        const { w, h } = fitAspect(sw, sh, bw, bh);
+        const exactW = (sw * Math.min(bw / sw, bh / sh));
+        const exactH = (sh * Math.min(bw / sw, bh / sh));
+        expect(w).toBeGreaterThan(exactW - 1 - 1e-6);
+        expect(w).toBeLessThanOrEqual(exactW + 1e-6);
+        expect(h).toBeGreaterThan(exactH - 1 - 1e-6);
+        expect(h).toBeLessThanOrEqual(exactH + 1e-6);
+        // The binding axis is filled to within one pixel (largest fit).
+        expect(Math.min(bw - w, bh - h)).toBeLessThanOrEqual(1);
+      }),
+      fcOptions,
+    );
+  });
+
+  it('returns the box itself when the source already has the box size, in either orientation', () => {
+    fc.assert(
+      fc.property(dim, dim, (w, h) => {
+        expect(fitAspect(w, h, w, h)).toEqual({ w, h });
+      }),
+      fcOptions,
+    );
+    for (const { w, h } of Object.values(RESOLUTION)) {
+      expect(fitAspect(w, h, w, h)).toEqual({ w, h });
+      expect(fitAspect(h, w, h, w)).toEqual({ w: h, h: w });
+    }
+  });
+
+  it('handles extreme ratios in both orientations', () => {
+    fc.assert(
+      fc.property(
+        extreme,
+        fc.integer({ min: 1000, max: 4000 }),
+        fc.boolean(),
+        fc.integer({ min: 1, max: 4000 }),
+        fc.integer({ min: 1, max: 4000 }),
+        (short, long, tall, bw, bh) => {
+          const [sw, sh] = tall ? [short, long] : [long, short];
+          const { w, h } = fitAspect(sw, sh, bw, bh);
+          expect(w).toBeLessThanOrEqual(bw);
+          expect(h).toBeLessThanOrEqual(bh);
+          expect(w).toBeGreaterThanOrEqual(0);
+          expect(h).toBeGreaterThanOrEqual(0);
+          // Each axis is within one pixel (floor) of its exact scaled value.
+          const scale = Math.min(bw / sw, bh / sh);
+          expect(w).toBeGreaterThan(sw * scale - 1 - 1e-6);
+          expect(h).toBeGreaterThan(sh * scale - 1 - 1e-6);
+        },
+      ),
+      fcOptions,
+    );
+  });
+
+  it('fits very small sources scaled up into larger boxes', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: 4 }), fc.integer({ min: 1, max: 4 }), dim, dim, (sw, sh, bw, bh) => {
+        const { w, h } = fitAspect(sw, sh, bw, bh);
+        expect(w).toBeLessThanOrEqual(bw);
+        expect(h).toBeLessThanOrEqual(bh);
+        expect(Math.abs(w * sh - h * sw)).toBeLessThanOrEqual(Math.max(sw, sh));
+      }),
+      fcOptions,
+    );
   });
 });

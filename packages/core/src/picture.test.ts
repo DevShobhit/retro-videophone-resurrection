@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_PICTURE, isSaturationEnabled, resetPicture, setPicture } from './picture';
 import type { PictureSettings } from './picture';
 import { bandwidthWarning, validateTransmission } from './transmission';
-import { numRuns } from './testing';
+import { fcOptions, numRuns } from './testing';
 import type { ColorMode } from './types';
 
 const mode = fc.constantFrom<ColorMode>('Grayscale_4bit', 'Color_24bit');
@@ -57,5 +57,63 @@ describe('transmission', () => {
   it('warns only when available bandwidth is below configured', () => {
     expect(bandwidthWarning(100, 200)).toBe(true);
     expect(bandwidthWarning(200, 200)).toBe(false);
+  });
+});
+
+// Feature: retro-videophone-resurrection, Property 12: Picture and transmission range validation
+describe('Property 12: picture and transmission range validation', () => {
+  // **Validates: Requirements 8.2, 9.1, 9.2**
+  const anyNumber = fc.oneof(
+    fc.integer({ min: -1_000_000, max: 1_000_000 }),
+    fc.constantFrom(-1, 0, 1, 99, 100, 101, Number.NaN, Infinity, -Infinity, 50.5),
+    fc.double(),
+  );
+
+  it('accepts a picture value iff it is an integer in 0..100 (saturation also needs Color_24bit)', () => {
+    fc.assert(
+      fc.property(settings, field, anyNumber, mode, (s, f, v, m) => {
+        const r = setPicture(s, f, v, m);
+        const valid = Number.isInteger(v) && v >= 0 && v <= 100;
+        const enabled = f !== 'saturation' || m === 'Color_24bit';
+        expect(r.ok).toBe(valid && enabled);
+      }),
+      fcOptions,
+    );
+  });
+
+  it('a rejected picture value leaves the settings unchanged; an accepted one changes only its field', () => {
+    fc.assert(
+      fc.property(settings, field, anyNumber, mode, (s, f, v, m) => {
+        const before = { ...s };
+        const r = setPicture(s, f, v, m);
+        expect(s).toEqual(before);
+        if (r.ok) expect(r.value).toEqual({ ...before, [f]: v });
+        else expect('value' in r).toBe(false);
+      }),
+      fcOptions,
+    );
+  });
+
+  it('accepts a transmission pair iff fps is an integer in 1..30 and bitrate an integer in 16..2000', () => {
+    fc.assert(
+      fc.property(anyNumber, anyNumber, (fps, kbps) => {
+        const okF = Number.isInteger(fps) && fps >= 1 && fps <= 30;
+        const okB = Number.isInteger(kbps) && kbps >= 16 && kbps <= 2000;
+        expect(validateTransmission(fps, kbps).ok).toBe(okF && okB);
+      }),
+      fcOptions,
+    );
+  });
+
+  it('accepts every in-range pair and rejects boundary neighbours', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: 30 }), fc.integer({ min: 16, max: 2000 }), (fps, kbps) => {
+        expect(validateTransmission(fps, kbps)).toEqual({ ok: true });
+      }),
+      fcOptions,
+    );
+    for (const [f, b] of [[0, 100], [31, 100], [15, 15], [15, 2001]] as const) {
+      expect(validateTransmission(f, b).ok).toBe(false);
+    }
   });
 });

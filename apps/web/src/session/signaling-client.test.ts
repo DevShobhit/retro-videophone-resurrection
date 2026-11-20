@@ -6,6 +6,7 @@ import {
   backoffDelay,
   createSignalingClient,
   type SignalingClient,
+  signalingUrl,
   type WebSocketLike,
 } from './signaling-client';
 
@@ -59,6 +60,12 @@ function setup(extra: { maxPolicyRetries?: number } = {}): { client: SignalingCl
   return { client, clock, sockets };
 }
 
+describe('signalingUrl', () => {
+  it('adds the /signal path to a bare host and keeps an explicit path', () => {
+    expect(signalingUrl('ws://127.0.0.1:8080', 'a')).toBe('ws://127.0.0.1:8080/signal?participantId=a');
+    expect(signalingUrl('wss://h.test/signal', 'a')).toBe('wss://h.test/signal?participantId=a');
+  });
+});
 describe('signaling client', () => {
   it('connects with the participantId query parameter', () => {
     const { client, sockets } = setup();

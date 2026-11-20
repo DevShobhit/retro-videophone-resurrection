@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { fcOptions, numRuns } from './testing';
 import type { Frame, ViewMode } from './types';
-import { allowedViewModes, compose, isNoSignal, type RestoredView } from './view';
+import { allowedViewModes, compose, isNoSignal, NO_SIGNAL_MS, type RestoredView } from './view';
 
 const frame = (seq: number): Frame => ({
   seq,
@@ -134,6 +134,72 @@ describe('view mode composition (Property 27)', () => {
         expect(left).toEqual({ label: 'Authentic (live)', frame: live });
         expect(right?.frame).toBe(restored.pane);
       }),
+      fcOptions,
+    );
+  });
+});
+
+describe('no-signal indicator (Property 7)', () => {
+  const arbTime = fc.integer({ min: 0, max: 1e9 });
+
+  // Feature: retro-videophone-resurrection, Property 7: No-signal indicator
+  // **Validates: Requirements 4.2**
+  it('has a 3000 ms threshold and flips exactly between 2999 and 3000 ms for any lastFrameTime', () => {
+    expect(NO_SIGNAL_MS).toBe(3000);
+    fc.assert(
+      fc.property(arbTime, (t) => {
+        expect(isNoSignal(t, t + NO_SIGNAL_MS - 1)).toBe(false);
+        expect(isNoSignal(t, t + NO_SIGNAL_MS)).toBe(true);
+      }),
+      fcOptions,
+    );
+  });
+
+  // Feature: retro-videophone-resurrection, Property 7: No-signal indicator
+  // **Validates: Requirements 4.2**
+  it('equals now - lastFrameTime >= 3000 and is monotonic in now', () => {
+    fc.assert(
+      fc.property(arbTime, fc.integer({ min: 0, max: 20000 }), fc.integer({ min: 0, max: 20000 }), (t, a, b) => {
+        const [early, late] = a <= b ? [a, b] : [b, a];
+        expect(isNoSignal(t, t + early)).toBe(early >= NO_SIGNAL_MS);
+        if (isNoSignal(t, t + early)) expect(isNoSignal(t, t + late)).toBe(true);
+      }),
+      fcOptions,
+    );
+  });
+
+  // Feature: retro-videophone-resurrection, Property 7: No-signal indicator
+  // **Validates: Requirements 4.2**
+  it('is cleared by a new frame at the query time', () => {
+    fc.assert(
+      fc.property(arbTime, fc.integer({ min: 0, max: 20000 }), (t, d) => {
+        const now = t + d;
+        expect(isNoSignal(now, now)).toBe(false);
+      }),
+      fcOptions,
+    );
+  });
+
+  // Feature: retro-videophone-resurrection, Property 7: No-signal indicator
+  // **Validates: Requirements 4.2**
+  it('for any sequence of frame arrivals and query time, shows the indicator iff the gap since the last frame is >= 3 s', () => {
+    fc.assert(
+      fc.property(
+        fc.array(fc.integer({ min: 0, max: 8000 }), { minLength: 1, maxLength: 30 }),
+        fc.integer({ min: 0, max: 8000 }),
+        (gaps, queryGap) => {
+          let time = 0;
+          let last = 0;
+          for (const g of gaps) {
+            // Query just before the next frame arrives: indicator iff the gap was long enough.
+            expect(isNoSignal(last, time + g)).toBe(g >= NO_SIGNAL_MS);
+            time += g;
+            last = time; // the frame arrives and clears the indicator
+            expect(isNoSignal(last, time)).toBe(false);
+          }
+          expect(isNoSignal(last, time + queryGap)).toBe(queryGap >= NO_SIGNAL_MS);
+        },
+      ),
       fcOptions,
     );
   });

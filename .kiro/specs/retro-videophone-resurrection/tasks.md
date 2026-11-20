@@ -88,7 +88,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 20: Configuration validation**
     - **Validates: Requirements 13.4, 13.10, 13.11, 15.5**
 
-  - [-]* 2.4 Write property test for ICE server list construction
+  - [x]* 2.4 Write property test for ICE server list construction
     - **Property 36: ICE server list construction**
     - **Validates: Requirements 22.1, 22.2, 22.3, 22.5**
 
@@ -171,7 +171,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 29: Request validation without provider call**
     - **Validates: Requirements 14.6, 14.7**
 
-  - [-]* 3.12 Write property test for rate limit enforcement and recovery
+  - [x]* 3.12 Write property test for rate limit enforcement and recovery
     - In `apps/server/tests/restoration/test_prop_30_rate_limit.py`, include requests whose provider script retries and falls back, and assert the window gains one entry per accepted request
     - **Property 30: Rate limit enforcement and recovery**
     - **Validates: Requirements 15.1, 15.2, 15.4, 15.7**
@@ -340,7 +340,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Persist after every accepted change and load at startup. Record missed-call entries
     - _Requirements: 19.1, 19.2, 19.3, 19.4, 19.5, 19.6_
 
-  - [-]* 9.2 Write property test for Phone_Book invariants
+  - [x]* 9.2 Write property test for Phone_Book invariants
     - **Property 33: Phone book invariants**
     - **Validates: Requirements 19.1, 19.2, 19.4, 19.5, 19.6**
 
@@ -457,7 +457,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 18: Sampling, clipping, and request gating**
     - **Validates: Requirements 13.1, 13.2, 13.8**
 
-  - [-]* 14.7 Write property test for the restoration fallback state machine
+  - [x]* 14.7 Write property test for the restoration fallback state machine
     - **Property 24: Restoration fallback state machine**
     - **Validates: Requirements 16.2, 16.3, 16.4, 16.6**
 
@@ -528,7 +528,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - In `rvr_eval/fallback.py` run each configured delay or failure scenario against the real proxy (`make_app` with a faulty runnable and a `ManualClock`), record the HTTP status, error code, retry-after, and elapsed time per request, and write `packages/contracts/vectors/fallback-scenarios.json` with the expected Requirement 16 result per scenario
     - _Requirements: 25.5, 16.1, 16.2, 16.3_
 
-  - [-]* 16.6 Write property test for sample and split validation
+  - [x]* 16.6 Write property test for sample and split validation
     - **Property 38: Sample metadata and split validation**
     - **Validates: Requirements 24.2, 24.3, 24.4, 24.6, 24.7**
 

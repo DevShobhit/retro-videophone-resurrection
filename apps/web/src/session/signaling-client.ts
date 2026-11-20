@@ -33,7 +33,7 @@ export interface WebSocketLike {
 }
 
 export interface SignalingClientOptions {
-  /** Base URL of the Signaling_Server, for example `wss://host/signal`. The client adds `participantId`. */
+  /** Base URL of the Signaling_Server, for example `wss://host` or `wss://host/signal`. The client adds the `/signal` path when missing and `participantId`. */
   url: string;
   participantId: string;
   clock: Clock;
@@ -71,6 +71,8 @@ export function backoffDelay(attempt: number, random: () => number = () => 0): n
 
 export function signalingUrl(base: string, participantId: string): string {
   const url = new URL(base);
+  // VITE_SIGNALING_URL is documented as a bare host (`wss://<host>`); the server route is /signal.
+  if (url.pathname === '' || url.pathname === '/') url.pathname = '/signal';
   url.searchParams.set('participantId', participantId);
   return url.toString();
 }

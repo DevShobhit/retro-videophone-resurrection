@@ -91,3 +91,25 @@ jobs:
           cache-dependency-glob: apps/server/uv.lock
       - run: pnpm install --frozen-lockfile
       - run: pnpm audit:deps
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          python-version-file: apps/server/.python-version
+          enable-cache: true
+          cache-dependency-glob: apps/server/uv.lock
+      - run: pnpm install --frozen-lockfile
+      - name: Sync Python environment
+        working-directory: apps/server
+        run: uv sync --frozen --all-groups
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec playwright test --config apps/web/playwright.config.ts

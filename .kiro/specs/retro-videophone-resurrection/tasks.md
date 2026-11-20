@@ -193,7 +193,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Always invoke the chain with an explicit config that attaches no callbacks. Do not use `RunnableConfig.max_concurrency` for the cross-request cap
     - _Requirements: 13.3, 13.4, 13.5, 13.12, 13.13, 13.14, 13.15, 14.10, 14.11_
 
-  - [ ]* 3.16 Write property test for provider failover ordering
+  - [-]* 3.16 Write property test for provider failover ordering
     - In `apps/server/tests/restoration/test_prop_45_failover.py`, use `ScriptedRunnable` legs and the `ManualClock`
     - **Property 45: Provider failover ordering**
     - **Validates: Requirements 13.5, 13.12, 13.13**
@@ -274,7 +274,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 15: Encoded frame format**
     - **Validates: Requirements 10.2, 10.3, 11.2, 11.3**
 
-  - [ ]* 6.5 Write property test for aspect ratio
+  - [-]* 6.5 Write property test for aspect ratio
     - **Property 8: Aspect ratio preserved on resize**
     - **Validates: Requirements 4.3**
 
@@ -313,7 +313,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 16: LPC-10 frame rate and duration round trip**
     - **Validates: Requirements 12.1, 12.2, 12.3, 12.5**
 
-  - [ ]* 7.5 Write property test for LPC-10 loss concealment
+  - [-]* 7.5 Write property test for LPC-10 loss concealment
     - **Property 17: LPC-10 loss concealment**
     - **Validates: Requirements 12.4**
 
@@ -330,7 +330,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 10: Chat routing and display**
     - **Validates: Requirements 6.1, 6.2, 6.3**
 
-  - [ ]* 8.3 Write property test for the message length limit
+  - [-]* 8.3 Write property test for the message length limit
     - **Property 11: Message length limit**
     - **Validates: Requirements 6.5**
 
@@ -494,7 +494,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Implement `allowedViewModes`, `compose` (matched frame by `seq`), and `isNoSignal(lastFrameTime, now)` with a 3 s threshold
     - _Requirements: 4.2, 18.1, 18.2, 18.4, 18.5_
 
-  - [ ]* 15.2 Write property test for view mode composition
+  - [-]* 15.2 Write property test for view mode composition
     - **Property 27: View mode composition**
     - **Validates: Requirements 18.1, 18.2, 18.4, 18.5**
 

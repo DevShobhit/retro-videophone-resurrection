@@ -42,7 +42,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Update the Release column of the design's dependency tables from `deps-audit.json`, copy the findings of `docs/install-notes-web.md` and `docs/install-notes-server.md` into the design's install-time table, and record each transitive warning (expected: `httpx` through `langsmith`) in the design's "Known transitive exceptions" table with its reason. This is the only task in its wave that writes `design.md`
     - _Requirements: 27.2, 27.3, 27.4, 27.5, 27.6, 27.9, 27.10, 27.11_
 
-  - [~]* 1.5 Write property test for the dependency audit decision rules
+  - [-]* 1.5 Write property test for the dependency audit decision rules
     - In `apps/server/tests/audit/test_audit_rules.py`, Hypothesis with `max_examples=100`, fixtures through a replaced `fetch_meta`
     - Include `direct=False` cases: a package that fails as a direct dependency yields a warning with the same reason
     - **Property 42: Dependency audit decision rules**
@@ -247,7 +247,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Use the in-house ASGI driver and one live uvicorn test with `websockets` clients. Only the five signaling types are forwarded, malformed frames close with 1007, a rejected origin gets HTTP 403, and nothing else is carried
     - _Requirements: 1.4, 2.4, 23.4_
 
-  - [~]* 4.8 Write property test for TURN credential minting
+  - [-]* 4.8 Write property test for TURN credential minting
     - **Property 43: TURN credential minting**
     - **Validates: Requirements 22.5**
 
@@ -309,7 +309,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Register the processor and add level metering output at least 10 times per second
     - _Requirements: 5.1, 12.6_
 
-  - [~]* 7.4 Write property test for LPC-10 frame rate and duration round trip
+  - [-]* 7.4 Write property test for LPC-10 frame rate and duration round trip
     - **Property 16: LPC-10 frame rate and duration round trip**
     - **Validates: Requirements 12.1, 12.2, 12.3, 12.5**
 
@@ -350,7 +350,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Keep the module free of static imports from `@excalidraw/excalidraw` so it stays in the main chunk
     - _Requirements: 20.1, 20.3, 20.4, 20.5, 20.9_
 
-  - [~]* 10.2 Write property test for whiteboard sync convergence
+  - [-]* 10.2 Write property test for whiteboard sync convergence
     - Use the real `reconcileElements` exported by `@excalidraw/excalidraw` as the merge, and apply the same updates in different orders, with duplicates and batch splits, to two replicas
     - **Property 34: Whiteboard convergence**
     - **Validates: Requirements 20.1, 20.3, 20.4, 20.9**
@@ -548,7 +548,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - In `rvr_eval/curate.py` extract frames with the system `ffmpeg` binary through `subprocess.run` with an argument list (`shell=False`, `check=True`, `timeout`), check `shutil.which("ffmpeg")` and `ffmpeg -version` first and exit non-zero with an install message if missing, validate each sample with `validate_sample`, and document the `ffmpeg` prerequisite in `apps/server/src/rvr_eval/README.md`
     - _Requirements: 24.1, 24.3, 24.4, 24.6_
 
-  - [~]* 16.11 Write unit tests for PSNR and SSIM known vectors
+  - [-]* 16.11 Write unit tests for PSNR and SSIM known vectors
     - Identical images give SSIM 1 and PSNR infinity (100 after `cap_psnr`). Constant images `c1` and `c2` give `(2*c1*c2 + C1) / (c1^2 + c2^2 + C1)`. A constant offset `d` gives PSNR `10*log10(255^2 / d^2)`. Mismatched sizes and images under 11x11 raise `ValueError`. Add one fixed 16x16 gradient vector with a precomputed SSIM
     - _Requirements: 25.2, 25.10_
 

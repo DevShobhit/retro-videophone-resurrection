@@ -1,12 +1,16 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { fcOptions, rgbArb } from './testing';
 import {
   DEFAULT_LAYOUT,
+  LAYOUT_STORAGE_KEY,
   MIN_TEXT_CONTRAST,
+  THEME_COLORS,
   TEXT_PAIRS,
   WINDOW_IDS,
   type WindowLayout,
   contrastRatio,
+  hexToRgb,
   loadLayout,
   saveLayout,
 } from './theme';
@@ -72,5 +76,110 @@ describe('contrast', () => {
     for (const [fg, bg] of TEXT_PAIRS) {
       expect(contrastRatio(fg, bg)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
     }
+  });
+});
+
+describe('Property 35: layout round trip and contrast (property)', () => {
+  // Feature: retro-videophone-resurrection, Property 35: Layout round trip and contrast
+  // **Validates: Requirements 21.3, 21.4, 21.6**
+  const bigRectArb = fc.record({
+    x: fc.integer({ min: 0, max: 1_000_000 }),
+    y: fc.integer({ min: 0, max: 1_000_000 }),
+    width: fc.integer({ min: 0, max: 1_000_000 }),
+    height: fc.integer({ min: 0, max: 1_000_000 }),
+  });
+  const bigLayoutArb: fc.Arbitrary<WindowLayout> = fc.record({
+    video: bigRectArb,
+    audio: bigRectArb,
+    talk: bigRectArb,
+    local: bigRectArb,
+    picture: bigRectArb,
+    transmission: bigRectArb,
+    phonebook: bigRectArb,
+    whiteboard: bigRectArb,
+  });
+  const badEntryArb = fc.oneof(
+    fc.constant(null),
+    fc.integer(),
+    fc.string(),
+    fc.constant({ x: 'a', y: 1, width: 1, height: 1 }),
+    fc.constant({ x: 1, y: 1, width: -5, height: 1 }),
+    fc.constant({ x: 1, y: 1 }),
+    fc.constant([1, 2, 3, 4]),
+  );
+
+  it('uses the rvr.layout storage key', () => {
+    expect(LAYOUT_STORAGE_KEY).toBe('rvr.layout');
+  });
+
+  it('saving then loading returns the same layout (large and negative coordinates)', () => {
+    fc.assert(
+      fc.property(fc.oneof(layoutArb, bigLayoutArb), (l) => {
+        expect(loadLayout(saveLayout(l))).toEqual(l);
+        expect(loadLayout(saveLayout(loadLayout(saveLayout(l))))).toEqual(l);
+      }),
+      fcOptions,
+    );
+  });
+
+  it('keeps valid windows and defaults corrupted ones, ignoring unknown ids', () => {
+    fc.assert(
+      fc.property(
+        layoutArb,
+        fc.dictionary(fc.constantFrom(...WINDOW_IDS), badEntryArb),
+        fc.dictionary(fc.string({ minLength: 1 }).filter((k) => !(WINDOW_IDS as readonly string[]).includes(k) && k !== '__proto__'), rectArb),
+        (l, bad, unknown) => {
+          const stored = { ...l, ...bad, ...unknown };
+          const loaded = loadLayout(JSON.stringify(stored));
+          expect(Object.keys(loaded).sort()).toEqual([...WINDOW_IDS].sort());
+          for (const id of WINDOW_IDS) {
+            expect(loaded[id]).toEqual(id in bad ? DEFAULT_LAYOUT[id] : l[id]);
+          }
+        },
+      ),
+      fcOptions,
+    );
+  });
+
+  it('returns fresh defaults on every load, so mutation does not leak', () => {
+    fc.assert(
+      fc.property(fc.constantFrom(...WINDOW_IDS), fc.integer(), (id, n) => {
+        const a = loadLayout(null);
+        a[id].x = n;
+        a[id].width = n;
+        expect(loadLayout('{bad')).toEqual(DEFAULT_LAYOUT);
+        expect(loadLayout(null)[id]).not.toBe(a[id]);
+      }),
+      fcOptions,
+    );
+  });
+
+  it('contrastRatio is symmetric, within [1, 21], and 1 for identical colors', () => {
+    fc.assert(
+      fc.property(rgbArb, rgbArb, (a, b) => {
+        const r = contrastRatio(a, b);
+        expect(r).toBeCloseTo(contrastRatio(b, a), 10);
+        expect(r).toBeGreaterThanOrEqual(1);
+        expect(r).toBeLessThanOrEqual(21 + 1e-9);
+        expect(contrastRatio(a, a)).toBeCloseTo(1, 10);
+      }),
+      fcOptions,
+    );
+    const black = { r: 0, g: 0, b: 0 };
+    const white = { r: 255, g: 255, b: 255 };
+    expect(contrastRatio(black, white)).toBeCloseTo(21, 10);
+    expect(contrastRatio(white, black)).toBeCloseTo(21, 10);
+  });
+
+  it('every theme text pair has contrast >= 4.5', () => {
+    expect(MIN_TEXT_CONTRAST).toBe(4.5);
+    const pair = fc.constantFrom(...TEXT_PAIRS);
+    fc.assert(
+      fc.property(pair, ([fg, bg]) => {
+        expect(contrastRatio(fg, bg)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+      }),
+      fcOptions,
+    );
+    for (const hex of Object.values(THEME_COLORS)) expect(() => hexToRgb(hex)).not.toThrow();
   });
 });

@@ -117,3 +117,53 @@ describe('Property 12: picture and transmission range validation', () => {
     }
   });
 });
+
+// Feature: retro-videophone-resurrection, Property 13: Picture reset and grayscale saturation lock
+describe('Property 13: picture reset and grayscale saturation lock', () => {
+  // **Validates: Requirements 8.3, 8.4**
+  const edit = fc.record({ f: field, v: fc.integer({ min: -20, max: 120 }), m: mode });
+  const apply = (s: PictureSettings, e: { f: keyof PictureSettings; v: number; m: ColorMode }) => {
+    const r = setPicture(s, e.f, e.v, e.m);
+    return r.ok ? r.value : s;
+  };
+
+  it('reset after any sequence of edits returns exactly the defaults as a fresh object', () => {
+    fc.assert(
+      fc.property(settings, fc.array(edit, { maxLength: 20 }), (start, edits) => {
+        edits.reduce(apply, start);
+        const r = resetPicture();
+        expect(r).toEqual({ brightness: 50, contrast: 50, saturation: 50 });
+        expect(r).toEqual(DEFAULT_PICTURE);
+        expect(r).not.toBe(DEFAULT_PICTURE);
+        r.brightness = 7; // mutating the result must not corrupt the defaults
+        expect(DEFAULT_PICTURE).toEqual({ brightness: 50, contrast: 50, saturation: 50 });
+        expect(resetPicture()).toEqual(DEFAULT_PICTURE);
+      }),
+      fcOptions,
+    );
+  });
+
+  it('in Grayscale_4bit every saturation value is DISABLED and changes nothing, while brightness/contrast work', () => {
+    fc.assert(
+      fc.property(settings, fc.integer({ min: 0, max: 100 }), fc.constantFrom<keyof PictureSettings>('brightness', 'contrast'), (s, v, other) => {
+        const before = { ...s };
+        expect(setPicture(s, 'saturation', v, 'Grayscale_4bit')).toEqual({ ok: false, error: 'DISABLED' });
+        expect(s).toEqual(before);
+        expect(setPicture(s, other, v, 'Grayscale_4bit')).toEqual({ ok: true, value: { ...before, [other]: v } });
+      }),
+      fcOptions,
+    );
+  });
+
+  it('saturation is enabled iff Color_24bit, and switching grayscale to color re-enables it', () => {
+    fc.assert(
+      fc.property(settings, fc.integer({ min: 0, max: 100 }), (s, v) => {
+        expect(isSaturationEnabled('Grayscale_4bit')).toBe(false);
+        expect(isSaturationEnabled('Color_24bit')).toBe(true);
+        expect(setPicture(s, 'saturation', v, 'Grayscale_4bit').ok).toBe(false);
+        expect(setPicture(s, 'saturation', v, 'Color_24bit')).toEqual({ ok: true, value: { ...s, saturation: v } });
+      }),
+      fcOptions,
+    );
+  });
+});

@@ -229,3 +229,124 @@ describe('restored presentation order, full statement', () => {
     );
   });
 });
+
+describe('restoration lag reporting, full statement', () => {
+  const t = fc.integer({ min: 0, max: 1e7 });
+  const setNow = (clock: FakeClock, at: number) => clock.advance(at - clock.now());
+
+  // Feature: retro-videophone-resurrection, Property 26: Restoration lag reporting
+  it('**Validates: Requirements 17.1, 17.2, 17.4** lag is the ring receivedAt delta, rounded to one decimal, labeled delayed', () => {
+    fc.assert(
+      fc.property(t, fc.integer({ min: 0, max: 1e5 }), fc.integer({ min: 0, max: 1e5 }), (src, extra, retDelta) => {
+        const { clock, ring, p } = setup();
+        ring.put(frame(1, src));
+        // restored frame carries a different receivedAt; the ring value must win
+        const restored = frame(1, src + 12345);
+        setNow(clock, src);
+        p.present(1, restored, src + retDelta);
+        const now = src + retDelta + extra;
+        setNow(clock, now);
+        const v = p.current(now)!;
+        expect(v.isFallback).toBe(false);
+        expect(v.label).toBe('delayed');
+        expect(v.lagSec).toBe(Math.round((now - src) / 100) / 10);
+        expect(formatLag(v.lagSec)).toBe(`${v.lagSec.toFixed(1)}s`);
+      }),
+      fcOptions,
+    );
+  });
+
+  // Feature: retro-videophone-resurrection, Property 26: Restoration lag reporting
+  it('**Validates: Requirements 17.1, 17.2** lag is non-decreasing in now for the same frame and refreshes every second', () => {
+    fc.assert(
+      fc.property(t, fc.array(fc.integer({ min: 0, max: 3000 }), { minLength: 1, maxLength: 30 }), (src, dts) => {
+        const { clock, ring, p } = setup();
+        ring.put(frame(1, src));
+        setNow(clock, src);
+        p.present(1, frame(1, src), src);
+        let now = src;
+        let prev = p.current(now)!.lagSec;
+        for (const dt of dts) {
+          now += dt;
+          setNow(clock, now);
+          const v = p.current(now)!;
+          expect(v.pane.seq).toBe(1);
+          expect(v.lagSec).toBeGreaterThanOrEqual(prev);
+          // one second of elapsed time changes the reported lag by 1.0 s (+/- rounding)
+          expect(Math.abs(v.lagSec - prev - dt / 1000)).toBeLessThanOrEqual(0.1 + 1e-9);
+          prev = v.lagSec;
+        }
+        const later = p.current(now + 1000)!.lagSec;
+        expect(later).toBeCloseTo(prev + 1, 5);
+      }),
+      fcOptions,
+    );
+  });
+
+  // Feature: retro-videophone-resurrection, Property 26: Restoration lag reporting
+  it('**Validates: Requirements 17.1, 17.2** formatLag always has exactly one decimal', () => {
+    fc.assert(
+      fc.property(t, t, (now, src) => {
+        const s = formatLag(computeLagSec(now, src));
+        expect(s).toMatch(/^\d+\.\ds$/);
+        expect(computeLagSec(now, src)).toBeGreaterThanOrEqual(0);
+      }),
+      fcOptions,
+    );
+  });
+
+  // Feature: retro-videophone-resurrection, Property 26: Restoration lag reporting
+  it('**Validates: Requirements 17.3, 17.4** fallback shows the latest authentic frame with 0.0s and the fallback label', () => {
+    fc.assert(
+      fc.property(
+        fc.boolean(),
+        t,
+        fc.integer({ min: 0, max: 1e5 }),
+        fc.integer({ min: 0, max: 100 }),
+        (hasShown, src, dt, authSeq) => {
+          const { clock, ring, p, state, setLatest } = setup(true);
+          const auth = frame(authSeq, src);
+          setLatest(auth);
+          if (hasShown) {
+            ring.put(frame(1, src));
+            p.present(1, frame(1, src), src);
+          }
+          const now = src + dt;
+          setNow(clock, now);
+          state.fallback = true;
+          const v = p.current(now)!;
+          expect(v.isFallback).toBe(true);
+          expect(v.pane).toBe(auth);
+          expect(v.lagSec).toBe(0);
+          expect(formatLag(v.lagSec)).toBe('0.0s');
+          expect(v.label).toBe('fallback');
+        },
+      ),
+      fcOptions,
+    );
+  });
+
+  // Feature: retro-videophone-resurrection, Property 26: Restoration lag reporting
+  it('**Validates: Requirements 17.1** lag falls back to the restored frame receivedAt after ring eviction, never uses returnedAt', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 0, max: 1e6 }),
+        fc.integer({ min: 0, max: 1e5 }),
+        fc.integer({ min: 0, max: 5000 }),
+        (src, extra, retDelta) => {
+          const { clock, ring, p } = setup();
+          ring.put(frame(1, src));
+          ring.put(frame(2, src + 100000)); // beyond retention (7000 ms): seq 1 evicted
+          expect(ring.receivedAt(1)).toBeUndefined();
+          const now0 = src + 100000;
+          setNow(clock, now0);
+          p.present(1, frame(1, src), now0 + retDelta);
+          const now = now0 + retDelta + extra;
+          setNow(clock, now);
+          expect(p.current(now)!.lagSec).toBe(computeLagSec(now, src));
+        },
+      ),
+      fcOptions,
+    );
+  });
+});

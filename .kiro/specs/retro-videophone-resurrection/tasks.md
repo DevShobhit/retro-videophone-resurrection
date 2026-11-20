@@ -42,7 +42,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Update the Release column of the design's dependency tables from `deps-audit.json`, copy the findings of `docs/install-notes-web.md` and `docs/install-notes-server.md` into the design's install-time table, and record each transitive warning (expected: `httpx` through `langsmith`) in the design's "Known transitive exceptions" table with its reason. This is the only task in its wave that writes `design.md`
     - _Requirements: 27.2, 27.3, 27.4, 27.5, 27.6, 27.9, 27.10, 27.11_
 
-  - [ ]* 1.5 Write property test for the dependency audit decision rules
+  - [~]* 1.5 Write property test for the dependency audit decision rules
     - In `apps/server/tests/audit/test_audit_rules.py`, Hypothesis with `max_examples=100`, fixtures through a replaced `fetch_meta`
     - Include `direct=False` cases: a package that fails as a direct dependency yields a warning with the same reason
     - **Property 42: Dependency audit decision rules**
@@ -82,13 +82,13 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Implement `readViteEnv` that reads only `VITE_SIGNALING_URL`, `VITE_PROXY_URL`, and `VITE_STUN_URLS`
     - _Requirements: 22.1, 22.2, 22.3, 22.5, 23.3_
 
-  - [ ]* 2.3 Write property test for configuration validation
+  - [~]* 2.3 Write property test for configuration validation
     - In `apps/server/tests/test_settings_property.py`, patch `os.environ` per example
     - Include the attempts, concurrency, and fallback-list fields
     - **Property 20: Configuration validation**
     - **Validates: Requirements 13.4, 13.10, 13.11, 15.5**
 
-  - [ ]* 2.4 Write property test for ICE server list construction
+  - [~]* 2.4 Write property test for ICE server list construction
     - **Property 36: ICE server list construction**
     - **Validates: Requirements 22.1, 22.2, 22.3, 22.5**
 
@@ -102,7 +102,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - In `packages/contracts/src/signaling.ts` write the zod 4 schemas (`SignalMessageSchema`, `SignalErrorSchema`) that mirror the models. Do not rely on `z.fromJSONSchema`
     - _Requirements: 28.1, 28.2, 28.3_
 
-  - [ ]* 2.7 Write property test for signaling message round trip and validation
+  - [~]* 2.7 Write property test for signaling message round trip and validation
     - In `apps/server/tests/test_signaling_models_property.py`
     - **Property 44: Signaling message round trip and validation**
     - **Validates: Requirements 2.2, 28.2, 28.5**
@@ -151,32 +151,32 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Add it as a post-build step for `apps/web`
     - _Requirements: 14.4_
 
-  - [ ]* 3.8 Write unit tests for the provider runnables
+  - [~]* 3.8 Write unit tests for the provider runnables
     - In `apps/server/tests/restoration/test_provider_http.py`, use `pytest-httpserver` handlers shaped like recorded responses for Replicate (create, poll, output download, output URL outside the allowlist) and Hugging Face endpoints (raw-bytes and JSON modes, 503 loading, 429 and 500 transient). Assert that 429 and 500 raise `TransientProviderError`, 503 and 4xx raise `ProviderError`, and that no exception text contains the token
     - Assert URL, method, and Authorization header shape
     - _Requirements: 13.3, 13.4, 13.13, 14.5_
 
-  - [ ]* 3.9 Write property test for provider key secrecy
+  - [~]* 3.9 Write property test for provider key secrecy
     - In `apps/server/tests/restoration/test_prop_28_key_secrecy.py`, capture structlog and standard-library log output (including the `langchain_core` logger), response bodies, and headers, and assert no secret appears. Also assert that `repr(settings)` and the OpenAPI document contain no secret, and raise exceptions whose message echoes the key from scripted runnables inside the `with_retry` and `with_fallbacks` wrappers and from LangChain itself
     - **Property 28: Provider key secrecy**
     - **Validates: Requirements 14.1, 14.3, 14.4**
 
-  - [ ]* 3.10 Write property test for provider and model routing with proxy-attached key
+  - [~]* 3.10 Write property test for provider and model routing with proxy-attached key
     - In `apps/server/tests/restoration/test_prop_19_routing.py`, build the chain with `build_restoration_chain` against the fake provider server and assert the `Runnable` contract, the target, the key, and the result identifiers
     - **Property 19: Provider and model routing with proxy-attached key**
     - **Validates: Requirements 13.3, 13.4, 13.5, 14.5**
 
-  - [ ]* 3.11 Write property test for request validation without provider call
+  - [~]* 3.11 Write property test for request validation without provider call
     - In `apps/server/tests/restoration/test_prop_29_validation.py`
     - **Property 29: Request validation without provider call**
     - **Validates: Requirements 14.6, 14.7**
 
-  - [ ]* 3.12 Write property test for rate limit enforcement and recovery
+  - [~]* 3.12 Write property test for rate limit enforcement and recovery
     - In `apps/server/tests/restoration/test_prop_30_rate_limit.py`, include requests whose provider script retries and falls back, and assert the window gains one entry per accepted request
     - **Property 30: Rate limit enforcement and recovery**
     - **Validates: Requirements 15.1, 15.2, 15.4, 15.7**
 
-  - [ ]* 3.13 Write property test for request accounting
+  - [~]* 3.13 Write property test for request accounting
     - In `apps/server/tests/restoration/test_prop_31_accounting.py`, use scripted provider outcomes with retries and fallbacks
     - **Property 31: Request accounting**
     - **Validates: Requirements 15.6, 15.7**
@@ -193,22 +193,22 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Always invoke the chain with an explicit config that attaches no callbacks. Do not use `RunnableConfig.max_concurrency` for the cross-request cap
     - _Requirements: 13.3, 13.4, 13.5, 13.12, 13.13, 13.14, 13.15, 14.10, 14.11_
 
-  - [ ]* 3.16 Write property test for provider failover ordering
+  - [~]* 3.16 Write property test for provider failover ordering
     - In `apps/server/tests/restoration/test_prop_45_failover.py`, use `ScriptedRunnable` legs and the `ManualClock`
     - **Property 45: Provider failover ordering**
     - **Validates: Requirements 13.5, 13.12, 13.13**
 
-  - [ ]* 3.17 Write property test for retry and concurrency bounded by the Latency_Budget
+  - [~]* 3.17 Write property test for retry and concurrency bounded by the Latency_Budget
     - In `apps/server/tests/restoration/test_prop_46_budget.py`, use scripted latencies on the `ManualClock`, assert that no attempt starts at or after the deadline, and assert that in-flight calls never exceed the configured concurrency
     - **Property 46: Retry and concurrency bounded by the Latency_Budget**
     - **Validates: Requirements 13.13, 13.14, 13.15**
 
-  - [ ]* 3.18 Write property test for disabled tracing
+  - [~]* 3.18 Write property test for disabled tracing
     - In `apps/server/tests/restoration/test_prop_47_tracing.py`, generate environment mappings for `tracing_issues` and `force_tracing_off`, assert that `create_app` exits with status 1 when an issue exists, and run requests through a chain with a `ProbeRunnable` to assert that no tracer is attached, that `get_debug()` and `get_verbose()` are false, and that `no_external_network` records only loopback hosts
     - **Property 47: Tracing disabled and content stays on the provider path**
     - **Validates: Requirements 14.8, 14.9, 14.10**
 
-  - [ ]* 3.19 Write unit tests for the chain and the error mapping
+  - [~]* 3.19 Write unit tests for the chain and the error mapping
     - In `apps/server/tests/restoration/test_chain_units.py`, cover the budget boundary (an attempt starting exactly at the deadline is not made), `BudgetExhausted` winning over an earlier `ProviderError`, the fallback list with a dropped provider, and the proxy error mapping (`BudgetExhausted` and `TimeoutError` to 504, `ProviderError` to 502, a `LangChainException` to 500 with a fixed message)
     - _Requirements: 13.12, 13.13, 13.14, 14.3_
 
@@ -235,19 +235,19 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Add a pytest test that asserts the OpenAPI document lists every `/restore/*` route and every `ProxyErrorCode`
     - _Requirements: 28.1, 28.2, 28.3, 28.4_
 
-  - [ ]* 4.5 Write property test for signaling routing by identifier
+  - [~]* 4.5 Write property test for signaling routing by identifier
     - **Property 4: Signaling routing by identifier**
     - **Validates: Requirements 2.2, 2.4**
 
-  - [ ]* 4.6 Write property test for the WebSocket origin allowlist
+  - [~]* 4.6 Write property test for the WebSocket origin allowlist
     - **Property 37: WebSocket origin allowlist**
     - **Validates: Requirements 23.4**
 
-  - [ ]* 4.7 Write unit tests for the signaling server
+  - [~]* 4.7 Write unit tests for the signaling server
     - Use the in-house ASGI driver and one live uvicorn test with `websockets` clients. Only the five signaling types are forwarded, malformed frames close with 1007, a rejected origin gets HTTP 403, and nothing else is carried
     - _Requirements: 1.4, 2.4, 23.4_
 
-  - [ ]* 4.8 Write property test for TURN credential minting
+  - [~]* 4.8 Write property test for TURN credential minting
     - **Property 43: TURN credential minting**
     - **Validates: Requirements 22.5**
 
@@ -274,19 +274,19 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 15: Encoded frame format**
     - **Validates: Requirements 10.2, 10.3, 11.2, 11.3**
 
-  - [ ]* 6.5 Write property test for aspect ratio
+  - [~]* 6.5 Write property test for aspect ratio
     - **Property 8: Aspect ratio preserved on resize**
     - **Validates: Requirements 4.3**
 
-  - [ ]* 6.6 Write property test for picture and transmission range validation
+  - [~]* 6.6 Write property test for picture and transmission range validation
     - **Property 12: Picture and transmission range validation**
     - **Validates: Requirements 8.2, 9.1, 9.2**
 
-  - [ ]* 6.7 Write property test for picture reset and grayscale saturation lock
+  - [~]* 6.7 Write property test for picture reset and grayscale saturation lock
     - **Property 13: Picture reset and grayscale saturation lock**
     - **Validates: Requirements 8.3, 8.4**
 
-  - [ ]* 6.8 Write property test for the bandwidth warning
+  - [~]* 6.8 Write property test for the bandwidth warning
     - **Property 14: Bandwidth warning**
     - **Validates: Requirements 9.5**
 
@@ -309,15 +309,15 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Register the processor and add level metering output at least 10 times per second
     - _Requirements: 5.1, 12.6_
 
-  - [ ]* 7.4 Write property test for LPC-10 frame rate and duration round trip
+  - [~]* 7.4 Write property test for LPC-10 frame rate and duration round trip
     - **Property 16: LPC-10 frame rate and duration round trip**
     - **Validates: Requirements 12.1, 12.2, 12.3, 12.5**
 
-  - [ ]* 7.5 Write property test for LPC-10 loss concealment
+  - [~]* 7.5 Write property test for LPC-10 loss concealment
     - **Property 17: LPC-10 loss concealment**
     - **Validates: Requirements 12.4**
 
-  - [ ]* 7.6 Write property test for mute and volume
+  - [~]* 7.6 Write property test for mute and volume
     - **Property 9: Mute and volume**
     - **Validates: Requirements 5.2, 5.3**
 
@@ -326,11 +326,11 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Implement `validateMessage` (1000 characters), `routeChat`, `paneFor`, `formatMessage`, and Undelivered marking on send failure
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5_
 
-  - [ ]* 8.2 Write property test for chat routing and display
+  - [~]* 8.2 Write property test for chat routing and display
     - **Property 10: Chat routing and display**
     - **Validates: Requirements 6.1, 6.2, 6.3**
 
-  - [ ]* 8.3 Write property test for the message length limit
+  - [~]* 8.3 Write property test for the message length limit
     - **Property 11: Message length limit**
     - **Validates: Requirements 6.5**
 
@@ -340,7 +340,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Persist after every accepted change and load at startup. Record missed-call entries
     - _Requirements: 19.1, 19.2, 19.3, 19.4, 19.5, 19.6_
 
-  - [ ]* 9.2 Write property test for Phone_Book invariants
+  - [~]* 9.2 Write property test for Phone_Book invariants
     - **Property 33: Phone book invariants**
     - **Validates: Requirements 19.1, 19.2, 19.4, 19.5, 19.6**
 
@@ -350,7 +350,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Keep the module free of static imports from `@excalidraw/excalidraw` so it stays in the main chunk
     - _Requirements: 20.1, 20.3, 20.4, 20.5, 20.9_
 
-  - [ ]* 10.2 Write property test for whiteboard sync convergence
+  - [~]* 10.2 Write property test for whiteboard sync convergence
     - Use the real `reconcileElements` exported by `@excalidraw/excalidraw` as the merge, and apply the same updates in different orders, with duplicates and batch splits, to two replicas
     - **Property 34: Whiteboard convergence**
     - **Validates: Requirements 20.1, 20.3, 20.4, 20.9**
@@ -371,7 +371,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Define the eight window ids and the theme design tokens in `packages/core/src/theme.ts`
     - _Requirements: 21.1, 21.2, 21.3, 21.4, 21.6_
 
-  - [ ]* 11.2 Write property test for layout round trip and contrast
+  - [~]* 11.2 Write property test for layout round trip and contrast
     - **Property 35: Layout round trip and contrast**
     - **Validates: Requirements 21.3, 21.4, 21.6**
 
@@ -403,23 +403,23 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Implement a WebSocket client against `/signal?participantId=...` that reconnects with backoff, exposes a reconnecting state for the UI, and validates every incoming message with the zod schemas from `@rvr/contracts/signaling`, ignoring invalid messages
     - _Requirements: 23.5_
 
-  - [ ]* 13.4 Write property test for offer addressing
+  - [~]* 13.4 Write property test for offer addressing
     - **Property 1: Offer addressing**
     - **Validates: Requirements 1.1**
 
-  - [ ]* 13.5 Write property test for session timeouts
+  - [~]* 13.5 Write property test for session timeouts
     - **Property 2: Session timeouts**
     - **Validates: Requirements 1.5, 1.6**
 
-  - [ ]* 13.6 Write property test for teardown
+  - [~]* 13.6 Write property test for teardown
     - **Property 3: Teardown releases resources**
     - **Validates: Requirements 1.7**
 
-  - [ ]* 13.7 Write property test for the single participant slot
+  - [~]* 13.7 Write property test for the single participant slot
     - **Property 5: Single participant slot in v1**
     - **Validates: Requirements 2.1, 2.3**
 
-  - [ ]* 13.8 Write property test for Caller ID resolution and timeout
+  - [~]* 13.8 Write property test for Caller ID resolution and timeout
     - **Property 6: Caller ID name resolution and unanswered timeout**
     - **Validates: Requirements 3.5, 3.6**
 
@@ -453,35 +453,35 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Show the rate-limited and restoration-unavailable indicators, schedule probes, expose `stop()`, and send nothing when restoration is disabled
     - _Requirements: 13.1, 13.2, 13.6, 13.8, 13.9, 15.3, 16.1, 16.3, 16.5, 16.7_
 
-  - [ ]* 14.6 Write property test for sampling, clipping, and request gating
+  - [~]* 14.6 Write property test for sampling, clipping, and request gating
     - **Property 18: Sampling, clipping, and request gating**
     - **Validates: Requirements 13.1, 13.2, 13.8**
 
-  - [ ]* 14.7 Write property test for the restoration fallback state machine
+  - [~]* 14.7 Write property test for the restoration fallback state machine
     - **Property 24: Restoration fallback state machine**
     - **Validates: Requirements 16.2, 16.3, 16.4, 16.6**
 
-  - [ ]* 14.8 Write property test for restored presentation order
+  - [~]* 14.8 Write property test for restored presentation order
     - **Property 23: Restored presentation order**
     - **Validates: Requirements 13.7**
 
-  - [ ]* 14.9 Write property test for restored pane selection and fallback
+  - [~]* 14.9 Write property test for restored pane selection and fallback
     - **Property 22: Restored pane selection and fallback**
     - **Validates: Requirements 13.6, 16.1, 17.5**
 
-  - [ ]* 14.10 Write property test for restoration lag reporting
+  - [~]* 14.10 Write property test for restoration lag reporting
     - **Property 26: Restoration lag reporting**
     - **Validates: Requirements 17.1, 17.2, 17.3, 17.4**
 
-  - [ ]* 14.11 Write property test that the authentic path is never delayed
+  - [~]* 14.11 Write property test that the authentic path is never delayed
     - **Property 21: Authentic path is never delayed**
     - **Validates: Requirements 13.9, 16.5**
 
-  - [ ]* 14.12 Write property test for late audio clips
+  - [~]* 14.12 Write property test for late audio clips
     - **Property 25: Late audio clips are discarded**
     - **Validates: Requirements 16.7**
 
-  - [ ]* 14.13 Write property test for rate-limited fallback and resume
+  - [~]* 14.13 Write property test for rate-limited fallback and resume
     - **Property 32: Rate-limited fallback and resume**
     - **Validates: Requirements 15.3**
 
@@ -494,11 +494,11 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Implement `allowedViewModes`, `compose` (matched frame by `seq`), and `isNoSignal(lastFrameTime, now)` with a 3 s threshold
     - _Requirements: 4.2, 18.1, 18.2, 18.4, 18.5_
 
-  - [ ]* 15.2 Write property test for view mode composition
+  - [~]* 15.2 Write property test for view mode composition
     - **Property 27: View mode composition**
     - **Validates: Requirements 18.1, 18.2, 18.4, 18.5**
 
-  - [ ]* 15.3 Write property test for the no-signal indicator
+  - [~]* 15.3 Write property test for the no-signal indicator
     - **Property 7: No-signal indicator**
     - **Validates: Requirements 4.2**
 
@@ -528,19 +528,19 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - In `rvr_eval/fallback.py` run each configured delay or failure scenario against the real proxy (`make_app` with a faulty runnable and a `ManualClock`), record the HTTP status, error code, retry-after, and elapsed time per request, and write `packages/contracts/vectors/fallback-scenarios.json` with the expected Requirement 16 result per scenario
     - _Requirements: 25.5, 16.1, 16.2, 16.3_
 
-  - [ ]* 16.6 Write property test for sample and split validation
+  - [~]* 16.6 Write property test for sample and split validation
     - **Property 38: Sample metadata and split validation**
     - **Validates: Requirements 24.2, 24.3, 24.4, 24.6, 24.7**
 
-  - [ ]* 16.7 Write property test for evaluation metrics and report
+  - [~]* 16.7 Write property test for evaluation metrics and report
     - **Property 39: Evaluation metrics and report**
     - **Validates: Requirements 25.1, 25.2, 25.3, 25.4, 25.9, 25.10**
 
-  - [ ]* 16.8 Write property test for replay determinism and comparison
+  - [~]* 16.8 Write property test for replay determinism and comparison
     - **Property 40: Replay determinism and comparison**
     - **Validates: Requirements 25.6, 25.7**
 
-  - [ ]* 16.9 Write property test that evaluation honors the rate limit
+  - [~]* 16.9 Write property test that evaluation honors the rate limit
     - **Property 41: Evaluation honors the rate limit**
     - **Validates: Requirements 25.8**
 
@@ -548,11 +548,11 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - In `rvr_eval/curate.py` extract frames with the system `ffmpeg` binary through `subprocess.run` with an argument list (`shell=False`, `check=True`, `timeout`), check `shutil.which("ffmpeg")` and `ffmpeg -version` first and exit non-zero with an install message if missing, validate each sample with `validate_sample`, and document the `ffmpeg` prerequisite in `apps/server/src/rvr_eval/README.md`
     - _Requirements: 24.1, 24.3, 24.4, 24.6_
 
-  - [ ]* 16.11 Write unit tests for PSNR and SSIM known vectors
+  - [~]* 16.11 Write unit tests for PSNR and SSIM known vectors
     - Identical images give SSIM 1 and PSNR infinity (100 after `cap_psnr`). Constant images `c1` and `c2` give `(2*c1*c2 + C1) / (c1^2 + c2^2 + C1)`. A constant offset `d` gives PSNR `10*log10(255^2 / d^2)`. Mismatched sizes and images under 11x11 raise `ValueError`. Add one fixed 16x16 gradient vector with a precomputed SSIM
     - _Requirements: 25.2, 25.10_
 
-  - [ ]* 16.12 Write a Hypothesis test for the harness degrade function
+  - [~]* 16.12 Write a Hypothesis test for the harness degrade function
     - Python counterpart of the encoded-frame-format property: output dimensions, 16 gray levels with equal channels, and agreement with `quantize.json`
     - **Property 15: Encoded frame format**
     - **Validates: Requirements 10.2, 10.3, 11.2, 11.3**
@@ -581,7 +581,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Add `apps/server/.env.example` listing every server variable from the design table with no real values, including the fallback, attempts, and concurrency variables, and a comment that `LANGSMITH_*` and `LANGCHAIN_*` variables must stay unset
     - _Requirements: 23.2, 14.1, 14.9_
 
-- [ ] 19. Integration and wiring
+- [x] 19. Integration and wiring
   - [x] 19.1 Add the live-server test fixture and server integration tests
     - In `tests/support/live_server.py` implement a fixture that starts `uvicorn.Server` in an asyncio task on an ephemeral port with `make_app` settings and returns the base URL, used with aiohttp and `websockets` clients
     - In `tests/integration/test_live_server.py` cover offer forwarding within 1 s between two clients, `/healthz` without rate limiting, and a rate-limited restoration request against a fake runnable
@@ -594,16 +594,16 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Read base URLs from `readViteEnv` and fetch the public restoration config from the proxy
     - _Requirements: 1.3, 1.4, 4.1, 5.1, 7.1, 9.4, 13.1, 17.1, 18.1, 21.1, 21.2, 21.5, 22.4, 22.5, 23.3, 23.5, 28.3_
 
-  - [ ]* 19.3 Write integration tests
+  - [~]* 19.3 Write integration tests
     - Peer_Connection establishment, level meter refresh, encoder reconfiguration within 2 s, picture adjust within 100 ms, view-mode switch within 200 ms, whiteboard element delivery within 500 ms over a fake data channel, and a live-provider round trip gated by environment variables and excluded from default runs
     - _Requirements: 1.3, 5.1, 8.1, 9.3, 10.4, 11.4, 18.3, 20.1_
 
-  - [ ]* 19.4 Write unit tests for UI behaviors and defaults
+  - [~]* 19.4 Write unit tests for UI behaviors and defaults
     - WebCodecs detection and canvas fallback, undelivered marking, default settings, rate-limited and restoration-unavailable indicators, view-mode offers, phone book call action, keyboard reachability, keyboard window move and resize, reconnect indicator, TURN hint, AudioWorklet registration, whiteboard lazy-load, and rejection of an invalid signaling message
     - Add Python unit tests for default config values (including 2 attempts and 4 concurrent calls), missing-key startup, a missing fallback key that drops the fallback, and startup failure with exit status 1 when `LANGSMITH_TRACING=true` is set, in `apps/server/tests/test_startup.py`
     - _Requirements: 4.4, 4.5, 6.4, 10.5, 11.5, 12.6, 13.10, 14.7, 14.9, 14.11, 15.3, 16.3, 18.1, 19.3, 21.5, 22.4, 23.5, 28.3_
 
-  - [-] 19.5 Write the Playwright two-browser smoke test
+  - [x] 19.5 Write the Playwright two-browser smoke test
     - Add `apps/web/playwright.config.ts` with `webServer` entries for the Vite preview build and the uvicorn server (`uv run uvicorn rvr_server.app:create_app --factory --port 8080`, `cwd` set to `apps/server`, `ALLOWED_ORIGINS` set to the preview origin), and Chromium launch args `--use-fake-device-for-media-stream` and `--use-fake-ui-for-media-stream`
     - In `apps/web/e2e/call.spec.ts` open two browser contexts, complete a call between them, and assert both sides reach Active and that a chat message sent by one arrives at the other. Add an `e2e` job to `.github/workflows/ci.yml` that sets up Node, pnpm, and uv, installs Chromium, and runs it
     - _Requirements: 26.4, 1.3_

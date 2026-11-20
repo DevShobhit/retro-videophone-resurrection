@@ -124,3 +124,88 @@ describe('Property 17: LPC-10 loss concealment', () => {
     );
   });
 });
+
+describe('Property 17: LPC-10 loss concealment (runs, start, corruption kinds)', () => {
+  // Feature: retro-videophone-resurrection, Property 17: LPC-10 loss concealment
+  /** Normalizes -0 to 0 so equality compares sample values only. */
+  const plain = (a: Float32Array): number[] => Array.from(a, (v) => v + 0);
+  const samplesArb = fc
+    .array(fc.float({ min: -1, max: 1, noNaN: true, noDefaultInfinity: true }), {
+      minLength: FRAME_SAMPLES,
+      maxLength: 8 * FRAME_SAMPLES,
+    })
+    .map((a) => new Float32Array(a));
+
+  /** Each kind turns a good frame into a frame that isCorrupt must reject. */
+  const badArb: fc.Arbitrary<(good: Uint8Array) => LpcInput> = fc.oneof(
+    fc.constant((): LpcInput => 'LOST'),
+    fc.integer({ min: 0, max: 12 }).filter((n) => n !== FRAME_BYTES).map(
+      (n) => (good: Uint8Array): LpcInput => Uint8Array.from({ length: n }, (_, i) => good[i % FRAME_BYTES] as number),
+    ),
+    fc.constant((good: Uint8Array): LpcInput => {
+      const f = good.slice();
+      f[6] = (f[6] as number) & ~0x04; // sync bit cleared
+      return f;
+    }),
+    fc.integer({ min: 1, max: 3 }).map((pad) => (good: Uint8Array): LpcInput => {
+      const f = good.slice();
+      f[6] = (f[6] as number) | pad; // nonzero padding
+      return f;
+    }),
+  );
+
+  it('**Validates: Requirements 12.4**', () => {
+    fc.assert(
+      fc.property(
+        samplesArb,
+        fc.array(fc.boolean(), { minLength: 8, maxLength: 8 }),
+        fc.array(badArb, { minLength: 8, maxLength: 8 }),
+        (samples, badMask, makers) => {
+          const frames = encode(samples, 8000);
+          const input: LpcInput[] = [];
+          const expected: LpcInput[] = [];
+          // Before any good frame, concealment is silence (SILENCE_PARAMS), expressed as 'LOST'.
+          let last: LpcInput = 'LOST';
+          frames.forEach((f, i) => {
+            if (badMask[i]) {
+              const bad = (makers[i] as (g: Uint8Array) => LpcInput)(f);
+              if (bad !== 'LOST') expect(isCorrupt(bad)).toBe(true);
+              input.push(bad);
+              expected.push(last);
+            } else {
+              input.push(f);
+              expected.push(f);
+              last = f;
+            }
+          });
+          const out = decode(input);
+          expect(out.length).toBe(frames.length * FRAME_SAMPLES);
+          expect(plain(out)).toEqual(plain(decode(expected)));
+        },
+      ),
+      fcOptions,
+    );
+  });
+
+  it('falls back to silence when frames at the very start are lost or corrupt', () => {
+    fc.assert(
+      fc.property(samplesArb, fc.integer({ min: 1, max: 4 }), badArb, (samples, lead, maker) => {
+        const frames = encode(samples, 8000);
+        const n = Math.min(lead, frames.length);
+        const input: LpcInput[] = frames.map((f, i) => (i < n ? maker(f) : f));
+        const out = decode(input);
+        expect(out).toHaveLength(frames.length * FRAME_SAMPLES);
+        expect(out.subarray(0, n * FRAME_SAMPLES).every((v) => v === 0)).toBe(true);
+        const silent = frames.map((f, i): LpcInput => (i < n ? 'LOST' : f));
+        expect(plain(out)).toEqual(plain(decode(silent)));
+      }),
+      fcOptions,
+    );
+  });
+
+  it('conceals an all-lost stream as silence of full length', () => {
+    const out = decode(Array.from({ length: 5 }, (): LpcInput => 'LOST'));
+    expect(out).toHaveLength(5 * FRAME_SAMPLES);
+    expect(out.every((v) => v === 0)).toBe(true);
+  });
+});

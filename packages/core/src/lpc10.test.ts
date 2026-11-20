@@ -12,7 +12,7 @@ import {
   resampleTo8k,
   type LpcInput,
 } from './lpc10';
-import { audioBufferArb, fcOptions } from './testing';
+import { fcOptions } from './testing';
 
 const rateArb = fc.constantFrom(8000, 16000, 22050, 44100, 48000);
 
@@ -50,25 +50,54 @@ describe('lpc10 unit', () => {
 });
 
 describe('Property 16: LPC-10 frame rate and duration round trip', () => {
+  // Feature: retro-videophone-resurrection, Property 16: LPC-10 frame rate and duration round trip
+  const anyRateArb = fc.oneof(
+    rateArb,
+    fc.constantFrom(8001, 11025, 12345, 32000, 96000, 192000),
+    fc.integer({ min: 4000, max: 192000 }),
+  );
+  const lengthArb = fc.oneof(
+    fc.integer({ min: 0, max: 8 }),
+    fc.integer({ min: 0, max: 3000 }),
+  );
+  const inputArb = lengthArb.chain((n) =>
+    fc.array(fc.float({ min: -1, max: 1, noNaN: true, noDefaultInfinity: true }), {
+      minLength: n,
+      maxLength: n,
+    }).map((a) => new Float32Array(a)),
+  );
+
   it('**Validates: Requirements 12.1, 12.2, 12.3, 12.5**', () => {
     fc.assert(
-      fc.property(audioBufferArb(2000), rateArb, (samples, rate) => {
+      fc.property(inputArb, anyRateArb, (samples, rate) => {
         const frames = encode(samples, rate);
+        const resampledLen = resampleTo8k(samples, rate).length;
+        expect(frames).toHaveLength(Math.ceil(resampledLen / FRAME_SAMPLES));
         for (const f of frames) {
           expect(f.length).toBe(FRAME_BYTES);
           expect(isCorrupt(f)).toBe(false);
         }
         const out = decode(frames);
+        expect(out.length).toBe(frames.length * FRAME_SAMPLES);
         const inMs = (samples.length / rate) * 1000;
         const outMs = (out.length / SAMPLE_RATE) * 1000;
         expect(Math.abs(outMs - inMs)).toBeLessThanOrEqual(FRAME_MS);
-        expect(out.length).toBe(frames.length * FRAME_SAMPLES);
       }),
       fcOptions,
     );
   });
-});
 
+  it('keeps 54-bit frames at 22.5 ms (2400 bps) and handles short and fractional-ratio inputs', () => {
+    expect(FRAME_SAMPLES).toBe(180);
+    expect(FRAME_SAMPLES / SAMPLE_RATE).toBeCloseTo(FRAME_MS / 1000, 12);
+    expect(FRAME_BITS).toBe(54);
+    expect(encode(new Float32Array(1), 48000)).toHaveLength(0);
+    expect(encode(new Float32Array(1), 8000)).toHaveLength(1);
+    expect(encode(new Float32Array(181), 8000)).toHaveLength(2);
+    expect(encode(new Float32Array(1000), 11025)).toHaveLength(Math.ceil(Math.round(725.2) / 180));
+    expect(decode(encode(new Float32Array(100), 192000))).toHaveLength(FRAME_SAMPLES);
+  });
+});
 describe('Property 17: LPC-10 loss concealment', () => {
   it('**Validates: Requirements 12.4**', () => {
     fc.assert(

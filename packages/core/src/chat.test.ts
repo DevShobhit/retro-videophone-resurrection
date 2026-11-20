@@ -10,6 +10,7 @@ import {
   sendChat,
   validateMessage,
 } from './chat';
+import { fcOptions } from './testing';
 
 const idArb = fc.string({ minLength: 1, maxLength: 8 });
 const visibilityArb: fc.Arbitrary<Visibility> = fc.oneof(
@@ -91,6 +92,42 @@ describe('chat', () => {
         expect(validateMessage(text).ok).toBe(Array.from(text).length <= MAX_CHARS);
       }),
       { numRuns: 100 },
+    );
+  });
+});
+
+describe('chat routing and display, full statement', () => {
+  // Feature: retro-videophone-resurrection, Property 10: Chat routing and display
+  it('**Validates: Requirements 6.1, 6.2, 6.3**', () => {
+    fc.assert(
+      fc.property(messageArb, slotsArb, idArb, (m, slots, other) => {
+        const routed = routeChat(m, slots);
+        const pane = paneFor(m);
+        if (m.visibility.kind === 'Public') {
+          // every slot receives it, nothing else does
+          for (const id of slots.keys()) expect(routed.has(id)).toBe(true);
+          expect(routed.size).toBe(slots.size);
+          expect(pane).toBe('PublicPane');
+        } else {
+          const t = m.visibility.target;
+          // only the target slot, and no other slot, receives it
+          for (const id of routed) expect(id).toBe(t);
+          expect(routed.size).toBe(slots.has(t) ? 1 : 0);
+          if (other !== t) expect(routed.has(other)).toBe(false);
+          expect(pane).toBe('PrivatePane');
+        }
+        // sender name and timestamp (UTC HH:MM:SS) both appear in the formatted text
+        const text = formatMessage(m);
+        const time = new Date(m.timestamp).toISOString().slice(11, 19);
+        expect(text).toContain(m.sender);
+        expect(text).toContain(time);
+        expect(text).toBe(`[${time}] ${m.sender}: ${m.text}`);
+        // routing does not depend on the sender or text, and does not mutate the slot map
+        const before = [...slots.keys()];
+        routeChat({ ...m, sender: 'x', text: '' }, slots);
+        expect([...slots.keys()]).toEqual(before);
+      }),
+      fcOptions,
     );
   });
 });

@@ -8,6 +8,7 @@ import {
   formatLag,
   retentionMs,
 } from './presenter';
+import { fcOptions } from './testing';
 import type { Frame } from './types';
 
 const frame = (seq: number, receivedAt: number, bytes = 4): Frame => ({
@@ -150,6 +151,81 @@ describe('AuthenticRing', () => {
         },
       ),
       { numRuns: 100 },
+    );
+  });
+});
+
+describe('restored presentation order, full statement', () => {
+  type Op =
+    | { kind: 'present'; seq: number; delay: number }
+    | { kind: 'tick'; dt: number }
+    | { kind: 'fallback'; on: boolean };
+  const opArb: fc.Arbitrary<Op> = fc.oneof(
+    { weight: 4, arbitrary: fc.record({ kind: fc.constant('present' as const), seq: fc.integer({ min: 0, max: 30 }), delay: fc.integer({ min: 0, max: 500 }) }) },
+    { weight: 3, arbitrary: fc.record({ kind: fc.constant('tick' as const), dt: fc.integer({ min: 0, max: 300 }) }) },
+    { weight: 1, arbitrary: fc.record({ kind: fc.constant('fallback' as const), on: fc.boolean() }) },
+  );
+
+  // Feature: retro-videophone-resurrection, Property 23: Restored presentation order
+  it('**Validates: Requirements 13.7**', () => {
+    fc.assert(
+      fc.property(fc.array(opArb, { maxLength: 60 }), (ops) => {
+        const { clock, p, state } = setup();
+        let now = 0;
+        let lastAccepted = -Infinity;
+        let lastReturnedAt = 0;
+        let lastShownSeq = -Infinity;
+        for (const op of ops) {
+          if (op.kind === 'tick') {
+            now += op.dt;
+            clock.advance(op.dt);
+          } else if (op.kind === 'fallback') {
+            state.fallback = op.on;
+          } else {
+            const returnedAt = now + op.delay;
+            const accepted = p.present(op.seq, frame(op.seq, 0), returnedAt);
+            // accepted if and only if strictly greater than the last accepted seq
+            expect(accepted).toBe(op.seq > lastAccepted);
+            if (accepted) {
+              lastAccepted = op.seq;
+              lastReturnedAt = returnedAt;
+            }
+          }
+          const v = p.current(now);
+          expect(v).not.toBeNull();
+          if (v!.isFallback) {
+            expect(v!.pane.seq).toBe(100);
+          } else {
+            // restored frame: the last accepted one, never before its return time,
+            // never while fallback is active, and never older than one shown earlier
+            expect(state.fallback).toBe(false);
+            expect(v!.pane.seq).toBe(lastAccepted);
+            expect(now).toBeGreaterThanOrEqual(lastReturnedAt);
+            expect(v!.pane.seq).toBeGreaterThanOrEqual(lastShownSeq);
+            lastShownSeq = v!.pane.seq;
+          }
+        }
+      }),
+      fcOptions,
+    );
+  });
+
+  // Feature: retro-videophone-resurrection, Property 23: Restored presentation order
+  it('**Validates: Requirements 13.7** drops every duplicate and permuted-late arrival', () => {
+    fc.assert(
+      fc.property(fc.uniqueArray(fc.integer({ min: 0, max: 50 }), { minLength: 1, maxLength: 20 }), fc.nat(5), (seqs, dup) => {
+        const { p } = setup();
+        const arrivals = fc.sample(fc.shuffledSubarray(seqs, { minLength: seqs.length }), 1)[0]!;
+        const withDups = arrivals.flatMap((s, i) => (i % 6 === dup ? [s, s] : [s]));
+        let max = -Infinity;
+        for (const s of withDups) {
+          const ok = p.present(s, frame(s, 0), 0);
+          expect(ok).toBe(s > max);
+          max = Math.max(max, s);
+        }
+        expect(p.current(0)?.pane.seq).toBe(max);
+      }),
+      fcOptions,
     );
   });
 });

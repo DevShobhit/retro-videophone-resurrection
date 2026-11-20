@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { numRuns } from './testing';
+import { fcOptions, numRuns } from './testing';
 import type { Frame, ViewMode } from './types';
 import { allowedViewModes, compose, isNoSignal, type RestoredView } from './view';
 
@@ -70,6 +70,71 @@ describe('isNoSignal', () => {
         expect(isNoSignal(t, t + d)).toBe(d >= 3000);
       }),
       { numRuns },
+    );
+  });
+});
+
+describe('view mode composition (Property 27)', () => {
+  // Feature: retro-videophone-resurrection, Property 27: View mode composition
+  // **Validates: Requirements 18.1, 18.2, 18.4, 18.5**
+  it('composes exact panes, order and labels for every mode, restoration, match option and seq relation', () => {
+    fc.assert(
+      fc.property(
+        arbMode,
+        fc.boolean(),
+        fc.boolean(),
+        fc.boolean(),
+        arbSeq,
+        arbSeq,
+        arbRestored,
+        (mode, restorationEnabled, matchOn, seqEqual, liveSeq, otherSeq, restored) => {
+          // Only modes allowed by the restoration setting can be selected.
+          const allowed = allowedViewModes(restorationEnabled);
+          expect(allowed).toEqual(
+            restorationEnabled ? ['Authentic_Only', 'Restored_Only', 'Side_By_Side'] : ['Authentic_Only'],
+          );
+          if (!allowed.includes(mode)) return;
+
+          const live = frame(liveSeq);
+          const matchedSeq = seqEqual ? restored.pane.seq : restored.pane.seq + 1 + otherSeq;
+          const matched = frame(matchedSeq);
+          const panes = compose(mode, live, restored, matched, matchOn);
+          const restoredPane = { label: restored.label, frame: restored.pane, lagSec: restored.lagSec };
+
+          if (mode === 'Authentic_Only') {
+            expect(panes).toEqual([{ label: 'Authentic (live)', frame: live }]);
+            expect(panes[0]?.frame).toBe(live);
+          } else if (mode === 'Restored_Only') {
+            expect(panes).toEqual([restoredPane]);
+            expect(panes[0]?.frame).toBe(restored.pane);
+          } else {
+            expect(panes).toHaveLength(2);
+            const useMatched = matchOn && seqEqual;
+            expect(panes[0]?.label).toBe(
+              useMatched ? 'Authentic (matched frame)' : 'Authentic (live)',
+            );
+            expect(panes[0]?.frame).toBe(useMatched ? matched : live);
+            if (useMatched) expect(panes[0]?.frame.seq).toBe(restored.pane.seq);
+            expect(panes[1]).toEqual(restoredPane);
+            expect(panes[1]?.frame).toBe(restored.pane);
+          }
+        },
+      ),
+      fcOptions,
+    );
+  });
+
+  // Feature: retro-videophone-resurrection, Property 27: View mode composition
+  // **Validates: Requirements 18.1, 18.2, 18.4, 18.5**
+  it('falls back to the live frame when the matched frame is absent', () => {
+    fc.assert(
+      fc.property(arbSeq, arbRestored, fc.boolean(), (s, restored, matchOn) => {
+        const live = frame(s);
+        const [left, right] = compose('Side_By_Side', live, restored, null, matchOn);
+        expect(left).toEqual({ label: 'Authentic (live)', frame: live });
+        expect(right?.frame).toBe(restored.pane);
+      }),
+      fcOptions,
     );
   });
 });

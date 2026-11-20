@@ -42,7 +42,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Update the Release column of the design's dependency tables from `deps-audit.json`, copy the findings of `docs/install-notes-web.md` and `docs/install-notes-server.md` into the design's install-time table, and record each transitive warning (expected: `httpx` through `langsmith`) in the design's "Known transitive exceptions" table with its reason. This is the only task in its wave that writes `design.md`
     - _Requirements: 27.2, 27.3, 27.4, 27.5, 27.6, 27.9, 27.10, 27.11_
 
-  - [-]* 1.5 Write property test for the dependency audit decision rules
+  - [x]* 1.5 Write property test for the dependency audit decision rules
     - In `apps/server/tests/audit/test_audit_rules.py`, Hypothesis with `max_examples=100`, fixtures through a replaced `fetch_meta`
     - Include `direct=False` cases: a package that fails as a direct dependency yields a warning with the same reason
     - **Property 42: Dependency audit decision rules**
@@ -82,7 +82,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Implement `readViteEnv` that reads only `VITE_SIGNALING_URL`, `VITE_PROXY_URL`, and `VITE_STUN_URLS`
     - _Requirements: 22.1, 22.2, 22.3, 22.5, 23.3_
 
-  - [~]* 2.3 Write property test for configuration validation
+  - [-]* 2.3 Write property test for configuration validation
     - In `apps/server/tests/test_settings_property.py`, patch `os.environ` per example
     - Include the attempts, concurrency, and fallback-list fields
     - **Property 20: Configuration validation**
@@ -156,7 +156,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Assert URL, method, and Authorization header shape
     - _Requirements: 13.3, 13.4, 13.13, 14.5_
 
-  - [~]* 3.9 Write property test for provider key secrecy
+  - [-]* 3.9 Write property test for provider key secrecy
     - In `apps/server/tests/restoration/test_prop_28_key_secrecy.py`, capture structlog and standard-library log output (including the `langchain_core` logger), response bodies, and headers, and assert no secret appears. Also assert that `repr(settings)` and the OpenAPI document contain no secret, and raise exceptions whose message echoes the key from scripted runnables inside the `with_retry` and `with_fallbacks` wrappers and from LangChain itself
     - **Property 28: Provider key secrecy**
     - **Validates: Requirements 14.1, 14.3, 14.4**
@@ -247,7 +247,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Use the in-house ASGI driver and one live uvicorn test with `websockets` clients. Only the five signaling types are forwarded, malformed frames close with 1007, a rejected origin gets HTTP 403, and nothing else is carried
     - _Requirements: 1.4, 2.4, 23.4_
 
-  - [-]* 4.8 Write property test for TURN credential minting
+  - [x]* 4.8 Write property test for TURN credential minting
     - **Property 43: TURN credential minting**
     - **Validates: Requirements 22.5**
 
@@ -278,7 +278,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 8: Aspect ratio preserved on resize**
     - **Validates: Requirements 4.3**
 
-  - [~]* 6.6 Write property test for picture and transmission range validation
+  - [-]* 6.6 Write property test for picture and transmission range validation
     - **Property 12: Picture and transmission range validation**
     - **Validates: Requirements 8.2, 9.1, 9.2**
 
@@ -309,7 +309,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Register the processor and add level metering output at least 10 times per second
     - _Requirements: 5.1, 12.6_
 
-  - [-]* 7.4 Write property test for LPC-10 frame rate and duration round trip
+  - [x]* 7.4 Write property test for LPC-10 frame rate and duration round trip
     - **Property 16: LPC-10 frame rate and duration round trip**
     - **Validates: Requirements 12.1, 12.2, 12.3, 12.5**
 
@@ -326,7 +326,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Implement `validateMessage` (1000 characters), `routeChat`, `paneFor`, `formatMessage`, and Undelivered marking on send failure
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5_
 
-  - [~]* 8.2 Write property test for chat routing and display
+  - [-]* 8.2 Write property test for chat routing and display
     - **Property 10: Chat routing and display**
     - **Validates: Requirements 6.1, 6.2, 6.3**
 
@@ -350,7 +350,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Keep the module free of static imports from `@excalidraw/excalidraw` so it stays in the main chunk
     - _Requirements: 20.1, 20.3, 20.4, 20.5, 20.9_
 
-  - [-]* 10.2 Write property test for whiteboard sync convergence
+  - [x]* 10.2 Write property test for whiteboard sync convergence
     - Use the real `reconcileElements` exported by `@excalidraw/excalidraw` as the merge, and apply the same updates in different orders, with duplicates and batch splits, to two replicas
     - **Property 34: Whiteboard convergence**
     - **Validates: Requirements 20.1, 20.3, 20.4, 20.9**
@@ -407,7 +407,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 1: Offer addressing**
     - **Validates: Requirements 1.1**
 
-  - [~]* 13.5 Write property test for session timeouts
+  - [-]* 13.5 Write property test for session timeouts
     - **Property 2: Session timeouts**
     - **Validates: Requirements 1.5, 1.6**
 
@@ -548,7 +548,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - In `rvr_eval/curate.py` extract frames with the system `ffmpeg` binary through `subprocess.run` with an argument list (`shell=False`, `check=True`, `timeout`), check `shutil.which("ffmpeg")` and `ffmpeg -version` first and exit non-zero with an install message if missing, validate each sample with `validate_sample`, and document the `ffmpeg` prerequisite in `apps/server/src/rvr_eval/README.md`
     - _Requirements: 24.1, 24.3, 24.4, 24.6_
 
-  - [-]* 16.11 Write unit tests for PSNR and SSIM known vectors
+  - [x]* 16.11 Write unit tests for PSNR and SSIM known vectors
     - Identical images give SSIM 1 and PSNR infinity (100 after `cap_psnr`). Constant images `c1` and `c2` give `(2*c1*c2 + C1) / (c1^2 + c2^2 + C1)`. A constant offset `d` gives PSNR `10*log10(255^2 / d^2)`. Mismatched sizes and images under 11x11 raise `ValueError`. Add one fixed 16x16 gradient vector with a precomputed SSIM
     - _Requirements: 25.2, 25.10_
 

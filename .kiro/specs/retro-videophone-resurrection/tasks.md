@@ -587,7 +587,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - In `tests/integration/test_live_server.py` cover offer forwarding within 1 s between two clients, `/healthz` without rate limiting, and a rate-limited restoration request against a fake runnable
     - _Requirements: 1.2, 14.7, 15.2, 23.2_
 
-  - [-] 19.2 Wire all components into the Videophone_App
+  - [x] 19.2 Wire all components into the Videophone_App
     - Build `App.tsx` and `main.tsx` with `WindowHost`, the `sonner` Toaster, and the panels from task 19.6, and connect SessionManager, signaling client, FrameCodec, AudioWorklet, the lazy whiteboard, and the restoration pipeline with state, lag, fallback, and rate-limited indicators
     - Validate every incoming signaling message with the zod schemas from `@rvr/contracts/signaling` and ignore invalid ones. Fetch time-limited TURN credentials from `GET /ice`
     - Show the reconnecting indicator, bandwidth warning, no-signal indicator, and the TURN hint
@@ -603,7 +603,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Add Python unit tests for default config values (including 2 attempts and 4 concurrent calls), missing-key startup, a missing fallback key that drops the fallback, and startup failure with exit status 1 when `LANGSMITH_TRACING=true` is set, in `apps/server/tests/test_startup.py`
     - _Requirements: 4.4, 4.5, 6.4, 10.5, 11.5, 12.6, 13.10, 14.7, 14.9, 14.11, 15.3, 16.3, 18.1, 19.3, 21.5, 22.4, 23.5, 28.3_
 
-  - [ ] 19.5 Write the Playwright two-browser smoke test
+  - [-] 19.5 Write the Playwright two-browser smoke test
     - Add `apps/web/playwright.config.ts` with `webServer` entries for the Vite preview build and the uvicorn server (`uv run uvicorn rvr_server.app:create_app --factory --port 8080`, `cwd` set to `apps/server`, `ALLOWED_ORIGINS` set to the preview origin), and Chromium launch args `--use-fake-device-for-media-stream` and `--use-fake-ui-for-media-stream`
     - In `apps/web/e2e/call.spec.ts` open two browser contexts, complete a call between them, and assert both sides reach Active and that a chat message sent by one arrives at the other. Add an `e2e` job to `.github/workflows/ci.yml` that sets up Node, pnpm, and uv, installs Chromium, and runs it
     - _Requirements: 26.4, 1.3_

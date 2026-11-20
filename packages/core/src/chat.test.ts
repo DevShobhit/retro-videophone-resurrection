@@ -131,3 +131,67 @@ describe('chat routing and display, full statement', () => {
     );
   });
 });
+
+describe('message length limit, full statement', () => {
+  // each unit is a string with a known code point count (UTF-16 length differs for the astral ones)
+  const unitArb = fc.constantFrom(
+    { s: 'a', cp: 1 },
+    { s: 'é', cp: 1 },
+    { s: '\u0301', cp: 1 }, // lone combining acute accent
+    { s: 'e\u0301', cp: 2 }, // base letter plus combining mark
+    { s: '😀', cp: 1 }, // astral plane, 2 UTF-16 units
+    { s: '👨‍👩‍👧', cp: 5 }, // ZWJ sequence: 3 emoji and 2 joiners
+    { s: '\u{1F1FA}\u{1F1F8}', cp: 2 }, // regional indicator pair
+    { s: '\n', cp: 1 },
+  );
+  const textArb = fc.array(unitArb, { maxLength: 1100 }).map((units) => ({
+    text: units.map((u) => u.s).join(''),
+    cp: units.reduce((n, u) => n + u.cp, 0),
+  }));
+
+  // Feature: retro-videophone-resurrection, Property 11: Message length limit
+  it('**Validates: Requirements 6.5**', () => {
+    fc.assert(
+      fc.property(textArb, ({ text, cp }) => {
+        const calls: string[] = [];
+        const out = sendChat(msg({ text }), (m) => {
+          calls.push(m.text);
+        });
+        if (cp <= MAX_CHARS) {
+          expect(validateMessage(text)).toEqual({ ok: true });
+          expect(out.kind).toBe('sent');
+          expect(calls).toEqual([text]);
+        } else {
+          expect(validateMessage(text)).toEqual({ ok: false, error: 'Limit is 1000 characters' });
+          expect(out).toEqual({ kind: 'rejected', error: 'Limit is 1000 characters' });
+          expect(calls).toEqual([]); // a rejected message is never transmitted
+        }
+      }),
+      fcOptions,
+    );
+  });
+
+  // Feature: retro-videophone-resurrection, Property 11: Message length limit
+  it('**Validates: Requirements 6.5** counts the exact 1000 and 1001 code point boundary for any filler', () => {
+    const fillerArb = fc.constantFrom('a', '😀', '\u0301', '\u{1F1FA}', '\u200d');
+    fc.assert(
+      fc.property(fillerArb, fc.integer({ min: 0, max: 3 }), (ch, extra) => {
+        const n = MAX_CHARS - 1 + extra; // 999, 1000, 1001, 1002
+        const text = ch.repeat(n);
+        expect(Array.from(text).length).toBe(n);
+        let calls = 0;
+        const out = sendChat(msg({ text }), () => {
+          calls++;
+        });
+        if (n <= MAX_CHARS) {
+          expect(out.kind).toBe('sent');
+          expect(calls).toBe(1);
+        } else {
+          expect(out).toEqual({ kind: 'rejected', error: 'Limit is 1000 characters' });
+          expect(calls).toBe(0);
+        }
+      }),
+      fcOptions,
+    );
+  });
+});

@@ -282,7 +282,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 12: Picture and transmission range validation**
     - **Validates: Requirements 8.2, 9.1, 9.2**
 
-  - [-]* 6.7 Write property test for picture reset and grayscale saturation lock
+  - [x]* 6.7 Write property test for picture reset and grayscale saturation lock
     - **Property 13: Picture reset and grayscale saturation lock**
     - **Validates: Requirements 8.3, 8.4**
 
@@ -371,7 +371,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Define the eight window ids and the theme design tokens in `packages/core/src/theme.ts`
     - _Requirements: 21.1, 21.2, 21.3, 21.4, 21.6_
 
-  - [-]* 11.2 Write property test for layout round trip and contrast
+  - [x]* 11.2 Write property test for layout round trip and contrast
     - **Property 35: Layout round trip and contrast**
     - **Validates: Requirements 21.3, 21.4, 21.6**
 
@@ -461,7 +461,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 24: Restoration fallback state machine**
     - **Validates: Requirements 16.2, 16.3, 16.4, 16.6**
 
-  - [-]* 14.8 Write property test for restored presentation order
+  - [x]* 14.8 Write property test for restored presentation order
     - **Property 23: Restored presentation order**
     - **Validates: Requirements 13.7**
 
@@ -498,7 +498,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 27: View mode composition**
     - **Validates: Requirements 18.1, 18.2, 18.4, 18.5**
 
-  - [-]* 15.3 Write property test for the no-signal indicator
+  - [x]* 15.3 Write property test for the no-signal indicator
     - **Property 7: No-signal indicator**
     - **Validates: Requirements 4.2**
 
@@ -552,7 +552,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Identical images give SSIM 1 and PSNR infinity (100 after `cap_psnr`). Constant images `c1` and `c2` give `(2*c1*c2 + C1) / (c1^2 + c2^2 + C1)`. A constant offset `d` gives PSNR `10*log10(255^2 / d^2)`. Mismatched sizes and images under 11x11 raise `ValueError`. Add one fixed 16x16 gradient vector with a precomputed SSIM
     - _Requirements: 25.2, 25.10_
 
-  - [-]* 16.12 Write a Hypothesis test for the harness degrade function
+  - [x]* 16.12 Write a Hypothesis test for the harness degrade function
     - Python counterpart of the encoded-frame-format property: output dimensions, 16 gray levels with equal channels, and agreement with `quantize.json`
     - **Property 15: Encoded frame format**
     - **Validates: Requirements 10.2, 10.3, 11.2, 11.3**

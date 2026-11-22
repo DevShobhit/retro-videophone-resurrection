@@ -19,23 +19,25 @@ Spec shape::
 there is no default license. The NASA API exposes no license field, so NASA clips need an
 explicit, human-attested ``metadata.license`` in the spec.
 
-Official API references (checked when this module was written):
-
 * NASA Image and Video Library API, https://images.nasa.gov/docs/images.nasa.gov_api_docs.pdf
   (base ``https://images-api.nasa.gov``): ``/search?q=...&media_type=video`` returns
   ``collection.items[].data[]`` with ``nasa_id``, ``title``, ``date_created``, ``media_type``,
   ``center``, ``description``; ``/asset/{nasa_id}`` returns ``collection.items[].href`` file URLs.
 * Internet Archive Item Metadata API read,
   https://archive.org/developers/md-read.html: ``GET https://archive.org/metadata/{identifier}``
-  returns ``metadata`` (``mediatype``, ``title``, ``date``/``year``, ``licenseurl``, ``creator``)
-  and ``files[]`` (``name``, ``format``, ``length``). Files download from
-  ``https://archive.org/download/{identifier}/{name}``.
+  returns ``metadata`` (``mediatype``, ``title``, ``date``/``year``, ``licenseurl`` or
+  ``rights``, ``creator``) and ``files[]`` (``name``, ``format``, ``size`` and ``length`` as
+  strings). Files download from ``https://archive.org/download/{identifier}/{name}``.
+* Live check of 2026-11-20 (see ``eval/README.md``): NASA ``/metadata/{id}`` returns
+  ``{"location": url}``; that URL holds exiftool-style keys (``AVAIL:Title``, ``AVAIL:Center``,
+  ``AVAIL:DateCreated``, ``QuickTime:MediaDuration``). No NASA record states a license.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import shutil
 import subprocess
@@ -74,6 +76,16 @@ LICENSE_URL_MAP: dict[str, str] = {
     "https://creativecommons.org/licenses/by/4.0/": "CC-BY-4.0",
     "https://creativecommons.org/licenses/by-sa/4.0/": "CC-BY-SA-4.0",
 }
+
+
+def _normalize_license_url(url: str) -> str:
+    """Compare license URLs ignoring scheme (http or https), case, and a trailing slash."""
+    return re.sub(r"^https?://", "", url.strip().lower()).rstrip("/")
+
+
+_LICENSE_BY_NORMALIZED_URL = {_normalize_license_url(k): v for k, v in LICENSE_URL_MAP.items()}
+#: Internet Archive ``rights`` text that is accepted as public domain (exact, case-insensitive).
+RIGHTS_PUBLIC_DOMAIN = "public domain"
 Source = Literal["nasa-images", "internet-archive"]
 
 
@@ -102,12 +114,52 @@ class ClipFetcher(Protocol):
     def download(self, source: Source, item_id: str, dest_dir: Path) -> Path: ...
 
 
+def _host_allowed(host: str) -> bool:
+    return any(host == s or host.endswith("." + s) for s in ALLOWED_HOST_SUFFIXES)
+
+
 def _check_url(url: str) -> str:
     parts = urllib.parse.urlsplit(url)
     host = parts.hostname or ""
-    if not any(host == s or host.endswith("." + s) for s in ALLOWED_HOST_SUFFIXES):
+    if not _host_allowed(host):
         raise CurationError(f"refusing to fetch from host {host!r}")
     return urllib.parse.urlunsplit(("https",) + tuple(parts)[1:])
+
+
+def parse_duration_sec(value: object) -> float | None:
+    """Parse seconds from a number, ``"12.5"``, ``"mm:ss"``, ``"hh:mm:ss"`` or ``"12.5 s"``."""
+    if isinstance(value, bool):
+        return None
+    try:
+        if isinstance(value, int | float):
+            seconds = float(value)
+        elif isinstance(value, str):
+            text = value.strip().removesuffix("s").strip()
+            parts = text.split(":")
+            if not 1 <= len(parts) <= 3:
+                return None
+            seconds = 0.0
+            for part in parts:
+                number = float(part)
+                if number < 0:
+                    return None
+                seconds = seconds * 60 + number
+        else:
+            return None
+    except ValueError:
+        return None
+    return seconds if math.isfinite(seconds) and seconds > 0 else None
+
+
+def parse_size_bytes(value: object) -> int | None:
+    """Parse a byte count given as an int or a digit string (Internet Archive uses strings)."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value if value >= 0 else None
+    if isinstance(value, str) and value.strip().isdigit():
+        return int(value.strip())
+    return None
 
 
 class _HostCheckedRedirect(urllib.request.HTTPRedirectHandler):
@@ -142,20 +194,30 @@ class UrllibFetcher:
 
     def fetch_metadata(self, source: Source, item_id: str) -> Mapping[str, object]:
         quoted = urllib.parse.quote(item_id, safe="")
-        if source == "nasa-images":
-            return nasa_metadata_from_search(
-                self._get_json(f"{NASA_API_BASE}/search?nasa_id={quoted}"), item_id
-            )
-        return archive_metadata_from_item(self._get_json(f"{ARCHIVE_BASE}/metadata/{quoted}"))
+        try:
+            if source == "nasa-images":
+                found = nasa_metadata_from_search(
+                    self._get_json(f"{NASA_API_BASE}/search?nasa_id={quoted}"), item_id
+                )
+                location = self._get_json(f"{NASA_API_BASE}/metadata/{quoted}")
+                exif = self._get_json(nasa_metadata_location(location))
+                return {**nasa_metadata_from_exif(exif), **found}
+            return archive_metadata_from_item(self._get_json(f"{ARCHIVE_BASE}/metadata/{quoted}"))
+        except (OSError, ValueError) as exc:  # URLError is an OSError, bad JSON a ValueError
+            raise CurationError(f"could not read metadata for {item_id}: {exc}") from exc
 
-    def download(self, source: Source, item_id: str, dest_dir: Path) -> Path:
+    def _media_url(self, source: Source, item_id: str, *, smallest: bool) -> str:
         quoted = urllib.parse.quote(item_id, safe="")
         if source == "nasa-images":
-            url = pick_nasa_asset(self._get_json(f"{NASA_API_BASE}/asset/{quoted}"))
-        else:
-            item = self._get_json(f"{ARCHIVE_BASE}/metadata/{quoted}")
-            name = pick_archive_file(item)
-            url = f"{ARCHIVE_BASE}/download/{quoted}/{urllib.parse.quote(name)}"
+            return pick_nasa_asset(
+                self._get_json(f"{NASA_API_BASE}/asset/{quoted}"), smallest=smallest
+            )
+        item = self._get_json(f"{ARCHIVE_BASE}/metadata/{quoted}")
+        name = pick_archive_file(item)
+        return f"{ARCHIVE_BASE}/download/{quoted}/{urllib.parse.quote(name)}"
+
+    def download(self, source: Source, item_id: str, dest_dir: Path) -> Path:
+        url = self._media_url(source, item_id, smallest=False)
         dest = dest_dir / Path(urllib.parse.urlsplit(url).path).name
         dest_dir.mkdir(parents=True, exist_ok=True)
         written = 0
@@ -188,10 +250,59 @@ def nasa_metadata_from_search(payload: Mapping[str, Any], nasa_id: str) -> dict[
     raise CurationError(f"NASA item {nasa_id!r} not found")
 
 
-def pick_nasa_asset(payload: Mapping[str, Any]) -> str:
-    """Choose a media file URL from a ``/asset/{nasa_id}`` response (small mp4 or audio)."""
+def nasa_metadata_location(payload: Mapping[str, Any]) -> str:
+    """The ``/metadata/{id}`` response is ``{"location": url}``; the URL holds the metadata JSON."""
+    location = payload.get("location")
+    if not isinstance(location, str) or not location.strip():
+        raise CurationError("NASA /metadata response has no location URL")
+    return location
+
+
+def nasa_metadata_from_exif(exif: Mapping[str, Any]) -> dict[str, object]:
+    """Map the exiftool-style metadata JSON of a NASA item to SampleMeta fields.
+
+    Reads the date (``AVAIL:DateCreated`` or ``XMP:DateCreated``, ``1970:04:17 00:00Z``), the
+    duration (``QuickTime:MediaDuration``, ``TrackDuration`` or ``Duration``, ``1:01:44``), and
+    builds an attribution text from the credit, center, and title. A license is never inferred
+    from ``QuickTime:Copyright`` or ``XMP:Rights``: both only point at the NASA guidelines.
+    """
+    out: dict[str, object] = {}
+    for key in ("AVAIL:DateCreated", "XMP:DateCreated"):
+        year = re.match(r"(\d{4})", str(exif.get(key) or ""))
+        if year:
+            out["capture_year"] = int(year.group(1))
+            break
+    for key in ("QuickTime:MediaDuration", "QuickTime:TrackDuration", "QuickTime:Duration"):
+        seconds = parse_duration_sec(exif.get(key))
+        if seconds is not None:
+            out["duration_sec"] = seconds
+            break
+    title = str(exif.get("AVAIL:Title") or exif.get("XMP:Title") or "").strip()
+    if title:
+        credit = str(exif.get("XMP:Credit") or "NASA").strip() or "NASA"
+        center = str(exif.get("AVAIL:Center") or "").strip()
+        who = f"{credit} ({center})" if center else credit
+        out["attribution_text"] = f"Courtesy of {who}. {title}."
+    return out
+
+
+def nasa_copyright_note(exif: Mapping[str, Any]) -> str:
+    """The copyright text of the record, for the operator to read. Never used as a license."""
+    return str(exif.get("QuickTime:Copyright") or exif.get("XMP:Rights") or "").strip()
+
+
+_NASA_SMALLEST_FIRST = ("~small.mp4", "~mobile.mp4", "~medium.mp4")
+_NASA_DEFAULT_ORDER = ("~medium.mp4", "~mobile.mp4")
+
+
+def pick_nasa_asset(payload: Mapping[str, Any], *, smallest: bool = False) -> str:
+    """Choose a media file URL from a ``/asset/{nasa_id}`` response.
+
+    ``smallest`` prefers ``~small.mp4``, then ``~mobile.mp4``, for segment clipping.
+    """
     hrefs = [str(i["href"]) for i in payload.get("collection", {}).get("items", []) if "href" in i]
-    for wanted in ("~medium.mp4", "~mobile.mp4", ".mp4", ".mp3", ".m4a"):
+    order = _NASA_SMALLEST_FIRST if smallest else _NASA_DEFAULT_ORDER
+    for wanted in (*order, ".mp4", ".mp3", ".m4a"):
         for href in hrefs:
             if href.lower().endswith(wanted):
                 return href
@@ -201,8 +312,11 @@ def pick_nasa_asset(payload: Mapping[str, Any]) -> str:
 def archive_metadata_from_item(payload: Mapping[str, Any]) -> dict[str, object]:
     """Map an Internet Archive ``/metadata/{id}`` response to SampleMeta fields.
 
-    The license comes only from ``metadata.licenseurl`` and only when it is a known URL.
-    Any other value is passed through verbatim so that validation rejects it.
+    The license comes from ``metadata.licenseurl`` (http or https, optional trailing slash)
+    when it is a known URL. Any other ``licenseurl`` is passed through verbatim so that
+    validation rejects it. Only when ``licenseurl`` is absent, ``metadata.rights`` equal to
+    "Public Domain" (case-insensitive) maps to ``public-domain``. Other rights text leaves the
+    item unlicensed.
     """
     meta = payload.get("metadata")
     if not meta:
@@ -212,8 +326,13 @@ def archive_metadata_from_item(payload: Mapping[str, Any]) -> dict[str, object]:
     if ident:
         out["source_url"] = f"{ARCHIVE_BASE}/details/{urllib.parse.quote(str(ident))}"
     licenseurl = meta.get("licenseurl")
+    rights = meta.get("rights")
     if isinstance(licenseurl, str) and licenseurl.strip():
-        out["license"] = LICENSE_URL_MAP.get(licenseurl.strip(), licenseurl.strip())
+        out["license"] = _LICENSE_BY_NORMALIZED_URL.get(
+            _normalize_license_url(licenseurl), licenseurl.strip()
+        )
+    elif isinstance(rights, str) and rights.strip().casefold() == RIGHTS_PUBLIC_DOMAIN:
+        out["license"] = "public-domain"
     year = re.match(r"(\d{4})", str(meta.get("date") or meta.get("year") or ""))
     if year:
         out["capture_year"] = int(year.group(1))
@@ -223,20 +342,39 @@ def archive_metadata_from_item(payload: Mapping[str, Any]) -> dict[str, object]:
     elif mediatype == "audio":
         out["media_type"] = "Audio"
     try:
-        out["duration_sec"] = float(pick_archive_file(payload, key="length"))
-    except (CurationError, ValueError):
-        pass
+        seconds = parse_duration_sec(_archive_candidates(payload)[0].get("length"))
+    except (CurationError, IndexError):
+        seconds = None
+    if seconds is not None:
+        out["duration_sec"] = seconds
     return out
 
 
+def _archive_candidates(payload: Mapping[str, Any]) -> list[Mapping[str, Any]]:
+    """Media files of an item, best first: mp4/m4v/mp3 before ogg, then smallest ``size``."""
+    found = [
+        f
+        for f in payload.get("files", [])
+        if str(f.get("name", "")).lower().endswith((".mp4", ".m4v", ".ogv", ".mp3", ".ogg"))
+        and f.get("source") != "metadata"
+    ]
+    if not found:
+        raise CurationError("no suitable media file in Internet Archive item")
+
+    def rank(f: Mapping[str, Any]) -> tuple[int, float]:
+        size = parse_size_bytes(f.get("size"))
+        ogg = str(f["name"]).lower().endswith((".ogv", ".ogg"))
+        return (int(ogg), float("inf") if size is None else size)
+
+    return sorted(found, key=rank)
+
+
 def pick_archive_file(payload: Mapping[str, Any], key: str = "name") -> str:
-    for f in payload.get("files", []):
-        if str(f.get("name", "")).lower().endswith((".mp4", ".ogv", ".mp3", ".ogg")) and (
-            f.get("source") != "metadata"
-        ):
-            if key in f:
-                return str(f[key])
-    raise CurationError("no suitable media file in Internet Archive item")
+    """The ``key`` of the preferred (smallest suitable) media file of an Internet Archive item."""
+    best = _archive_candidates(payload)[0]
+    if key not in best:
+        raise CurationError("no suitable media file in Internet Archive item")
+    return str(best[key])
 
 
 # --------------------------------------------------------------------------- ffmpeg
@@ -410,11 +548,10 @@ def _curate_clip(
     checked = validate_sample(metadata)
     if isinstance(checked, SampleRejection):
         return ClipRejection(clip_id, checked.reason, checked.field)
-
     if media is None and fetcher is not None and checked.media_type != "Audio":
         try:
             media = fetcher.download(source, str(item_id), work_dir / "downloads" / clip_id)
-        except (CurationError, OSError, urllib.error.URLError) as exc:
+        except (CurationError, OSError) as exc:  # URLError is an OSError
             return ClipRejection(clip_id, f"FETCH_FAILED: {exc}", "item_id")
     if checked.media_type != "Audio":
         if media is None or not media.is_file():

@@ -557,7 +557,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 15: Encoded frame format**
     - **Validates: Requirements 10.2, 10.3, 11.2, 11.3**
 
-  - [ ] 16.13 Verify the dataset curation script against the live NASA and Internet Archive APIs
+  - [-] 16.13 Verify the dataset curation script against the live NASA and Internet Archive APIs
     - Runs only when explicitly invoked. Network access is allowed for this task only, and only for dataset curation
     - Run `rvr_eval.curate` with `--allow-network` on a small spec of 2 to 4 clips: at least one NASA Image and Video Library video and one Internet Archive item, public domain only
     - Confirm the real API field names and the `license` and `licenseurl` handling against the live responses. If they differ, fix `UrllibFetcher` parsing and the file-choice heuristics, and add offline tests with captured response fixtures for each parsing fix

@@ -2,6 +2,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { AudioControls, applyGain } from './audio-controls';
 import { encode } from './lpc10';
+import { fcOptions } from './testing';
 
 const bufferArb = fc.float32Array({ minLength: 0, maxLength: 2000, noNaN: true, min: -1, max: 1 });
 
@@ -42,6 +43,67 @@ describe('AudioControls', () => {
         const out = applyGain(buf, gain);
         return out.every((v, i) => v === Math.fround(Math.max(-1, Math.min(1, (buf[i] as number) * gain))));
       }),
+    );
+  });
+});
+
+describe('mute and volume, full statement', () => {
+  const anySampleArb = fc.float32Array({ minLength: 0, maxLength: 600 });
+  const smallBufArb = fc.float32Array({ minLength: 0, maxLength: 400, noNaN: true, min: -1, max: 1 });
+  const rateArb = fc.constantFrom(8000, 16000, 44100, 48000);
+  const gainArb = fc.oneof(
+    fc.constant(0),
+    fc.double({ min: 0, max: 8, noNaN: true }),
+    fc.double({ min: 0, max: 1e300, noNaN: true }),
+  );
+  const ref = (v: number, gain: number): number => {
+    const p = v * gain;
+    return Number.isNaN(p) ? 0 : Math.fround(Math.max(-1, Math.min(1, p)));
+  };
+
+  // Feature: retro-videophone-resurrection, Property 9: Mute and volume
+  it('**Validates: Requirements 5.2, 5.3** muted produces no frames for any input and rate, unmuting restores encode output', () => {
+    fc.assert(
+      fc.property(smallBufArb, rateArb, fc.double(), (buf, rate, anyRate) => {
+        const c = new AudioControls();
+        c.setMuted(true);
+        expect(c.encodeMicrophone(buf, rate)).toEqual([]);
+        expect(c.encodeMicrophone(buf, anyRate)).toEqual([]);
+        c.setMuted(false);
+        expect(c.encodeMicrophone(buf, rate)).toEqual(encode(buf, rate));
+      }),
+      fcOptions,
+    );
+  });
+
+  // Feature: retro-videophone-resurrection, Property 9: Mute and volume
+  it('**Validates: Requirements 5.2, 5.3** playback equals the clamped scaled input, finite and within [-1, 1]', () => {
+    fc.assert(
+      fc.property(anySampleArb, gainArb, (buf, gain) => {
+        const c = new AudioControls();
+        c.setVolume(gain);
+        const out = c.playback(buf);
+        expect(out.length).toBe(buf.length);
+        for (let i = 0; i < buf.length; i++) {
+          expect(out[i]).toBe(ref(buf[i] as number, gain));
+          expect(Number.isFinite(out[i])).toBe(true);
+          expect(Math.abs(out[i] as number)).toBeLessThanOrEqual(1);
+        }
+      }),
+      fcOptions,
+    );
+  });
+
+  // Feature: retro-videophone-resurrection, Property 9: Mute and volume
+  it('**Validates: Requirements 5.2, 5.3** volume never affects the microphone path', () => {
+    fc.assert(
+      fc.property(smallBufArb, rateArb, gainArb, fc.boolean(), (buf, rate, gain, muted) => {
+        const c = new AudioControls();
+        c.setMuted(muted);
+        c.setVolume(gain);
+        expect(c.encodeMicrophone(buf, rate)).toEqual(muted ? [] : encode(buf, rate));
+      }),
+      fcOptions,
     );
   });
 });

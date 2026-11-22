@@ -1,0 +1,31 @@
+{
+  "files": [
+    {
+      "format": "h.264 IA",
+      "length": "4228.37",
+      "name": "iss061m263051659-2019_1101_HTV_Release_1266033.ia.mp4",
+      "size": "398590713",
+      "source": "derivative"
+    },
+    {
+      "format": "MPEG4",
+      "length": "4228.33",
+      "name": "iss061m263051659-2019_1101_HTV_Release_1266033.mp4",
+      "size": "8627627705",
+      "source": "original"
+    },
+    {
+      "format": "Ogg Video",
+      "length": "4228.29",
+      "name": "iss061m263051659-2019_1101_HTV_Release_1266033.ogv",
+      "size": "301570589",
+      "source": "derivative"
+    }
+  ],
+  "metadata": {
+    "identifier": "iss061m263051659-2019_1101_HTV_Release_1266033",
+    "licenseurl": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "mediatype": "movies",
+    "title": "iss061m263051659-2019_1101_HTV_Release_1266033"
+  }
+}

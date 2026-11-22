@@ -1,0 +1,31 @@
+{
+  "collection": {
+    "items": [
+      {
+        "data": [
+          {
+            "center": "KSC",
+            "date_created": "1969-01-01T00:00:00Z",
+            "media_type": "video",
+            "nasa_id": "KSC-1969-MH-NAS01-0001-Apollo_8_Review_Apollo_12_C7_Exit_White_Room-B_520",
+            "title": "Compilation Video - Apollo 8 and Apollo 12"
+          }
+        ],
+        "href": "https://images-assets.nasa.gov/video/KSC-1969-MH-NAS01-0001-Apollo_8_Review_Apollo_12_C7_Exit_White_Room-B_520/collection.json"
+      },
+      {
+        "data": [
+          {
+            "center": "KSC",
+            "date_created": "1969-05-18T00:00:00Z",
+            "media_type": "video",
+            "nasa_id": "KSC-19690518-MH-NAS01-0001-Apollo_10_Launch_Mission_Report-HM_135",
+            "title": "Apollo 10 Mission Report"
+          }
+        ],
+        "href": "https://images-assets.nasa.gov/video/KSC-19690518-MH-NAS01-0001-Apollo_10_Launch_Mission_Report-HM_135/collection.json"
+      }
+    ],
+    "version": "1.1"
+  }
+}

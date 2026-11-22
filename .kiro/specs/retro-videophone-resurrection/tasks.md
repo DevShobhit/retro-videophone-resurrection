@@ -411,7 +411,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 2: Session timeouts**
     - **Validates: Requirements 1.5, 1.6**
 
-  - [ ]* 13.6 Write property test for teardown
+  - [-]* 13.6 Write property test for teardown
     - **Property 3: Teardown releases resources**
     - **Validates: Requirements 1.7**
 

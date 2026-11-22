@@ -167,3 +167,59 @@ describe('Property 13: picture reset and grayscale saturation lock', () => {
     );
   });
 });
+
+// Feature: retro-videophone-resurrection, Property 14: Bandwidth warning
+describe('Property 14: bandwidth warning', () => {
+  const kbps = fc.double({ min: 0, max: 1e6, noNaN: true });
+
+  it('is true iff available < configured (including equal and fractional values)', () => {
+    // **Validates: Requirements 9.5**
+    fc.assert(
+      fc.property(kbps, kbps, (available, configured) => {
+        expect(bandwidthWarning(available, configured)).toBe(available < configured);
+      }),
+      fcOptions,
+    );
+  });
+
+  it('is false when available equals configured and true for a fractional shortfall', () => {
+    // **Validates: Requirements 9.5**
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: 100_000 }), (configured) => {
+        expect(bandwidthWarning(configured, configured)).toBe(false);
+        expect(bandwidthWarning(configured - 0.5, configured)).toBe(true);
+        expect(bandwidthWarning(configured + 0.5, configured)).toBe(false);
+      }),
+      fcOptions,
+    );
+  });
+
+  it('is monotonic: a warning stays on as available drops or configured rises', () => {
+    // **Validates: Requirements 9.5**
+    fc.assert(
+      fc.property(kbps, kbps, kbps, (available, configured, delta) => {
+        if (bandwidthWarning(available, configured)) {
+          expect(bandwidthWarning(Math.max(0, available - delta), configured)).toBe(true);
+          expect(bandwidthWarning(available, configured + delta)).toBe(true);
+        } else {
+          expect(bandwidthWarning(available + delta, configured)).toBe(false);
+          expect(bandwidthWarning(available, Math.max(0, configured - delta))).toBe(false);
+        }
+      }),
+      fcOptions,
+    );
+  });
+
+  it('treats zero measured bandwidth as below any positive configured bitrate', () => {
+    // **Validates: Requirements 9.5**
+    fc.assert(
+      fc.property(fc.double({ min: 1e-9, max: 1e6, noNaN: true }), (configured) => {
+        expect(bandwidthWarning(0, configured)).toBe(true);
+      }),
+      fcOptions,
+    );
+  });
+
+  // NaN and Infinity measurements are out of scope: Requirement 9.5 only speaks of a measured
+  // bandwidth falling below the configured bitrate and defines no handling for non-finite values.
+});

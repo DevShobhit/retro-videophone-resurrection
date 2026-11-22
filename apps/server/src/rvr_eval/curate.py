@@ -19,6 +19,13 @@ Spec shape::
 there is no default license. The NASA API exposes no license field, so NASA clips need an
 explicit, human-attested ``metadata.license`` in the spec.
 
+Optional ``clip_start_sec`` (>= 0) and ``clip_duration_sec`` (> 0, at most ``MAX_CLIP_SEC``)
+cut one segment out of a long source with ffmpeg instead of downloading the whole file. For
+remote items ffmpeg reads the HTTPS URL directly, so only the needed byte ranges are fetched.
+The sample's ``duration_sec`` is then the clip duration.
+
+Official API references (checked when this module was written):
+
 * NASA Image and Video Library API, https://images.nasa.gov/docs/images.nasa.gov_api_docs.pdf
   (base ``https://images-api.nasa.gov``): ``/search?q=...&media_type=video`` returns
   ``collection.items[].data[]`` with ``nasa_id``, ``title``, ``date_created``, ``media_type``,
@@ -70,6 +77,10 @@ NASA_API_BASE = "https://images-api.nasa.gov"
 ARCHIVE_BASE = "https://archive.org"
 ALLOWED_HOST_SUFFIXES = ("nasa.gov", "archive.org")
 MAX_DOWNLOAD_BYTES = 2 * 1024 * 1024 * 1024
+FFMPEG_SEGMENT_TIMEOUT_SEC = 300.0
+MAX_CLIP_SEC = 120.0
+MAX_SEGMENT_BYTES = 256 * 1024 * 1024
+SEGMENT_PROTOCOL_WHITELIST = "https,tls,tcp"
 LICENSE_URL_MAP: dict[str, str] = {
     "https://creativecommons.org/publicdomain/mark/1.0/": "public-domain",
     "https://creativecommons.org/publicdomain/zero/1.0/": "CC0-1.0",
@@ -124,6 +135,16 @@ def _check_url(url: str) -> str:
     if not _host_allowed(host):
         raise CurationError(f"refusing to fetch from host {host!r}")
     return urllib.parse.urlunsplit(("https",) + tuple(parts)[1:])
+
+
+def require_safe_media_url(url: str) -> str:
+    """Return ``url`` if it is HTTPS on an allowlisted host (checked on the final URL)."""
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme != "https":
+        raise CurationError(f"refusing non-HTTPS media URL (scheme {parts.scheme!r})")
+    if not _host_allowed(parts.hostname or ""):
+        raise CurationError(f"refusing media URL on host {parts.hostname!r}")
+    return url
 
 
 def parse_duration_sec(value: object) -> float | None:
@@ -228,6 +249,34 @@ class UrllibFetcher:
                     raise CurationError(f"download of {item_id} exceeds the size limit")
                 out.write(chunk)
         return dest
+
+    def resolve_final_url(self, url: str) -> str:
+        """Follow redirects (each hop is host-checked) and require an HTTPS allowlisted result."""
+        with self._open(url) as resp:
+            final = str(resp.geturl())
+        return require_safe_media_url(final)
+
+    def download_segment(
+        self,
+        source: Source,
+        item_id: str,
+        dest_dir: Path,
+        start_sec: float,
+        duration_sec: float,
+        *,
+        ffmpeg: str,
+    ) -> Path:
+        """Cut ``duration_sec`` from ``start_sec`` of the smallest rendition, via ranged reads."""
+        final = self.resolve_final_url(self._media_url(source, item_id, smallest=True))
+        return cut_segment(
+            ffmpeg,
+            final,
+            dest_dir / "segment.mkv",
+            start_sec,
+            duration_sec,
+            protocol_whitelist=SEGMENT_PROTOCOL_WHITELIST,
+            network=True,
+        )
 
 
 def nasa_metadata_from_search(payload: Mapping[str, Any], nasa_id: str) -> dict[str, object]:
@@ -442,6 +491,52 @@ def extract_frames(
     return frames
 
 
+def cut_segment(
+    ffmpeg: str,
+    source: str,
+    dest: Path,
+    start_sec: float,
+    duration_sec: float,
+    *,
+    protocol_whitelist: str,
+    network: bool = False,
+    timeout: float = FFMPEG_SEGMENT_TIMEOUT_SEC,
+) -> Path:
+    """Copy ``duration_sec`` seconds starting at ``start_sec`` of ``source`` into ``dest``.
+
+    With ``network=True`` the source is a remote URL that must already be HTTPS on an allowlisted
+    host (checked again here), and ffmpeg reads only the byte ranges it needs. Local sources use
+    ``protocol_whitelist="file"``. Streams are copied without re-encoding into Matroska, which
+    accepts any codec the sources carry.
+    """
+    if start_sec < 0 or not 0 < duration_sec <= MAX_CLIP_SEC:
+        raise CurationError(
+            f"clip window must satisfy start >= 0 and 0 < duration <= {MAX_CLIP_SEC:g}"
+        )
+    if network:
+        require_safe_media_url(source)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.unlink(missing_ok=True)
+    cmd = [ffmpeg, "-nostdin", "-v", "error", "-y", "-protocol_whitelist", protocol_whitelist]
+    if network:
+        cmd += ["-rw_timeout", str(int(min(timeout, 60) * 1_000_000))]
+    cmd += ["-ss", f"{start_sec:g}", "-i", source, "-t", f"{duration_sec:g}", "-c", "copy"]
+    cmd += ["-fs", str(MAX_SEGMENT_BYTES), str(dest)]
+    label = urllib.parse.urlsplit(source).path.rsplit("/", 1)[-1] or "source"
+    try:
+        subprocess.run(cmd, shell=False, check=True, capture_output=True, timeout=timeout)
+    except subprocess.CalledProcessError as exc:
+        detail = exc.stderr.decode("utf-8", "replace").strip()[-300:]
+        raise CurationError(f"ffmpeg could not cut a segment of {label}: {detail}") from exc
+    except subprocess.TimeoutExpired as exc:
+        raise CurationError(f"ffmpeg timed out cutting a segment of {label}") from exc
+    if not dest.is_file() or dest.stat().st_size == 0:
+        raise CurationError(f"ffmpeg produced no segment for {label}")
+    if dest.stat().st_size >= MAX_SEGMENT_BYTES:
+        raise CurationError(f"segment of {label} reached the size limit")
+    return dest
+
+
 # --------------------------------------------------------------------------- curation
 
 
@@ -502,6 +597,29 @@ def curate(
     return result
 
 
+def _parse_window(raw: Mapping[str, Any]) -> tuple[float, float] | None | ClipRejection:
+    """Read and validate ``clip_start_sec`` and ``clip_duration_sec`` (both or neither)."""
+    clip_id = str(raw.get("id", ""))
+    start, duration = raw.get("clip_start_sec"), raw.get("clip_duration_sec")
+    if start is None and duration is None:
+        return None
+    for name, value in (("clip_start_sec", start), ("clip_duration_sec", duration)):
+        if value is None:
+            return ClipRejection(clip_id, "MISSING_FIELD", name)
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, int | float)
+            or not math.isfinite(value)
+        ):
+            return ClipRejection(clip_id, "INVALID_FIELD", name)
+    assert isinstance(start, int | float) and isinstance(duration, int | float)
+    if start < 0:
+        return ClipRejection(clip_id, "INVALID_FIELD", "clip_start_sec")
+    if not 0 < duration <= MAX_CLIP_SEC:
+        return ClipRejection(clip_id, "INVALID_FIELD", "clip_duration_sec")
+    return float(start), float(duration)
+
+
 def _curate_clip(
     raw: Mapping[str, Any],
     clip_id: str,
@@ -523,6 +641,9 @@ def _curate_clip(
     if source not in ("nasa-images", "internet-archive"):
         return ClipRejection(clip_id, "INVALID_FIELD", "source")
 
+    window = _parse_window(raw)
+    if isinstance(window, ClipRejection):
+        return window
     metadata: dict[str, object] = {}
     local_path = raw.get("local_path")
     item_id = raw.get("item_id")
@@ -545,14 +666,21 @@ def _curate_clip(
     # No license, no clip: never default one (24.2, 24.3).
     if not _has_text(metadata.get("license")):
         return ClipRejection(clip_id, "LICENSE", "license")
+    if window is not None:
+        # The sample is the clip: its duration is the window, which must fit in a known source.
+        source_len = parse_duration_sec(metadata.get("duration_sec"))
+        if source_len is not None and window[0] + window[1] > source_len:
+            return ClipRejection(clip_id, "INVALID_FIELD", "clip_start_sec")
+        metadata["duration_sec"] = window[1]
     checked = validate_sample(metadata)
     if isinstance(checked, SampleRejection):
         return ClipRejection(clip_id, checked.reason, checked.field)
-    if media is None and fetcher is not None and checked.media_type != "Audio":
-        try:
-            media = fetcher.download(source, str(item_id), work_dir / "downloads" / clip_id)
-        except (CurationError, OSError) as exc:  # URLError is an OSError
-            return ClipRejection(clip_id, f"FETCH_FAILED: {exc}", "item_id")
+    try:
+        media = _obtain_media(
+            media, window, source, str(item_id), clip_id, work_dir, ffmpeg, fetcher, checked
+        )
+    except (CurationError, OSError) as exc:  # URLError is an OSError
+        return ClipRejection(clip_id, f"FETCH_FAILED: {exc}", "item_id")
     if checked.media_type != "Audio":
         if media is None or not media.is_file():
             return ClipRejection(clip_id, "MISSING_MEDIA", "local_path")
@@ -571,6 +699,43 @@ def _curate_clip(
     result.samples.append(checked)
     (result.tuning if split == "tuning" else result.held_out).append(clip_id)
     return None
+
+
+def _obtain_media(
+    media: Path | None,
+    window: tuple[float, float] | None,
+    source: Source,
+    item_id: str,
+    clip_id: str,
+    work_dir: Path,
+    ffmpeg: str,
+    fetcher: ClipFetcher | None,
+    checked: SampleMeta,
+) -> Path | None:
+    """Download the item (whole file or one segment), or cut a segment out of local media."""
+    if checked.media_type == "Audio":
+        return media
+    if media is not None:
+        if window is not None and media.is_file():
+            return cut_segment(
+                ffmpeg,
+                str(media),
+                work_dir / "segments" / clip_id / "segment.mkv",
+                *window,
+                protocol_whitelist="file",
+            )
+        return media
+    if fetcher is None:
+        return None
+    if window is None:
+        return fetcher.download(source, item_id, work_dir / "downloads" / clip_id)
+    download_segment = getattr(fetcher, "download_segment", None)
+    if download_segment is None:
+        raise CurationError("this fetcher cannot cut clip segments")
+    segment: Path = download_segment(
+        source, item_id, work_dir / "downloads" / clip_id, *window, ffmpeg=ffmpeg
+    )
+    return segment
 
 
 # --------------------------------------------------------------------------- CLI

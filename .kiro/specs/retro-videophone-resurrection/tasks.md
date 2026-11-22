@@ -151,7 +151,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Add it as a post-build step for `apps/web`
     - _Requirements: 14.4_
 
-  - [ ]* 3.8 Write unit tests for the provider runnables
+  - [-]* 3.8 Write unit tests for the provider runnables
     - In `apps/server/tests/restoration/test_provider_http.py`, use `pytest-httpserver` handlers shaped like recorded responses for Replicate (create, poll, output download, output URL outside the allowlist) and Hugging Face endpoints (raw-bytes and JSON modes, 503 loading, 429 and 500 transient). Assert that 429 and 500 raise `TransientProviderError`, 503 and 4xx raise `ProviderError`, and that no exception text contains the token
     - Assert URL, method, and Authorization header shape
     - _Requirements: 13.3, 13.4, 13.13, 14.5_
@@ -161,7 +161,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 28: Provider key secrecy**
     - **Validates: Requirements 14.1, 14.3, 14.4**
 
-  - [ ]* 3.10 Write property test for provider and model routing with proxy-attached key
+  - [-]* 3.10 Write property test for provider and model routing with proxy-attached key
     - In `apps/server/tests/restoration/test_prop_19_routing.py`, build the chain with `build_restoration_chain` against the fake provider server and assert the `Runnable` contract, the target, the key, and the result identifiers
     - **Property 19: Provider and model routing with proxy-attached key**
     - **Validates: Requirements 13.3, 13.4, 13.5, 14.5**
@@ -176,7 +176,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 30: Rate limit enforcement and recovery**
     - **Validates: Requirements 15.1, 15.2, 15.4, 15.7**
 
-  - [ ]* 3.13 Write property test for request accounting
+  - [-]* 3.13 Write property test for request accounting
     - In `apps/server/tests/restoration/test_prop_31_accounting.py`, use scripted provider outcomes with retries and fallbacks
     - **Property 31: Request accounting**
     - **Validates: Requirements 15.6, 15.7**
@@ -235,7 +235,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Add a pytest test that asserts the OpenAPI document lists every `/restore/*` route and every `ProxyErrorCode`
     - _Requirements: 28.1, 28.2, 28.3, 28.4_
 
-  - [ ]* 4.5 Write property test for signaling routing by identifier
+  - [-]* 4.5 Write property test for signaling routing by identifier
     - **Property 4: Signaling routing by identifier**
     - **Validates: Requirements 2.2, 2.4**
 
@@ -403,7 +403,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Implement a WebSocket client against `/signal?participantId=...` that reconnects with backoff, exposes a reconnecting state for the UI, and validates every incoming message with the zod schemas from `@rvr/contracts/signaling`, ignoring invalid messages
     - _Requirements: 23.5_
 
-  - [ ]* 13.4 Write property test for offer addressing
+  - [-]* 13.4 Write property test for offer addressing
     - **Property 1: Offer addressing**
     - **Validates: Requirements 1.1**
 
@@ -453,7 +453,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Show the rate-limited and restoration-unavailable indicators, schedule probes, expose `stop()`, and send nothing when restoration is disabled
     - _Requirements: 13.1, 13.2, 13.6, 13.8, 13.9, 15.3, 16.1, 16.3, 16.5, 16.7_
 
-  - [-]* 14.6 Write property test for sampling, clipping, and request gating
+  - [x]* 14.6 Write property test for sampling, clipping, and request gating
     - **Property 18: Sampling, clipping, and request gating**
     - **Validates: Requirements 13.1, 13.2, 13.8**
 

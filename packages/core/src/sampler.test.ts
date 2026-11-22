@@ -1,7 +1,8 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { mayRequest } from './restoration-controller';
 import { createAudioClipper, createSampler } from './sampler';
-import { numRuns } from './testing';
+import { fcOptions, numRuns } from './testing';
 import type { Frame } from './types';
 
 const frame = (seq: number, receivedAt: number): Frame => ({
@@ -107,6 +108,110 @@ describe('AudioClipper', () => {
         },
       ),
       { numRuns },
+    );
+  });
+});
+
+// Feature: retro-videophone-resurrection, Property 18: Sampling, clipping, and request gating
+// **Validates: Requirements 13.1, 13.2, 13.8**
+describe('Property 18: sampling, clipping, and request gating (full statement)', () => {
+  const gapsArb = fc.array(fc.integer({ min: 0, max: 2500 }), { minLength: 1, maxLength: 60 });
+  const rateArb = fc.double({ min: 0.5, max: 2, noNaN: true });
+
+  /** Reference model: select when first or at least the interval after the last selection. */
+  const modelSelect = (rate: number, times: number[]): number[] => {
+    const out: number[] = [];
+    let last: number | null = null;
+    times.forEach((t, i) => {
+      if (last === null || t - last >= 1000 / rate) {
+        out.push(i);
+        last = t;
+      }
+    });
+    return out;
+  };
+  const toTimes = (gaps: number[]): number[] => {
+    let t = 0;
+    return gaps.map((g) => (t += g));
+  };
+
+  it('selects exactly the frames chosen by the reference model', () => {
+    fc.assert(
+      fc.property(rateArb, gapsArb, (rate, gaps) => {
+        const times = toTimes(gaps);
+        const s = createSampler(rate);
+        const got = times.flatMap((t, i) => (s.offer(frame(i, t)) ? [i] : []));
+        expect(got).toEqual(modelSelect(rate, times));
+        expect(got[0]).toBe(0);
+      }),
+      fcOptions,
+    );
+  });
+
+  it('reset makes the next frame selected regardless of timing', () => {
+    fc.assert(
+      fc.property(rateArb, gapsArb, fc.integer({ min: 0, max: 500 }), (rate, gaps, extra) => {
+        const times = toTimes(gaps);
+        const s = createSampler(rate);
+        times.forEach((t, i) => s.offer(frame(i, t)));
+        const next = (times[times.length - 1] ?? 0) + extra;
+        s.reset();
+        expect(s.offer(frame(999, next))?.seq).toBe(999);
+      }),
+      fcOptions,
+    );
+  });
+
+  it('concatenated clips equal the pushed prefix for arbitrary chunkings', () => {
+    fc.assert(
+      fc.property(
+        fc.double({ min: 0.1, max: 3, noNaN: true }),
+        fc.constantFrom(8, 100, 441),
+        fc.array(fc.integer({ min: 0, max: 400 }), { maxLength: 25 }),
+        (secs, rate, sizes) => {
+          const clipLen = Math.max(1, Math.round(secs * rate));
+          const c = createAudioClipper(secs, rate);
+          let n = 0;
+          let pushed = 0;
+          const flat: number[] = [];
+          let count = 0;
+          for (const size of sizes) {
+            const chunk = Float32Array.from({ length: size }, () => n++);
+            pushed += size;
+            for (const clip of c.push(chunk, 1000 + pushed)) {
+              expect(clip.samples.length).toBe(clipLen);
+              expect(clip.startSeq).toBe(count++);
+              flat.push(...clip.samples);
+            }
+          }
+          expect(flat).toEqual(Array.from({ length: flat.length }, (_, i) => i));
+          expect(flat.length).toBe(Math.floor(pushed / clipLen) * clipLen);
+        },
+      ),
+      fcOptions,
+    );
+  });
+
+  it('never allows a request when mayRequest is false, and none when disabled', () => {
+    const ctlArb = fc.record({
+      state: fc.constantFrom('Active', 'Degraded', 'Unavailable'),
+      consecutiveLate: fc.integer({ min: 0, max: 3 }),
+      rateLimitedUntil: fc.option(fc.integer({ min: 0, max: 60000 }), { nil: null }),
+    });
+    fc.assert(
+      fc.property(rateArb, gapsArb, ctlArb, fc.boolean(), (rate, gaps, ctl, enabled) => {
+        const s = createSampler(rate);
+        let requests = 0;
+        toTimes(gaps).forEach((t, i) => {
+          const sel = s.offer(frame(i, t));
+          const allowed = mayRequest(ctl, enabled, t);
+          if (sel && allowed) requests++;
+          if (!enabled || ctl.state === 'Unavailable') expect(allowed).toBe(false);
+          if (ctl.rateLimitedUntil !== null && t < ctl.rateLimitedUntil) expect(allowed).toBe(false);
+        });
+        if (!enabled || ctl.state === 'Unavailable') expect(requests).toBe(0);
+      }),
+      fcOptions,
     );
   });
 });

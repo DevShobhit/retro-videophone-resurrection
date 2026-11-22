@@ -102,7 +102,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - In `packages/contracts/src/signaling.ts` write the zod 4 schemas (`SignalMessageSchema`, `SignalErrorSchema`) that mirror the models. Do not rely on `z.fromJSONSchema`
     - _Requirements: 28.1, 28.2, 28.3_
 
-  - [ ]* 2.7 Write property test for signaling message round trip and validation
+  - [-]* 2.7 Write property test for signaling message round trip and validation
     - In `apps/server/tests/test_signaling_models_property.py`
     - **Property 44: Signaling message round trip and validation**
     - **Validates: Requirements 2.2, 28.2, 28.5**
@@ -166,7 +166,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 19: Provider and model routing with proxy-attached key**
     - **Validates: Requirements 13.3, 13.4, 13.5, 14.5**
 
-  - [ ]* 3.11 Write property test for request validation without provider call
+  - [-]* 3.11 Write property test for request validation without provider call
     - In `apps/server/tests/restoration/test_prop_29_validation.py`
     - **Property 29: Request validation without provider call**
     - **Validates: Requirements 14.6, 14.7**
@@ -203,7 +203,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 46: Retry and concurrency bounded by the Latency_Budget**
     - **Validates: Requirements 13.13, 13.14, 13.15**
 
-  - [ ]* 3.18 Write property test for disabled tracing
+  - [x]* 3.18 Write property test for disabled tracing
     - In `apps/server/tests/restoration/test_prop_47_tracing.py`, generate environment mappings for `tracing_issues` and `force_tracing_off`, assert that `create_app` exits with status 1 when an issue exists, and run requests through a chain with a `ProbeRunnable` to assert that no tracer is attached, that `get_debug()` and `get_verbose()` are false, and that `no_external_network` records only loopback hosts
     - **Property 47: Tracing disabled and content stays on the provider path**
     - **Validates: Requirements 14.8, 14.9, 14.10**
@@ -286,7 +286,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 13: Picture reset and grayscale saturation lock**
     - **Validates: Requirements 8.3, 8.4**
 
-  - [ ]* 6.8 Write property test for the bandwidth warning
+  - [x]* 6.8 Write property test for the bandwidth warning
     - **Property 14: Bandwidth warning**
     - **Validates: Requirements 9.5**
 
@@ -317,7 +317,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 17: LPC-10 loss concealment**
     - **Validates: Requirements 12.4**
 
-  - [ ]* 7.6 Write property test for mute and volume
+  - [-]* 7.6 Write property test for mute and volume
     - **Property 9: Mute and volume**
     - **Validates: Requirements 5.2, 5.3**
 
@@ -411,11 +411,11 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 2: Session timeouts**
     - **Validates: Requirements 1.5, 1.6**
 
-  - [-]* 13.6 Write property test for teardown
+  - [x]* 13.6 Write property test for teardown
     - **Property 3: Teardown releases resources**
     - **Validates: Requirements 1.7**
 
-  - [ ]* 13.7 Write property test for the single participant slot
+  - [-]* 13.7 Write property test for the single participant slot
     - **Property 5: Single participant slot in v1**
     - **Validates: Requirements 2.1, 2.3**
 
@@ -453,7 +453,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Show the rate-limited and restoration-unavailable indicators, schedule probes, expose `stop()`, and send nothing when restoration is disabled
     - _Requirements: 13.1, 13.2, 13.6, 13.8, 13.9, 15.3, 16.1, 16.3, 16.5, 16.7_
 
-  - [ ]* 14.6 Write property test for sampling, clipping, and request gating
+  - [-]* 14.6 Write property test for sampling, clipping, and request gating
     - **Property 18: Sampling, clipping, and request gating**
     - **Validates: Requirements 13.1, 13.2, 13.8**
 
@@ -469,7 +469,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 22: Restored pane selection and fallback**
     - **Validates: Requirements 13.6, 16.1, 17.5**
 
-  - [ ]* 14.10 Write property test for restoration lag reporting
+  - [x]* 14.10 Write property test for restoration lag reporting
     - **Property 26: Restoration lag reporting**
     - **Validates: Requirements 17.1, 17.2, 17.3, 17.4**
 
@@ -532,7 +532,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 38: Sample metadata and split validation**
     - **Validates: Requirements 24.2, 24.3, 24.4, 24.6, 24.7**
 
-  - [ ]* 16.7 Write property test for evaluation metrics and report
+  - [x]* 16.7 Write property test for evaluation metrics and report
     - **Property 39: Evaluation metrics and report**
     - **Validates: Requirements 25.1, 25.2, 25.3, 25.4, 25.9, 25.10**
 

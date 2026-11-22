@@ -102,7 +102,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - In `packages/contracts/src/signaling.ts` write the zod 4 schemas (`SignalMessageSchema`, `SignalErrorSchema`) that mirror the models. Do not rely on `z.fromJSONSchema`
     - _Requirements: 28.1, 28.2, 28.3_
 
-  - [-]* 2.7 Write property test for signaling message round trip and validation
+  - [x]* 2.7 Write property test for signaling message round trip and validation
     - In `apps/server/tests/test_signaling_models_property.py`
     - **Property 44: Signaling message round trip and validation**
     - **Validates: Requirements 2.2, 28.2, 28.5**
@@ -166,7 +166,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 19: Provider and model routing with proxy-attached key**
     - **Validates: Requirements 13.3, 13.4, 13.5, 14.5**
 
-  - [-]* 3.11 Write property test for request validation without provider call
+  - [x]* 3.11 Write property test for request validation without provider call
     - In `apps/server/tests/restoration/test_prop_29_validation.py`
     - **Property 29: Request validation without provider call**
     - **Validates: Requirements 14.6, 14.7**
@@ -317,7 +317,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 17: LPC-10 loss concealment**
     - **Validates: Requirements 12.4**
 
-  - [-]* 7.6 Write property test for mute and volume
+  - [x]* 7.6 Write property test for mute and volume
     - **Property 9: Mute and volume**
     - **Validates: Requirements 5.2, 5.3**
 
@@ -415,7 +415,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 3: Teardown releases resources**
     - **Validates: Requirements 1.7**
 
-  - [-]* 13.7 Write property test for the single participant slot
+  - [x]* 13.7 Write property test for the single participant slot
     - **Property 5: Single participant slot in v1**
     - **Validates: Requirements 2.1, 2.3**
 

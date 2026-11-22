@@ -1,0 +1,40 @@
+{
+  "files": [
+    {
+      "format": "MPEG4",
+      "length": "207.01",
+      "name": "oco20090209-1280-i.m4v",
+      "size": "133372880",
+      "source": "original"
+    },
+    {
+      "format": "h.264",
+      "length": "207.08",
+      "name": "oco20090209-1280-i.mp4",
+      "size": "20288660",
+      "source": "derivative"
+    },
+    {
+      "format": "Ogg Video",
+      "length": "207.03",
+      "name": "oco20090209-1280-i.ogv",
+      "size": "16173577",
+      "source": "derivative"
+    },
+    {
+      "format": "512Kb MPEG4",
+      "length": "207.03",
+      "name": "oco20090209-1280-i_512kb.mp4",
+      "size": "19860703",
+      "source": "derivative"
+    }
+  ],
+  "metadata": {
+    "date": "2009-02-09",
+    "identifier": "oco20090209-1280-i",
+    "mediatype": "movies",
+    "rights": "Public Domain",
+    "title": "Orbiting Carbon Observatory",
+    "year": "2009"
+  }
+}

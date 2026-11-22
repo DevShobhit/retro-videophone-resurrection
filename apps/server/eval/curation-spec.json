@@ -1,0 +1,49 @@
+{
+  "clips": [
+    {
+      "id": "ia-oco-2009",
+      "source": "internet-archive",
+      "item_id": "oco20090209-1280-i",
+      "split": "tuning",
+      "clip_start_sec": 60,
+      "clip_duration_sec": 20,
+      "metadata": {
+        "attribution_text": "Courtesy of NASA/JPL via the Internet Archive NASA collection. Orbiting Carbon Observatory (oco20090209-1280-i), 2009-02-09. The record states rights: Public Domain."
+      }
+    },
+    {
+      "id": "ia-htv-release-2019",
+      "source": "internet-archive",
+      "item_id": "iss061m263051659-2019_1101_HTV_Release_1266033",
+      "split": "held_out",
+      "clip_start_sec": 600,
+      "clip_duration_sec": 20,
+      "metadata": {
+        "capture_year": 2019,
+        "attribution_text": "Courtesy of NASA (JSC PAO) via the Internet Archive NASA collection. iss061m263051659-2019_1101_HTV_Release_1266033, Expedition 61 Resource Reel. The record carries the CC0 1.0 license URL. The capture year 2019 comes from the identifier (2019_1101); the record has no date field."
+      }
+    },
+    {
+      "id": "nasa-apollo11-prelaunch",
+      "source": "nasa-images",
+      "item_id": "KSC-19690716-MH-NAS01-0001-Apollo_11_Launch_President_Johnson_Jack_King_Narration_Press_Site-B_1372",
+      "split": "tuning",
+      "clip_start_sec": 600,
+      "clip_duration_sec": 20,
+      "metadata": {
+        "attribution_text": "Courtesy of NASA (KSC). Video - Apollo 11 Pre-Launch and Launch, 1969-07-16. NASA identifier KSC-19690716-MH-NAS01-0001-Apollo_11_Launch_President_Johnson_Jack_King_Narration_Press_Site-B_1372."
+      }
+    },
+    {
+      "id": "nasa-apollo13-splashdown",
+      "source": "nasa-images",
+      "item_id": "KSC-19700417-MH-NAS01-0001-Apollo_13_Splashdown_and_Recovery_B_1373",
+      "split": "held_out",
+      "clip_start_sec": 600,
+      "clip_duration_sec": 20,
+      "metadata": {
+        "attribution_text": "Courtesy of NASA (KSC). Apollo 13 Splashdown and Recovery, 1970-04-17. NASA identifier KSC-19700417-MH-NAS01-0001-Apollo_13_Splashdown_and_Recovery_B_1373."
+      }
+    }
+  ]
+}

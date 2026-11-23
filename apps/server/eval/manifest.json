@@ -19,12 +19,34 @@
       "capture_year": 2019,
       "media_type": "Video",
       "duration_sec": 20.0
+    },
+    {
+      "id": "nasa-apollo11-prelaunch",
+      "source": "nasa-images",
+      "source_url": "https://images.nasa.gov/details/KSC-19690716-MH-NAS01-0001-Apollo_11_Launch_President_Johnson_Jack_King_Narration_Press_Site-B_1372",
+      "license": "public-domain",
+      "attribution_text": "Courtesy of NASA (KSC). Video - Apollo 11 Pre-Launch and Launch, 1969-07-16. NASA identifier KSC-19690716-MH-NAS01-0001-Apollo_11_Launch_President_Johnson_Jack_King_Narration_Press_Site-B_1372. License attested as public-domain by the project owner on 2026-11-22 under NASA's media usage guidelines (https://www.nasa.gov/nasa-brand-center/images-and-media/). The NASA API record states no license and only points to http://www.nasa.gov/multimedia/guidelines/index.html.",
+      "capture_year": 1969,
+      "media_type": "Video",
+      "duration_sec": 20.0
+    },
+    {
+      "id": "nasa-apollo13-splashdown",
+      "source": "nasa-images",
+      "source_url": "https://images.nasa.gov/details/KSC-19700417-MH-NAS01-0001-Apollo_13_Splashdown_and_Recovery_B_1373",
+      "license": "public-domain",
+      "attribution_text": "Courtesy of NASA (KSC). Apollo 13 Splashdown and Recovery, 1970-04-17. NASA identifier KSC-19700417-MH-NAS01-0001-Apollo_13_Splashdown_and_Recovery_B_1373. License attested as public-domain by the project owner on 2026-11-22 under NASA's media usage guidelines (https://www.nasa.gov/nasa-brand-center/images-and-media/). The NASA API record states no license and only points to http://www.nasa.gov/multimedia/guidelines/index.html.",
+      "capture_year": 1970,
+      "media_type": "Video",
+      "duration_sec": 20.0
     }
   ],
   "tuning": [
-    "ia-oco-2009"
+    "ia-oco-2009",
+    "nasa-apollo11-prelaunch"
   ],
   "held_out": [
-    "ia-htv-release-2019"
+    "ia-htv-release-2019",
+    "nasa-apollo13-splashdown"
   ]
 }

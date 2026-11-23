@@ -193,7 +193,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Always invoke the chain with an explicit config that attaches no callbacks. Do not use `RunnableConfig.max_concurrency` for the cross-request cap
     - _Requirements: 13.3, 13.4, 13.5, 13.12, 13.13, 13.14, 13.15, 14.10, 14.11_
 
-  - [x]* 3.16 Write property test for provider failover ordering
+  - [-]* 3.16 Write property test for provider failover ordering
     - In `apps/server/tests/restoration/test_prop_45_failover.py`, use `ScriptedRunnable` legs and the `ManualClock`
     - **Property 45: Provider failover ordering**
     - **Validates: Requirements 13.5, 13.12, 13.13**
@@ -208,7 +208,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 47: Tracing disabled and content stays on the provider path**
     - **Validates: Requirements 14.8, 14.9, 14.10**
 
-  - [-]* 3.19 Write unit tests for the chain and the error mapping
+  - [x]* 3.19 Write unit tests for the chain and the error mapping
     - In `apps/server/tests/restoration/test_chain_units.py`, cover the budget boundary (an attempt starting exactly at the deadline is not made), `BudgetExhausted` winning over an earlier `ProviderError`, the fallback list with a dropped provider, and the proxy error mapping (`BudgetExhausted` and `TimeoutError` to 504, `ProviderError` to 502, a `LangChainException` to 500 with a fixed message)
     - _Requirements: 13.12, 13.13, 13.14, 14.3_
 
@@ -465,7 +465,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 23: Restored presentation order**
     - **Validates: Requirements 13.7**
 
-  - [ ]* 14.9 Write property test for restored pane selection and fallback
+  - [-]* 14.9 Write property test for restored pane selection and fallback
     - **Property 22: Restored pane selection and fallback**
     - **Validates: Requirements 13.6, 16.1, 17.5**
 
@@ -473,15 +473,15 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 26: Restoration lag reporting**
     - **Validates: Requirements 17.1, 17.2, 17.3, 17.4**
 
-  - [ ]* 14.11 Write property test that the authentic path is never delayed
+  - [-]* 14.11 Write property test that the authentic path is never delayed
     - **Property 21: Authentic path is never delayed**
     - **Validates: Requirements 13.9, 16.5**
 
-  - [ ]* 14.12 Write property test for late audio clips
+  - [-]* 14.12 Write property test for late audio clips
     - **Property 25: Late audio clips are discarded**
     - **Validates: Requirements 16.7**
 
-  - [ ]* 14.13 Write property test for rate-limited fallback and resume
+  - [-]* 14.13 Write property test for rate-limited fallback and resume
     - **Property 32: Rate-limited fallback and resume**
     - **Validates: Requirements 15.3**
 
@@ -557,7 +557,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 15: Encoded frame format**
     - **Validates: Requirements 10.2, 10.3, 11.2, 11.3**
 
-  - [ ] 16.13 Verify the dataset curation script against the live NASA and Internet Archive APIs
+  - [-] 16.13 Verify the dataset curation script against the live NASA and Internet Archive APIs
     - Runs only when explicitly invoked. Network access is allowed for this task only, and only for dataset curation
     - Run `rvr_eval.curate` with `--allow-network` on a small spec of 2 to 4 clips: at least one NASA Image and Video Library video and one Internet Archive item, public domain only
     - Confirm the real API field names and the `license` and `licenseurl` handling against the live responses. If they differ, fix `UrllibFetcher` parsing and the file-choice heuristics, and add offline tests with captured response fixtures for each parsing fix

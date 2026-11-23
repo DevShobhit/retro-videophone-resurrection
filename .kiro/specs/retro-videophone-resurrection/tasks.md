@@ -419,7 +419,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 5: Single participant slot in v1**
     - **Validates: Requirements 2.1, 2.3**
 
-  - [ ]* 13.8 Write property test for Caller ID resolution and timeout
+  - [-]* 13.8 Write property test for Caller ID resolution and timeout
     - **Property 6: Caller ID name resolution and unanswered timeout**
     - **Validates: Requirements 3.5, 3.6**
 

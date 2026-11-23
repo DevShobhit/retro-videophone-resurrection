@@ -57,7 +57,7 @@ def test_shipped_manifest() -> None:
     m = load_manifest()
     assert check_split(m)
     assert m.tuning and m.held_out
-    assert {s.source for s in m.samples} <= {"nasa-images", "internet-archive"}
+    assert {s.source for s in m.samples} == {"nasa-images", "internet-archive"}
     ids = [s.id for s in m.samples]
     assert len(set(ids)) == len(ids)
     assert sorted(m.tuning + m.held_out) == sorted(ids)

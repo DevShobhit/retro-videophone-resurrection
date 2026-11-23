@@ -14,9 +14,9 @@ The two lists must share no sample id (`rvr_eval.dataset.check_split`). Every sa
 one list so the held-out set stays untouched during tuning.
 
 ## Provenance notes
-`manifest.json` comes from the live curation run of 2026-11-22 (see "Live curation run"). It is
-copied from `build/curated/manifest.json`, not edited by hand. It holds two verified Internet
-Archive samples. The six earlier entries (`nasa-apollo11-broll`, `nasa-hwhap-ep370`,
+`manifest.json` comes from the live curation reruns of 2026-11-22 and 2026-11-23 (see "Live curation run"). It is
+copied from `build/curated/manifest.json`, not edited by hand. It holds four samples: two
+Internet Archive and two NASA clips. The six earlier entries (`nasa-apollo11-broll`, `nasa-hwhap-ep370`,
 `ia-jsc272-lunar-space-suits`, `ia-jsc345-atmospheric-entry`, `ia-cmp306-reflections`,
 `ia-goddard-micro-biography`) were dropped. Their licenses were never verified from live
 records, and the NASA ones relied on a general reading of the NASA guidelines. They can return
@@ -109,7 +109,7 @@ Outcome:
   because the NASA records state no license.
 - The remote `-ss ... -c copy` cut produced decodable `segment.mkv` files for both Internet
   Archive sources (4 PNG frames each were extracted from them; 6.1 MB in total).
-`manifest.json` now has these two samples. Both splits are non-empty.
+That first run produced a manifest with these two samples.
 
 ### NASA license attestation
 The project owner attested on 2026-11-22 ("attest public domain: yes") that the two NASA clips
@@ -122,11 +122,17 @@ clips only, and states the attestation in their `attribution_text` (the schema h
 field).
 
 ### Rerun for the NASA clips
-Use the same command as above. There is no clip selection flag, so it processes all four clips
-again (the two Internet Archive clips are cut again). The NASA entries will be added to
-`manifest.json` from that rerun output (copy the new `build/curated/manifest.json` after
-checking `load_manifest` and `check_split`). They are not in the manifest yet.
-
+Run on 2026-11-23 (the build manifest was written at 06:03 local time) by the project owner, on
+their own machine, with the same command as above. There is no clip selection flag, so all four
+clips were processed again.
+- Accepted: all four clips, each 20.0 s: `ia-oco-2009` (public-domain, tuning),
+  `ia-htv-release-2019` (CC0-1.0, held_out), `nasa-apollo11-prelaunch` (public-domain, tuning) and
+  `nasa-apollo13-splashdown` (public-domain, held_out).
+- The two Internet Archive licenses come from the live records. The two NASA licenses rest on the
+  owner's attestation (see "NASA license attestation"), not on the API record, which states none.
+- `manifest.json` holds these four samples, copied unchanged from `build/curated/manifest.json`.
+  `load_manifest` and `check_split` pass, and frames exist for all four ids under
+  `build/curated/frames/`.
 ### Media files stay out of git
 
 Do not commit anything from `build/` or any video. To re-fetch, rerun the command above. After

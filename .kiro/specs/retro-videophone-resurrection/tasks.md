@@ -193,12 +193,12 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Always invoke the chain with an explicit config that attaches no callbacks. Do not use `RunnableConfig.max_concurrency` for the cross-request cap
     - _Requirements: 13.3, 13.4, 13.5, 13.12, 13.13, 13.14, 13.15, 14.10, 14.11_
 
-  - [-]* 3.16 Write property test for provider failover ordering
+  - [ ]* 3.16 Write property test for provider failover ordering
     - In `apps/server/tests/restoration/test_prop_45_failover.py`, use `ScriptedRunnable` legs and the `ManualClock`
     - **Property 45: Provider failover ordering**
     - **Validates: Requirements 13.5, 13.12, 13.13**
 
-  - [-]* 3.17 Write property test for retry and concurrency bounded by the Latency_Budget
+  - [ ]* 3.17 Write property test for retry and concurrency bounded by the Latency_Budget
     - In `apps/server/tests/restoration/test_prop_46_budget.py`, use scripted latencies on the `ManualClock`, assert that no attempt starts at or after the deadline, and assert that in-flight calls never exceed the configured concurrency
     - **Property 46: Retry and concurrency bounded by the Latency_Budget**
     - **Validates: Requirements 13.13, 13.14, 13.15**
@@ -239,11 +239,11 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 4: Signaling routing by identifier**
     - **Validates: Requirements 2.2, 2.4**
 
-  - [-]* 4.6 Write property test for the WebSocket origin allowlist
+  - [ ]* 4.6 Write property test for the WebSocket origin allowlist
     - **Property 37: WebSocket origin allowlist**
     - **Validates: Requirements 23.4**
 
-  - [-]* 4.7 Write unit tests for the signaling server
+  - [ ]* 4.7 Write unit tests for the signaling server
     - Use the in-house ASGI driver and one live uvicorn test with `websockets` clients. Only the five signaling types are forwarded, malformed frames close with 1007, a rejected origin gets HTTP 403, and nothing else is carried
     - _Requirements: 1.4, 2.4, 23.4_
 
@@ -419,7 +419,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 5: Single participant slot in v1**
     - **Validates: Requirements 2.1, 2.3**
 
-  - [-]* 13.8 Write property test for Caller ID resolution and timeout
+  - [ ]* 13.8 Write property test for Caller ID resolution and timeout
     - **Property 6: Caller ID name resolution and unanswered timeout**
     - **Validates: Requirements 3.5, 3.6**
 
@@ -465,7 +465,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 23: Restored presentation order**
     - **Validates: Requirements 13.7**
 
-  - [-]* 14.9 Write property test for restored pane selection and fallback
+  - [ ]* 14.9 Write property test for restored pane selection and fallback
     - **Property 22: Restored pane selection and fallback**
     - **Validates: Requirements 13.6, 16.1, 17.5**
 
@@ -473,7 +473,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 26: Restoration lag reporting**
     - **Validates: Requirements 17.1, 17.2, 17.3, 17.4**
 
-  - [-]* 14.11 Write property test that the authentic path is never delayed
+  - [ ]* 14.11 Write property test that the authentic path is never delayed
     - **Property 21: Authentic path is never delayed**
     - **Validates: Requirements 13.9, 16.5**
 
@@ -557,7 +557,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 15: Encoded frame format**
     - **Validates: Requirements 10.2, 10.3, 11.2, 11.3**
 
-  - [-] 16.13 Verify the dataset curation script against the live NASA and Internet Archive APIs
+  - [ ] 16.13 Verify the dataset curation script against the live NASA and Internet Archive APIs
     - Runs only when explicitly invoked. Network access is allowed for this task only, and only for dataset curation
     - Run `rvr_eval.curate` with `--allow-network` on a small spec of 2 to 4 clips: at least one NASA Image and Video Library video and one Internet Archive item, public domain only
     - Confirm the real API field names and the `license` and `licenseurl` handling against the live responses. If they differ, fix `UrllibFetcher` parsing and the file-choice heuristics, and add offline tests with captured response fixtures for each parsing fix

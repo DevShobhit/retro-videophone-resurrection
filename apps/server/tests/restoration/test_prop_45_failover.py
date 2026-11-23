@@ -111,24 +111,24 @@ async def test_failover_order_matches_reference(
     expected = _model(legs, max_attempts)
 
     task = asyncio.ensure_future(chain.ainvoke(request, RESTORATION_CONFIG))
-    for _ in range(50):  # a hung leg never finishes, so let the chain run until it settles
-        await asyncio.sleep(0)
-        if task.done():
-            break
     if expected.outcome == "hang":
+        # A hung leg never finishes. Yield enough times for every scripted attempt to run.
+        for _ in range(100 * len(legs) * max_attempts):
+            await asyncio.sleep(0)
         assert not task.done()
         task.cancel()
         with pytest.raises(asyncio.CancelledError):
             await task
     elif expected.outcome == "success":
-        result = await task
+        result = await asyncio.wait_for(task, timeout=30)
         assert result.provider_id == expected.winner
         assert result.payload == expected.winner.encode()
     else:
+        done, _pending = await asyncio.wait({task}, timeout=30)
+        assert done, "chain did not settle within the safety timeout"
         exc = task.exception()
         assert isinstance(exc, ProviderError)
         assert chain_mod.map_restoration_error(exc) == (ProxyErrorCode.PROVIDER_ERROR, 502)
-
     # Exact call order, which also covers: nothing after a success, at most N attempts per leg.
     seen: list[tuple[str, int]] = []
     counts: dict[str, int] = {}

@@ -151,7 +151,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Add it as a post-build step for `apps/web`
     - _Requirements: 14.4_
 
-  - [-]* 3.8 Write unit tests for the provider runnables
+  - [x]* 3.8 Write unit tests for the provider runnables
     - In `apps/server/tests/restoration/test_provider_http.py`, use `pytest-httpserver` handlers shaped like recorded responses for Replicate (create, poll, output download, output URL outside the allowlist) and Hugging Face endpoints (raw-bytes and JSON modes, 503 loading, 429 and 500 transient). Assert that 429 and 500 raise `TransientProviderError`, 503 and 4xx raise `ProviderError`, and that no exception text contains the token
     - Assert URL, method, and Authorization header shape
     - _Requirements: 13.3, 13.4, 13.13, 14.5_
@@ -161,7 +161,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 28: Provider key secrecy**
     - **Validates: Requirements 14.1, 14.3, 14.4**
 
-  - [-]* 3.10 Write property test for provider and model routing with proxy-attached key
+  - [x]* 3.10 Write property test for provider and model routing with proxy-attached key
     - In `apps/server/tests/restoration/test_prop_19_routing.py`, build the chain with `build_restoration_chain` against the fake provider server and assert the `Runnable` contract, the target, the key, and the result identifiers
     - **Property 19: Provider and model routing with proxy-attached key**
     - **Validates: Requirements 13.3, 13.4, 13.5, 14.5**
@@ -176,7 +176,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 30: Rate limit enforcement and recovery**
     - **Validates: Requirements 15.1, 15.2, 15.4, 15.7**
 
-  - [-]* 3.13 Write property test for request accounting
+  - [x]* 3.13 Write property test for request accounting
     - In `apps/server/tests/restoration/test_prop_31_accounting.py`, use scripted provider outcomes with retries and fallbacks
     - **Property 31: Request accounting**
     - **Validates: Requirements 15.6, 15.7**
@@ -198,7 +198,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 45: Provider failover ordering**
     - **Validates: Requirements 13.5, 13.12, 13.13**
 
-  - [ ]* 3.17 Write property test for retry and concurrency bounded by the Latency_Budget
+  - [-]* 3.17 Write property test for retry and concurrency bounded by the Latency_Budget
     - In `apps/server/tests/restoration/test_prop_46_budget.py`, use scripted latencies on the `ManualClock`, assert that no attempt starts at or after the deadline, and assert that in-flight calls never exceed the configured concurrency
     - **Property 46: Retry and concurrency bounded by the Latency_Budget**
     - **Validates: Requirements 13.13, 13.14, 13.15**
@@ -208,7 +208,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 47: Tracing disabled and content stays on the provider path**
     - **Validates: Requirements 14.8, 14.9, 14.10**
 
-  - [ ]* 3.19 Write unit tests for the chain and the error mapping
+  - [-]* 3.19 Write unit tests for the chain and the error mapping
     - In `apps/server/tests/restoration/test_chain_units.py`, cover the budget boundary (an attempt starting exactly at the deadline is not made), `BudgetExhausted` winning over an earlier `ProviderError`, the fallback list with a dropped provider, and the proxy error mapping (`BudgetExhausted` and `TimeoutError` to 504, `ProviderError` to 502, a `LangChainException` to 500 with a fixed message)
     - _Requirements: 13.12, 13.13, 13.14, 14.3_
 
@@ -235,15 +235,15 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Add a pytest test that asserts the OpenAPI document lists every `/restore/*` route and every `ProxyErrorCode`
     - _Requirements: 28.1, 28.2, 28.3, 28.4_
 
-  - [-]* 4.5 Write property test for signaling routing by identifier
+  - [x]* 4.5 Write property test for signaling routing by identifier
     - **Property 4: Signaling routing by identifier**
     - **Validates: Requirements 2.2, 2.4**
 
-  - [ ]* 4.6 Write property test for the WebSocket origin allowlist
+  - [-]* 4.6 Write property test for the WebSocket origin allowlist
     - **Property 37: WebSocket origin allowlist**
     - **Validates: Requirements 23.4**
 
-  - [ ]* 4.7 Write unit tests for the signaling server
+  - [-]* 4.7 Write unit tests for the signaling server
     - Use the in-house ASGI driver and one live uvicorn test with `websockets` clients. Only the five signaling types are forwarded, malformed frames close with 1007, a rejected origin gets HTTP 403, and nothing else is carried
     - _Requirements: 1.4, 2.4, 23.4_
 
@@ -403,7 +403,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Implement a WebSocket client against `/signal?participantId=...` that reconnects with backoff, exposes a reconnecting state for the UI, and validates every incoming message with the zod schemas from `@rvr/contracts/signaling`, ignoring invalid messages
     - _Requirements: 23.5_
 
-  - [-]* 13.4 Write property test for offer addressing
+  - [x]* 13.4 Write property test for offer addressing
     - **Property 1: Offer addressing**
     - **Validates: Requirements 1.1**
 
@@ -557,7 +557,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 15: Encoded frame format**
     - **Validates: Requirements 10.2, 10.3, 11.2, 11.3**
 
-  - [-] 16.13 Verify the dataset curation script against the live NASA and Internet Archive APIs
+  - [ ] 16.13 Verify the dataset curation script against the live NASA and Internet Archive APIs
     - Runs only when explicitly invoked. Network access is allowed for this task only, and only for dataset curation
     - Run `rvr_eval.curate` with `--allow-network` on a small spec of 2 to 4 clips: at least one NASA Image and Video Library video and one Internet Archive item, public domain only
     - Confirm the real API field names and the `license` and `licenseurl` handling against the live responses. If they differ, fix `UrllibFetcher` parsing and the file-choice heuristics, and add offline tests with captured response fixtures for each parsing fix

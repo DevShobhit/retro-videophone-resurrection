@@ -311,6 +311,14 @@ export function createCallMedia(deps: CallMediaDeps): CallMedia {
     if (s.restorationEnabled !== prev.restorationEnabled) {
       pipeline?.setEnabled(s.restorationEnabled);
     }
+    // Recompose now instead of waiting for the 250 ms UI tick (Requirement 18.3: within 200 ms).
+    if (
+      s.viewMode !== prev.viewMode ||
+      s.matchedFrame !== prev.matchedFrame ||
+      s.restorationEnabled !== prev.restorationEnabled
+    ) {
+      refreshPanes();
+    }
   });
 
   // ---- Indicators ----

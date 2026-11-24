@@ -536,11 +536,11 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 39: Evaluation metrics and report**
     - **Validates: Requirements 25.1, 25.2, 25.3, 25.4, 25.9, 25.10**
 
-  - [-]* 16.8 Write property test for replay determinism and comparison
+  - [x]* 16.8 Write property test for replay determinism and comparison
     - **Property 40: Replay determinism and comparison**
     - **Validates: Requirements 25.6, 25.7**
 
-  - [-]* 16.9 Write property test that evaluation honors the rate limit
+  - [x]* 16.9 Write property test that evaluation honors the rate limit
     - **Property 41: Evaluation honors the rate limit**
     - **Validates: Requirements 25.8**
 
@@ -594,11 +594,11 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Read base URLs from `readViteEnv` and fetch the public restoration config from the proxy
     - _Requirements: 1.3, 1.4, 4.1, 5.1, 7.1, 9.4, 13.1, 17.1, 18.1, 21.1, 21.2, 21.5, 22.4, 22.5, 23.3, 23.5, 28.3_
 
-  - [-]* 19.3 Write integration tests
+  - [x]* 19.3 Write integration tests
     - Peer_Connection establishment, level meter refresh, encoder reconfiguration within 2 s, picture adjust within 100 ms, view-mode switch within 200 ms, whiteboard element delivery within 500 ms over a fake data channel, and a live-provider round trip gated by environment variables and excluded from default runs
     - _Requirements: 1.3, 5.1, 8.1, 9.3, 10.4, 11.4, 18.3, 20.1_
 
-  - [-]* 19.4 Write unit tests for UI behaviors and defaults
+  - [x]* 19.4 Write unit tests for UI behaviors and defaults
     - WebCodecs detection and canvas fallback, undelivered marking, default settings, rate-limited and restoration-unavailable indicators, view-mode offers, phone book call action, keyboard reachability, keyboard window move and resize, reconnect indicator, TURN hint, AudioWorklet registration, whiteboard lazy-load, and rejection of an invalid signaling message
     - Add Python unit tests for default config values (including 2 attempts and 4 concurrent calls), missing-key startup, a missing fallback key that drops the fallback, and startup failure with exit status 1 when `LANGSMITH_TRACING=true` is set, in `apps/server/tests/test_startup.py`
     - _Requirements: 4.4, 4.5, 6.4, 10.5, 11.5, 12.6, 13.10, 14.7, 14.9, 14.11, 15.3, 16.3, 18.1, 19.3, 21.5, 22.4, 23.5, 28.3_

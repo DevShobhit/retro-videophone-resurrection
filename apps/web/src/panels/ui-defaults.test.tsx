@@ -197,7 +197,7 @@ describe('every interactive control has an accessible name and is keyboard reach
 describe('AudioWorklet registration (12.6)', () => {
   it('LpcNode.create adds the worklet module and creates a node for the LPC-10 processor', async () => {
     const addModule = vi.fn(async () => {});
-    const ctor = vi.fn(function (this: { port: unknown }, ..._args: unknown[]) {
+    const ctor = vi.fn<(ctx: unknown, name: string, opts: object) => void>(function (this: { port: unknown }) {
       this.port = { postMessage: vi.fn(), onmessage: null };
     });
     vi.stubGlobal('AudioWorkletNode', ctor);

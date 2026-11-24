@@ -31,7 +31,8 @@ export function RndWindow({ id, title, children }: RndWindowProps) {
       className="rvr-window"
       data-testid={`window-${id}`}
       data-active={active}
-      style={{ zIndex: z }}
+      // react-rnd sets display: inline-block inline; the body needs the flex column to get a height.
+      style={{ zIndex: z, display: 'flex' }}
       position={{ x: rect.x, y: rect.y }}
       size={{ width: rect.width, height: rect.height }}
       minWidth={MIN_WINDOW_SIZE.width}

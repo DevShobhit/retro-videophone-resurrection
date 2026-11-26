@@ -44,27 +44,55 @@
 .rvr-video-strip2 {
   height: 24px;
 }
-.rvr-video-tools {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  display: flex;
-  gap: 2px;
+.rvr-video-strip1 {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: 0 2px;
 }
-.rvr-video-tool {
-  width: 13px;
-  height: 13px;
+.rvr-video-icons {
+  display: flex;
+  align-items: center;
+  height: 12px;
+}
+.rvr-video-icons > :nth-child(2) {
+  flex: 1 1 auto;
+}
+.rvr-video-icon,
+.rvr-video-icon-gap {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin: 0 1px;
   padding: 0;
-  border: 1px solid var(--rvr-outline);
-  background: var(--rvr-chrome);
-  color: var(--rvr-chrome-text);
-  font: inherit;
-  line-height: 11px;
+  border: 0;
+  background: transparent;
+  line-height: 0;
   cursor: default;
 }
-.rvr-video-tool:focus-visible {
+.rvr-video-icon svg {
+  display: block;
+  image-rendering: pixelated;
+}
+.rvr-video-icon:focus-visible {
   outline: var(--rvr-focus-ring-width) solid var(--rvr-focus-ring);
   outline-offset: 0;
+}
+.rvr-video-strip-text {
+  display: block;
+  white-space: pre;
+  text-align: center;
+}
+.rvr-video-strip1 .rvr-video-strip-text {
+  line-height: 9px;
+}
+/* Strip 2 keeps the right 17 px free so the 15 px grow box never covers the text. */
+.rvr-video-strip2 {
+  justify-content: flex-start;
+  padding: 0 17px 0 3px;
+}
+.rvr-video-strip2 .rvr-video-strip-text {
+  text-align: left;
 }
 .rvr-video-alert {
   position: absolute;

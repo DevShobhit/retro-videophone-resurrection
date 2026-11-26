@@ -1,6 +1,12 @@
 import { statusStrips } from '@rvr/core/desktop';
 import type { Frame } from '@rvr/core/types';
 import { useEffect, useRef, type ReactElement } from 'react';
+import { PixelSprite } from '../ui/PixelSprite';
+import {
+  PICTURE_ICON_SPRITE,
+  SETTINGS_ICON_SPRITE,
+  TRANSMISSION_ICON_SPRITE,
+} from '../ui/sprites';
 import './video-panel.css';
 
 export const VIDEO_WIDTH = 160;
@@ -147,20 +153,6 @@ export function VideoPanel({
     <div className="rvr-video" data-direction={direction}>
       <div className="rvr-video-image">
         <VideoCanvas stream={stream} frame={frame} label={imageLabel ?? `${name} video`} />
-        {(onPictureAdjust || onTransmission) && (
-          <div className="rvr-video-tools">
-            {onPictureAdjust && (
-              <button type="button" className="rvr-video-tool" aria-label="Picture Adjust" onClick={onPictureAdjust}>
-                P
-              </button>
-            )}
-            {onTransmission && (
-              <button type="button" className="rvr-video-tool" aria-label="Transmission" onClick={onTransmission}>
-                T
-              </button>
-            )}
-          </div>
-        )}
         {(noSignal || reconnecting || bandwidthWarning) && (
           <div role="status" aria-label="Video status" className="rvr-video-alert">
             {reconnecting && <p>Reconnecting</p>}
@@ -175,10 +167,30 @@ export function VideoPanel({
         </p>
       )}
       <div className="rvr-video-strip rvr-video-strip1" data-testid="video-strip-1">
-        {strips.strip1}
+        <div className="rvr-video-icons">
+          {onPictureAdjust ? (
+            <button type="button" className="rvr-video-icon" aria-label="Picture Adjust" onClick={onPictureAdjust}>
+              <PixelSprite sprite={PICTURE_ICON_SPRITE} />
+            </button>
+          ) : (
+            <span className="rvr-video-icon-gap" />
+          )}
+          <span className="rvr-video-icon-gap" />
+          {onTransmission ? (
+            <>
+              <button type="button" className="rvr-video-icon" aria-label="Transmission" onClick={onTransmission}>
+                <PixelSprite sprite={TRANSMISSION_ICON_SPRITE} />
+              </button>
+              <button type="button" className="rvr-video-icon" aria-label="Settings" onClick={onTransmission}>
+                <PixelSprite sprite={SETTINGS_ICON_SPRITE} />
+              </button>
+            </>
+          ) : null}
+        </div>
+        <div className="rvr-video-strip-text">{strips.strip1}</div>
       </div>
       <div className="rvr-video-strip rvr-video-strip2" data-testid="video-strip-2">
-        {strips.strip2}
+        <span className="rvr-video-strip-text">{strips.strip2}</span>
       </div>
     </div>
   );

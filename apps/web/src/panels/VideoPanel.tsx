@@ -28,9 +28,14 @@ export interface VideoPanelProps {
   reconnecting?: boolean;
   /** The measured bitrate does not reach the requested one (Requirement 4.3). */
   bandwidthWarning?: boolean;
-  /** Restoration indicators, kept visible until the restored window (task 21.8) takes them over. */
-  rateLimited?: boolean;
-  restorationUnavailable?: boolean;
+  /** Restored window only: strip 2 shows "Lag N.Ns" or "fallback" instead of the receive rate. */
+  restored?: { lagSec: number | null; fallback: boolean };
+  /** Replaces the connection state shown between the asterisks of strip 1 (restored window). */
+  stateText?: string;
+  /** Accessible name of the image, e.g. "Restored video". Defaults to "Local video" / "Remote video". */
+  imageLabel?: string;
+  /** Text for screen readers only, such as the rate-limited and unavailable messages. */
+  announcement?: string | null;
   /** Icon buttons. A button is drawn only when its handler is given. */
   onPictureAdjust?: () => void;
   onTransmission?: () => void;
@@ -120,8 +125,10 @@ export function VideoPanel({
   noSignal = false,
   reconnecting = false,
   bandwidthWarning = false,
-  rateLimited = false,
-  restorationUnavailable = false,
+  restored,
+  stateText,
+  imageLabel,
+  announcement = null,
   onPictureAdjust,
   onTransmission,
 }: VideoPanelProps): ReactElement {
@@ -131,14 +138,15 @@ export function VideoPanel({
     kbps: stats?.kbps ?? 0,
     fpsCap,
     kbpsCap,
-    state: videoState({ hasVideo, noSignal, reconnecting }),
+    state: stateText ?? videoState({ hasVideo, noSignal, reconnecting }),
     direction,
+    ...(restored ? { restored } : {}),
   });
   const name = direction === 'sending' ? 'Local' : 'Remote';
   return (
     <div className="rvr-video" data-direction={direction}>
       <div className="rvr-video-image">
-        <VideoCanvas stream={stream} frame={frame} label={`${name} video`} />
+        <VideoCanvas stream={stream} frame={frame} label={imageLabel ?? `${name} video`} />
         {(onPictureAdjust || onTransmission) && (
           <div className="rvr-video-tools">
             {onPictureAdjust && (
@@ -153,16 +161,19 @@ export function VideoPanel({
             )}
           </div>
         )}
-        {(noSignal || reconnecting || bandwidthWarning || rateLimited || restorationUnavailable) && (
+        {(noSignal || reconnecting || bandwidthWarning) && (
           <div role="status" aria-label="Video status" className="rvr-video-alert">
             {reconnecting && <p>Reconnecting</p>}
             {noSignal && !reconnecting && <p>No signal</p>}
             {bandwidthWarning && <p>Low bandwidth</p>}
-            {restorationUnavailable && <p>Restoration unavailable. Showing the live signal.</p>}
-            {rateLimited && <p>Restoration rate limited. Showing the live signal.</p>}
           </div>
         )}
       </div>
+      {announcement !== null && (
+        <p role="status" aria-label="Restoration status" className="sr-only">
+          {announcement}
+        </p>
+      )}
       <div className="rvr-video-strip rvr-video-strip1" data-testid="video-strip-1">
         {strips.strip1}
       </div>

@@ -108,8 +108,18 @@ export function contrastRatio(fg: RGB, bg: RGB): number {
 /** Minimum text contrast ratio (Requirement 21.6). */
 export const MIN_TEXT_CONTRAST = 4.5;
 
-/** Color tokens (hex). Halloween palette of orange, purple, and green on near-black. */
-export const THEME_COLORS = {
+export type ThemeId = 'classic' | 'halloween';
+export const THEME_IDS: readonly ThemeId[] = ['classic', 'halloween'];
+export const DEFAULT_THEME: ThemeId = 'classic';
+export function isThemeId(v: unknown): v is ThemeId {
+  return v === 'classic' || v === 'halloween';
+}
+/**
+ * Halloween palette of orange, purple, and green on near-black, mapped onto the shared token roles.
+ * Role mapping: desktop checker = background and surface; panel face (`chrome`) stays `#c0c0c0`;
+ * title stripes are purple on `titleActive`; selection = `titleActive`; menu bar = surface.
+ */
+const HALLOWEEN = {
   background: '#0a0a0f',
   surface: '#16121f',
   text: '#f2eee6',
@@ -126,9 +136,67 @@ export const THEME_COLORS = {
   titleInactiveText: '#e0e0e0',
   buttonText: '#000000',
   focusRing: '#ffd400',
+  // Roles added for the Mac interface (task group 21).
+  desktopLight: '#0a0a0f',
+  desktopDark: '#16121f',
+  menuBar: '#16121f',
+  menuText: '#f2eee6',
+  outline: '#000000',
+  lightBevel: '#d0d0d0',
+  darkEdge: '#5a5a5a',
+  iconShadow: '#2a2a2a',
+  iconNavy: '#4b1d7a',
+  titleStripe: '#b794f6',
+  selection: '#4b1d7a',
+  selectionText: '#ffffff',
+  selectionShade: '#35155a',
+  selectionShadeText: '#ffffff',
+  focusRingInner: '#000000',
 } as const;
-export type ThemeColorToken = keyof typeof THEME_COLORS;
-
+export type ThemeColorToken = keyof typeof HALLOWEEN;
+export type ThemeColors = Record<ThemeColorToken, string>;
+/**
+ * Classic (System 7 gray) values, measured from the reference screenshots.
+ * `chrome` is the panel face, `bevelLight` the highlight, `bevelDark` the stripe and shadow grey.
+ * `orange`, `purple`, and `green` are darkened accents so they stay at 4.5:1 or better on gray and white.
+ */
+const CLASSIC: ThemeColors = {
+  background: '#cccccc',
+  surface: '#ffffff',
+  text: '#000000',
+  orange: '#8a2a00',
+  purple: '#333366',
+  green: '#005000',
+  chrome: '#cccccc',
+  chromeText: '#000000',
+  bevelLight: '#ffffff',
+  bevelDark: '#777777',
+  titleActive: '#eeeeee',
+  titleActiveText: '#000000',
+  titleInactive: '#eeeeee',
+  titleInactiveText: '#555555',
+  buttonText: '#000000',
+  focusRing: '#000000',
+  desktopLight: '#a0a0a0',
+  desktopDark: '#606060',
+  menuBar: '#ffffff',
+  menuText: '#000000',
+  outline: '#000000',
+  lightBevel: '#dddddd',
+  darkEdge: '#555555',
+  iconShadow: '#666666',
+  iconNavy: '#333366',
+  titleStripe: '#777777',
+  selection: '#ccccff',
+  selectionText: '#000000',
+  selectionShade: '#a3a3d7',
+  selectionShadeText: '#000000',
+  focusRingInner: '#ffffff',
+};
+/** Both themes share every token name, so a theme change swaps values and never geometry. */
+export const THEMES: Record<ThemeId, ThemeColors> = { classic: CLASSIC, halloween: HALLOWEEN };
+/** The Halloween palette. Kept for existing imports. */
+export const THEME_COLORS = THEMES.halloween;
 /** Non-color design tokens. */
 export const THEME_METRICS = {
   bevelWidthPx: 2,
@@ -136,8 +204,8 @@ export const THEME_METRICS = {
   fontFamily: "'RvrPixel', 'Courier New', monospace",
 } as const;
 
-/** Every text foreground and background token pair used by the theme. */
-export const TEXT_PAIR_TOKENS: ReadonlyArray<readonly [ThemeColorToken, ThemeColorToken]> = [
+type TokenPair = readonly [ThemeColorToken, ThemeColorToken];
+const SHARED_TEXT_PAIRS: readonly TokenPair[] = [
   ['text', 'background'],
   ['text', 'surface'],
   ['orange', 'background'],
@@ -150,10 +218,56 @@ export const TEXT_PAIR_TOKENS: ReadonlyArray<readonly [ThemeColorToken, ThemeCol
   ['buttonText', 'chrome'],
   ['titleActiveText', 'titleActive'],
   ['titleInactiveText', 'titleInactive'],
+  ['menuText', 'menuBar'],
+  ['selectionText', 'selection'],
+  ['selectionShadeText', 'selectionShade'],
 ];
-
-/** Every foreground and background pair in the Halloween_Theme, as RGB. */
-export const TEXT_PAIRS: Array<[RGB, RGB]> = TEXT_PAIR_TOKENS.map(([fg, bg]) => [
-  hexToRgb(THEME_COLORS[fg]),
-  hexToRgb(THEME_COLORS[bg]),
-]);
+/** Every text foreground and background token pair, per theme. */
+export const TEXT_PAIR_TOKENS: Record<ThemeId, readonly TokenPair[]> = {
+  classic: SHARED_TEXT_PAIRS,
+  halloween: SHARED_TEXT_PAIRS,
+};
+/**
+ * Focus ring pairs per theme: the ring token must reach {@link MIN_FOCUS_CONTRAST} against the surface it
+ * can sit on. Where the outer ring is too close to a surface (Halloween yellow on the gray panel face),
+ * the dark inner ring `focusRingInner`, drawn between the control and the outer ring, covers that surface.
+ */
+export const FOCUS_PAIR_TOKENS: Record<ThemeId, readonly TokenPair[]> = {
+  classic: [
+    ['focusRing', 'desktopLight'],
+    ['focusRing', 'desktopDark'],
+    ['focusRing', 'background'],
+    ['focusRing', 'surface'],
+    ['focusRing', 'chrome'],
+    ['focusRing', 'menuBar'],
+    ['focusRing', 'titleActive'],
+    ['focusRing', 'selection'],
+    ['focusRingInner', 'focusRing'],
+  ],
+  halloween: [
+    ['focusRing', 'desktopLight'],
+    ['focusRing', 'desktopDark'],
+    ['focusRing', 'background'],
+    ['focusRing', 'surface'],
+    ['focusRingInner', 'chrome'],
+    ['focusRing', 'menuBar'],
+    ['focusRing', 'titleActive'],
+    ['focusRing', 'selection'],
+    ['focusRing', 'focusRingInner'],
+  ],
+};
+/** Minimum non-text (focus ring) contrast ratio (Requirement 21.10). */
+export const MIN_FOCUS_CONTRAST = 3;
+function toRgbPairs(theme: ThemeId, pairs: readonly TokenPair[]): Array<[RGB, RGB]> {
+  return pairs.map(([fg, bg]) => [hexToRgb(THEMES[theme][fg]), hexToRgb(THEMES[theme][bg])]);
+}
+/** Text pairs of one theme, as RGB. */
+export function textPairs(theme: ThemeId): Array<[RGB, RGB]> {
+  return toRgbPairs(theme, TEXT_PAIR_TOKENS[theme]);
+}
+/** Focus ring pairs of one theme, as RGB. */
+export function focusPairs(theme: ThemeId): Array<[RGB, RGB]> {
+  return toRgbPairs(theme, FOCUS_PAIR_TOKENS[theme]);
+}
+/** Every text foreground and background pair of both themes, as RGB. */
+export const TEXT_PAIRS: Array<[RGB, RGB]> = THEME_IDS.flatMap((t) => textPairs(t));

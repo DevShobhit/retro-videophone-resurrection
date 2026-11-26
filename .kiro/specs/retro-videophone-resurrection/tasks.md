@@ -673,7 +673,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Fix the three failing Playwright tests that open the Phone Book (`apps/web/e2e/call.spec.ts` and the phone book steps in `apps/web/e2e/timing.spec.ts`) to open it through File > Phone Book...
     - Add `apps/web/src/menus/menus.test.tsx` asserting the menu id set equals the `menuActions` key set, arrow-key navigation, and Escape closing
     - _Requirements: 19.1, 21.5, 21.11, 21.12, 29.6, 29.42, 29.43, 30.3, 30.4_
-  - [ ] 21.33 Build the Connect dialog
+  - [x] 21.33 Build the Connect dialog
     - Create `apps/web/src/dialogs/ConnectDialog.tsx`: Mac modal with a single-line white text field (1 px black border) for the peer id of the other caller, a default "Connect" button drawn with `DefaultButtonRing`, and a "Cancel" button. Enter activates Connect, Escape activates Cancel, focus is trapped. Connect starts the call through `SessionManager.startCall` (the demo runtime in Demo Mode). Keep the Phone Book call action
     - Render it from `App.tsx` when `dialogStore.connectOpen` is set and add `apps/web/src/dialogs/connect.test.tsx` for Enter, Escape, the focus trap, and the Phone Book call action still working
     - _Requirements: 29.51, 29.52, 29.53, 29.54, 1.1, 2.7_
@@ -682,7 +682,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Both video windows are draggable and resizable inside the Desktop_Area
     - Keep the no-signal indicator, the reconnecting indicator, and the bandwidth warning, rendered with the Active_Theme
     - _Requirements: 4.1, 4.2, 4.3, 21.13, 21.19, 29.3, 29.13, 29.14, 29.15, 29.16, 29.17, 29.55_
-  - [ ] 21.8 Build the restored video window and the view-mode mapping
+  - [x] 21.8 Build the restored video window and the view-mode mapping
     - Create `apps/web/src/panels/RestoredVideoPanel.tsx` (title `windowTitle('restored')`, restored canvas, strip 2 "Lag N.Ns" or "fallback", rate-limited and unavailable indicators in strip 1, resizable with nearest-neighbour scaling) and `apps/web/src/stores/viewModeBridge.ts` that subscribes to the view mode and applies `windowsForViewMode` to `layoutStore` in one update (Authentic_Only closes the restored window, Side_By_Side opens both, Restored_Only opens the restored window and collapses the remote window). In Demo Mode the restored view comes from `DemoRestorationClient` with the fake lag and fallback
     - _Requirements: 17.1, 17.3, 17.4, 18.1, 18.2, 18.3, 18.5, 21.19, 29.18, 29.19, 29.20, 29.21, 29.22, 29.23, 30.5_
   - [x] 21.9 Rebuild the Audio panel
@@ -708,7 +708,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
   - [x] 21.14 Restyle Picture Adjust, Transmission, Local, and Whiteboard windows
     - Update `apps/web/src/panels/PicturePanel.tsx`, `TransmissionPanel.tsx`, `LocalPanel.tsx`, `LabeledSlider.tsx`, `apps/web/src/whiteboard/WhiteboardPanel.tsx`, and `apps/web/src/whiteboard/whiteboard.css` to the Mac controls, with the Whiteboard using the light Excalidraw theme under the Classic_Theme and the dark theme under the Halloween_Theme
     - _Requirements: 8.1, 9.1, 20.2, 20.6, 21.1, 21.2, 21.5_
-  - [ ] 21.15 Wire the window host to the default grid layout
+  - [-] 21.15 Wire the window host to the default grid layout
     - Update `apps/web/src/windows/WindowHost.tsx` to render the open windows from the layout store (persisted under `rvr.layout.v3`, older layouts dropped by task 21.30), with secondary windows cascaded from (40, 40) in the viewport, and update `apps/web/src/app/App.tsx` to render `ReflectorDialog` and `ConnectDialog` next to `Desktop`, `MenuBar`, and `WindowHost`. Only the two video windows, Audio, Chat Window, and Participant List are open on first start, and every window is inside the Desktop_Area after a viewport resize
     - _Requirements: 21.1, 21.3, 21.11, 21.12, 21.13, 21.15, 21.16, 21.17, 21.18, 29.1, 29.12_
   - [ ] 21.16 Update the existing unit and integration tests to the new interface

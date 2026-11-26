@@ -1,0 +1,135 @@
+import type { ThemeColorToken } from '@rvr/core/theme';
+
+/**
+ * Pixel art as rows of characters. Each character maps to a theme token through `palette`;
+ * `.` is transparent. Fills are CSS variables of the tokens, so both themes work and no hex
+ * appears in components.
+ */
+export interface Sprite {
+  width: number;
+  height: number;
+  rows: readonly string[];
+  palette: Readonly<Record<string, ThemeColorToken>>;
+}
+
+export interface SpriteRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  token: ThemeColorToken;
+}
+
+/** `titleActiveText` becomes `--rvr-title-active-text`, matching scripts/gen-theme-css.ts. */
+export function tokenVar(token: ThemeColorToken): string {
+  return `var(--rvr-${token.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)})`;
+}
+
+/** Horizontal runs of equal pixels, one `<rect>` each. */
+export function spriteRects(sprite: Sprite): SpriteRect[] {
+  const out: SpriteRect[] = [];
+  sprite.rows.forEach((row, y) => {
+    let x = 0;
+    while (x < row.length) {
+      const ch = row[x]!;
+      let end = x + 1;
+      while (end < row.length && row[end] === ch) end += 1;
+      const token = sprite.palette[ch];
+      if (ch !== '.' && token) out.push({ x, y, width: end - x, height: 1, token });
+      x = end;
+    }
+  });
+  return out;
+}
+
+function make(rows: string[], palette: Sprite['palette']): Sprite {
+  return { width: rows[0]!.length, height: rows.length, rows, palette };
+}
+
+const ARROW_PALETTE = {
+  k: 'outline',
+  w: 'bevelLight',
+  s: 'bevelDark',
+  f: 'chrome',
+} as const satisfies Sprite['palette'];
+
+/** Glyph rows (7 wide) of the four scroll arrows: 4 pixel rows of 1, 3, 5, 7 pixels. */
+const GLYPH_UP = ['...a...', '..aaa..', '.aaaaa.', 'aaaaaaa'];
+
+function glyphRotate(dir: 'up' | 'down' | 'left' | 'right'): string[] {
+  if (dir === 'up') return GLYPH_UP;
+  if (dir === 'down') return [...GLYPH_UP].reverse();
+  // Transposing the 7x4 glyph puts the wide base on the right, so it points left.
+  const left: string[] = [];
+  for (let x = 0; x < 7; x += 1) left.push(GLYPH_UP.map((r) => r[x]!).join(''));
+  return dir === 'left' ? left : left.map((r) => [...r].reverse().join(''));
+}
+
+function arrowButton(dir: 'up' | 'down' | 'left' | 'right', pressed: boolean): Sprite {
+  const size = 15;
+  const glyph = glyphRotate(dir);
+  const gh = glyph.length;
+  const gw = glyph[0]!.length;
+  const ox = Math.floor((size - gw) / 2);
+  const oy = Math.floor((size - gh) / 2);
+  const face = pressed ? 'k' : 'f';
+  const ink = pressed ? 'w' : 'k';
+  const rows: string[] = [];
+  for (let y = 0; y < size; y += 1) {
+    let r = '';
+    for (let x = 0; x < size; x += 1) {
+      const edge = x === 0 || y === 0 || x === size - 1 || y === size - 1;
+      let ch = face;
+      if (edge) ch = 'k';
+      else if (!pressed && (x === 1 || y === 1)) ch = 'w';
+      else if (!pressed && (x === size - 2 || y === size - 2)) ch = 's';
+      const gx = x - ox;
+      const gy = y - oy;
+      if (gx >= 0 && gy >= 0 && gx < gw && gy < gh && glyph[gy]![gx] === 'a') ch = ink;
+      r += ch;
+    }
+    rows.push(r);
+  }
+  return make(rows, ARROW_PALETTE);
+}
+
+export type ArrowDir = 'up' | 'down' | 'left' | 'right';
+
+/** 15x15 scroll arrow buttons with black pixel glyphs. Pressed buttons are inverted. */
+export const ARROW_SPRITES: Record<ArrowDir, { normal: Sprite; pressed: Sprite }> = {
+  up: { normal: arrowButton('up', false), pressed: arrowButton('up', true) },
+  down: { normal: arrowButton('down', false), pressed: arrowButton('down', true) },
+  left: { normal: arrowButton('left', false), pressed: arrowButton('left', true) },
+  right: { normal: arrowButton('right', false), pressed: arrowButton('right', true) },
+};
+
+/** 15x15 grow box: top and left outline, a 6x6 square nested behind an 8x8 white one. */
+export const GROW_BOX_SPRITE: Sprite = (() => {
+  const size = 15;
+  const rows: string[] = [];
+  const inBox = (x: number, y: number, x0: number, y0: number, n: number) =>
+    x >= x0 && y >= y0 && x < x0 + n && y < y0 + n;
+  const onBox = (x: number, y: number, x0: number, y0: number, n: number) =>
+    inBox(x, y, x0, y0, n) && !inBox(x, y, x0 + 1, y0 + 1, n - 2);
+  for (let y = 0; y < size; y += 1) {
+    let r = '';
+    for (let x = 0; x < size; x += 1) {
+      let ch = 'f';
+      if (x === 0 || y === 0) ch = 'k';
+      else if (inBox(x, y, 6, 6, 8)) ch = onBox(x, y, 6, 6, 8) ? 'k' : 'w';
+      else if (onBox(x, y, 3, 3, 6)) ch = 'k';
+      r += ch;
+    }
+    rows.push(r);
+  }
+  return make(rows, ARROW_PALETTE);
+})();
+
+const RING = { k: 'outline' } as const satisfies Sprite['palette'];
+/** 3x3 corner pieces of the default button ring: a 3 px radius drawn as pixel steps. */
+export const RING_CORNERS = {
+  topLeft: make(['..k', '.k.', 'k..'], RING),
+  topRight: make(['k..', '.k.', '..k'], RING),
+  bottomLeft: make(['k..', '.k.', '..k'], RING),
+  bottomRight: make(['..k', '.k.', 'k..'], RING),
+} as const;

@@ -47,23 +47,55 @@
 .rvr-button[aria-disabled='true'] {
   color: var(--rvr-dark-edge);
 }
-/* Default button of a dialog: a second 1 px outline after a 1 px gap. */
-.rvr-button[data-default='true'] {
-  margin: 3px;
-  box-shadow:
-    inset 1px 1px 0 0 var(--rvr-bevel-light),
-    inset -1px -1px 0 0 var(--rvr-bevel-dark),
-    0 0 0 1px var(--rvr-chrome),
-    0 0 0 2px var(--rvr-outline);
+/* Pressed label moves 1 px down and right: wrapped labels translate, bare text shifts via padding. */
+.rvr-button:active:not(:disabled) .rvr-button-label,
+.rvr-button[aria-pressed='true'] .rvr-button-label {
+  transform: translate(1px, 1px);
 }
-.rvr-button[data-default='true']:active:not(:disabled) {
-  box-shadow:
-    inset 1px 1px 0 0 var(--rvr-bevel-dark),
-    inset -1px -1px 0 0 var(--rvr-bevel-light),
-    0 0 0 1px var(--rvr-chrome),
-    0 0 0 2px var(--rvr-outline);
+.rvr-button:active:not(:disabled):not(:has(.rvr-button-label)),
+.rvr-button[aria-pressed='true']:not(:has(.rvr-button-label)) {
+  padding: 2px 3px 0 5px;
 }
-
+/* Default button ring (DefaultButtonRing): 3 px of room, 1 px outline with pixel-step corners. */
+.rvr-default-ring {
+  position: relative;
+  display: inline-block;
+  box-sizing: border-box;
+  padding: 3px;
+  line-height: 0;
+}
+.rvr-ring-edge {
+  position: absolute;
+  background: var(--rvr-outline);
+}
+.rvr-ring-edge[data-edge='top'],
+.rvr-ring-edge[data-edge='bottom'] {
+  left: 4px;
+  right: 4px;
+  height: 1px;
+}
+.rvr-ring-edge[data-edge='left'],
+.rvr-ring-edge[data-edge='right'] {
+  top: 4px;
+  bottom: 4px;
+  width: 1px;
+}
+.rvr-ring-edge[data-edge='top'] {
+  top: 1px;
+}
+.rvr-ring-edge[data-edge='bottom'] {
+  bottom: 1px;
+}
+.rvr-ring-edge[data-edge='left'] {
+  left: 1px;
+}
+.rvr-ring-edge[data-edge='right'] {
+  right: 1px;
+}
+.rvr-ring-corner {
+  position: absolute;
+  image-rendering: pixelated;
+}
 /* ---- Focus ring: 2 px outline plus a dark inner ring so it reads on every surface ---- */
 .rvr-button:focus-visible,
 .rvr-checkbox:focus-visible,
@@ -77,13 +109,6 @@
     inset 1px 1px 0 0 var(--rvr-bevel-light),
     inset -1px -1px 0 0 var(--rvr-bevel-dark),
     0 0 0 2px var(--rvr-focus-ring-inner);
-}
-.rvr-button[data-default='true']:focus-visible {
-  box-shadow:
-    inset 1px 1px 0 0 var(--rvr-bevel-light),
-    inset -1px -1px 0 0 var(--rvr-bevel-dark),
-    0 0 0 1px var(--rvr-chrome),
-    0 0 0 2px var(--rvr-outline);
 }
 
 /* ---- Checkbox and radio: 12 px squares, a filled square marks the state ---- */
@@ -188,4 +213,80 @@
   box-shadow:
     inset 1px 1px 0 0 var(--rvr-bevel-light),
     inset -1px -1px 0 0 var(--rvr-bevel-dark);
+}
+/* ---- MacScrollbar: 15 px wide, 15x15 sprite arrows, dotted track, bordered white thumb ---- */
+.rvr-scrollbar {
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  line-height: 0;
+}
+.rvr-scrollbar[data-orientation='vertical'] {
+  flex-direction: column;
+  width: 15px;
+}
+.rvr-scrollbar[data-orientation='horizontal'] {
+  flex-direction: row;
+  height: 15px;
+}
+.rvr-scrollbar:focus-visible {
+  outline: var(--rvr-focus-ring-width) solid var(--rvr-focus-ring);
+  outline-offset: 2px;
+}
+.rvr-scroll-arrow {
+  flex: none;
+  box-sizing: border-box;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: default;
+}
+.rvr-scroll-arrow svg {
+  display: block;
+  image-rendering: pixelated;
+}
+.rvr-scroll-track {
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
+  background: var(--rvr-light-bevel);
+  border: 0 solid var(--rvr-outline);
+}
+.rvr-scrollbar[data-orientation='vertical'] .rvr-scroll-track {
+  width: 15px;
+  border-left-width: 1px;
+  border-right-width: 1px;
+}
+.rvr-scrollbar[data-orientation='horizontal'] .rvr-scroll-track {
+  height: 15px;
+  border-top-width: 1px;
+  border-bottom-width: 1px;
+}
+/* Inactive: an empty bordered track. */
+.rvr-scrollbar[data-active='false'] .rvr-scroll-track {
+  border-width: 1px;
+  background: var(--rvr-light-bevel);
+}
+.rvr-scroll-dots {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+}
+.rvr-scroll-thumb {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid var(--rvr-outline);
+  background: var(--rvr-bevel-light);
+}
+.rvr-scrollbar[data-orientation='vertical'] .rvr-scroll-thumb {
+  left: 0;
+  right: 0;
+}
+.rvr-scrollbar[data-orientation='horizontal'] .rvr-scroll-thumb {
+  top: 0;
+  bottom: 0;
 }

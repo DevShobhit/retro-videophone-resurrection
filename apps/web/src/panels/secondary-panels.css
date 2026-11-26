@@ -1,0 +1,156 @@
+/* Picture Adjust, Transmission, Local and Whiteboard window content. Tokens only, 1x pixels. */
+.rvr-panel {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  background: var(--rvr-chrome);
+  color: var(--rvr-chrome-text);
+  font-family: var(--rvr-font-geneva);
+  font-size: var(--rvr-geneva-size);
+  line-height: 10px;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+}
+.rvr-panel p {
+  margin: 0;
+}
+.rvr-panel-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.rvr-panel-note {
+  margin: 0;
+}
+.rvr-panel-alert {
+  margin: 0;
+  padding: 2px 4px;
+  border: 1px solid var(--rvr-outline);
+  background: var(--rvr-bevel-light);
+  color: var(--rvr-chrome-text);
+}
+.rvr-panel-preview {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--rvr-outline);
+  background: var(--rvr-outline);
+  image-rendering: pixelated;
+}
+.rvr-panel-check {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.rvr-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.rvr-field-head {
+  display: flex;
+  justify-content: space-between;
+}
+.rvr-field[data-disabled] .rvr-field-head {
+  color: var(--rvr-dark-edge);
+}
+/* Horizontal slider: 1 px groove, 11x13 bevelled thumb. */
+.rvr-hslider {
+  position: relative;
+  box-sizing: border-box;
+  height: 13px;
+  touch-action: none;
+}
+.rvr-hslider::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 5px;
+  height: 3px;
+  box-sizing: border-box;
+  border: 1px solid var(--rvr-outline);
+  background: var(--rvr-light-bevel);
+}
+.rvr-hslider-thumb {
+  position: absolute;
+  top: 0;
+  box-sizing: border-box;
+  width: 11px;
+  height: 13px;
+  border: 1px solid var(--rvr-outline);
+  background: var(--rvr-chrome);
+  box-shadow:
+    inset 1px 1px 0 0 var(--rvr-bevel-light),
+    inset -1px -1px 0 0 var(--rvr-bevel-dark);
+}
+.rvr-hslider-thumb:focus-visible {
+  outline: var(--rvr-focus-ring-width) solid var(--rvr-focus-ring);
+  outline-offset: 2px;
+}
+.rvr-hslider-thumb[data-disabled] {
+  border-color: var(--rvr-dark-edge);
+  background: var(--rvr-light-bevel);
+}
+/* Pop-up menu: square, 1 px outline, black drop edge at right and bottom. */
+.rvr-select {
+  appearance: none;
+  box-sizing: border-box;
+  height: 15px;
+  margin: 0 1px 1px 0;
+  padding: 0 4px;
+  border: 1px solid var(--rvr-outline);
+  border-radius: 0;
+  background: var(--rvr-bevel-light);
+  color: var(--rvr-chrome-text);
+  box-shadow: 1px 1px 0 0 var(--rvr-outline);
+  font-family: var(--rvr-font-geneva);
+  font-size: var(--rvr-geneva-size);
+}
+.rvr-select:disabled {
+  color: var(--rvr-dark-edge);
+  background: var(--rvr-chrome);
+}
+.rvr-select:focus-visible {
+  outline: var(--rvr-focus-ring-width) solid var(--rvr-focus-ring);
+  outline-offset: 2px;
+}
+/* Tabs: square folder tabs above a 1 px outlined page. */
+.rvr-tablist {
+  display: flex;
+  gap: 2px;
+  position: relative;
+  z-index: 1;
+}
+.rvr-tab {
+  box-sizing: border-box;
+  height: 15px;
+  margin: 0 0 -1px;
+  padding: 0 6px;
+  border: 1px solid var(--rvr-outline);
+  border-radius: 0;
+  background: var(--rvr-chrome);
+  color: var(--rvr-chrome-text);
+  font-family: var(--rvr-font-chicago);
+  font-size: var(--rvr-chicago-size);
+  line-height: 13px;
+  cursor: default;
+}
+.rvr-tab[aria-selected='true'] {
+  background: var(--rvr-bevel-light);
+  border-bottom-color: var(--rvr-bevel-light);
+}
+.rvr-tab:focus-visible {
+  outline: var(--rvr-focus-ring-width) solid var(--rvr-focus-ring);
+  outline-offset: 2px;
+}
+.rvr-tabpanel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-sizing: border-box;
+  padding: 8px;
+  border: 1px solid var(--rvr-outline);
+  background: var(--rvr-bevel-light);
+}

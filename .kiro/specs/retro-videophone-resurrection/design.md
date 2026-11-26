@@ -1514,7 +1514,7 @@ apps/web/src/
 - **State.** Zustand stores hold UI state only. Core logic stays in `packages/core`. `layoutStore` (window layout), `sessionStore` (Session state, ICE, reconnecting flag), `settingsStore` (Color_Mode, Compression_Profile, picture, transmission, volume, mute, View_Mode), `chatStore`, `phoneBookStore` (mirrors IndexedDB through `idb`), `restorationStore` (controller state, lag, indicators). Tests set store state directly and render panels with Testing Library.
 - **Accessibility.** Radix primitives supply focus management, roles, and keyboard handling. Skin tokens keep a 4.5:1 text contrast ratio (21.6), and the focus ring is a 2 px high-contrast outline.
 
-### Faithful CU-SeeMe interface (Requirements 2.5 to 2.8, 21, 29)
+### Faithful CU-SeeMe interface (Requirements 2.5 to 2.8, 21, 29, 30)
 
 This section supersedes the "Skin" and "Windows" bullets and the eight-window default layout in "Layout persistence and theme" and "UI component structure" wherever they conflict. Window ids, the `rvr.layout` persistence idea, `contrastRatio`, and `TEXT_PAIRS` stay. The authoritative visual rules, measured values, and file layout are in `.kiro/steering/ui.md`. Reference screenshots stay in the git-ignored `docs/ui-reference/` and are used only for measuring.
 
@@ -1522,45 +1522,72 @@ This section supersedes the "Skin" and "Windows" bullets and the eight-window de
 
 1. Theme: faithful 1990s gray Mac look is the DEFAULT; the Halloween palette becomes an optional theme toggle (a menu item) using the same layout and chrome. Contrast (text pairs >= 4.5:1) and visible focus must hold in BOTH themes.
 2. Platform: Macintosh System 7-era look (checkerboard desktop, top menu bar, pinstriped title bars, close box at left, zoom box at right, grow box at lower right). Not Windows.
-3. Layout: two video windows like cortland-cu-bj.JPG (v1 is two-party). The local and remote windows are titled with the participant display name, falling back to "CU-SeeMe User". When a third party is refused (slot full, Requirement 2) or the signaling server refuses the connection (1008 duplicate id / origin), show a Mac modal dialog titled "Reflector Message" with a document icon, the message "Sorry, maximum number of users exceeded." (or the specific refusal reason for 1008), and a default "OK" button with a double border.
-4. Content: REAL DATA ONLY. No canned names, chat lines, desktop icons or historic directory entries anywhere. Status strips show real fps/kbps/cap values; the Participant List shows real participants (Visible Users = connected participants, Hidden Users and Lurkers counts are 0 in v1) and the real total in the footer; the Chat Window shows real messages. The Finder "Hard Disk" window and desktop icons in the umich screenshot are part of the OS, not CU-SeeMe: omit them. Do not use the Apple logo in the menu bar; use a small generic multicolour application icon instead.
-5. Sizing: a fixed virtual desktop rendered at 1x pixel sizes (640x480, sized so the cortland layout fits with the menu bar), scaled up by a whole-number factor with nearest-neighbour scaling (image-rendering: pixelated / crisp-edges, no fractional scale, no antialiased text) to fit the browser, centred with the checkerboard around it if needed. Default window positions and sizes match the cortland layout mapped onto that desktop; windows stay draggable (react-rnd), keyboard-movable, and the layout persists (Requirement 21). Pointer coordinates must be mapped back through the scale factor.
+3. Layout: two video windows like cortland-cu-bj.JPG (v1 is two-party). The local and remote windows are titled with the participant display name, falling back to the peer identifier and then to "CU-SeeMe User" (never an IP address). When a third party is refused (slot full, Requirement 2) or the signaling server refuses the connection (1008 duplicate id / origin), show a Mac modal dialog titled "Reflector Message" with a document icon, the message "Sorry, maximum number of users exceeded." (or the specific refusal reason for 1008), and a default "OK" button with a double border.
+4. Content: REAL DATA ONLY outside Demo Mode (Requirement 30). No canned names, chat lines, desktop icons or historic directory entries anywhere. Status strips show real fps/kbps/cap values; the Participant List shows real participants (Visible Users = connected participants, Hidden Users and Lurkers counts are 0 in v1) and the real total in the footer; the Chat Window shows real messages. The Finder "Hard Disk" window and desktop icons in the umich screenshot are part of the OS, not CU-SeeMe: omit them. Do not use the Apple logo in the menu bar; use a small generic multicolour application icon instead.
+5. Sizing: the Desktop fills the browser viewport in normal CSS pixels. There is no fixed virtual desktop, no integer scale selection, no `transform` zoom, and no pointer mapping through a scale. Browser zoom and `devicePixelRatio` apply as usual. Canvases, icons, and sprites use `image-rendering: pixelated` / `crisp-edges`, and canvases set `imageSmoothingEnabled = false`. Default windows sit on a 16 px grid below the 20 px menu bar, windows stay draggable and resizable (react-rnd, bounds = the Desktop_Area), keyboard-movable, and the layout persists under a layout version (Requirement 21). Approved by the user on 2026-11-17, replacing the earlier 640x480 scaled desktop.
 6. Reference images may be used locally for measurement and visual comparison but are never committed (docs/ui-reference/ is git-ignored). Fonts must be open-licensed bitmap look-alikes of Chicago (titles, menus, buttons) and Geneva 9 (body), at CSS sizes whose cap and x-heights match the references (see "Font plan"); the former Kenney Pixel font is rejected by Chromium (cmap error) and must be replaced. Font files must have their licence recorded; if no suitable open-licensed font file is available offline, the implementer must stop and ask the user rather than invent or download without approval.
 7. Features the originals do not show (restored-view comparison and lag readout, whiteboard, Picture Adjust, Transmission control, Local window controls, Phone Book) become separate classic windows with the same chrome, opened from the menus (File, Edit, Conference, Participants, plus the theme toggle). Only the reference windows open by default (two video windows, Audio, Chat Window, Participant List). The restored view appears as an additional video window titled with the participant name plus " (Restored)", showing its lag ("Lag 2.4s" / "fallback") in its status strip. Keep Requirement 18 semantics: Authentic_Only = restored window closed; Side_By_Side = remote authentic and restored windows both open; Restored_Only = restored window open and the remote authentic window collapsed. The view-mode switch must still complete within 200 ms.
 
-**Pure core (in `packages/core/src/theme.ts` and `packages/core/src/desktop.ts`).**
+**Pure core (in `packages/core/src/theme.ts` and `packages/core/src/desktop.ts`).** The Desktop has no fixed size. Every function that needs bounds takes the current viewport or the Desktop_Area as an argument, so the helpers stay pure and testable without a DOM.
 
 ```typescript
-const DESKTOP = { width: 640, height: 480 } as const;
-const MENU_BAR_HEIGHT = 20;                       // 19 px bar + 1 px black line
+const MENU_BAR_HEIGHT = 20;                       // 19 px bar + 1 px black line; Desktop_Area starts at y = 20
+const MIN_VIEWPORT = { width: 320, height: 240 } as const;   // smallest viewport the layout guarantees; below it the page scrolls
+const LAYOUT_VERSION = 3;                         // bumped from 2 (fixed 640x480 desktop); older versions are dropped
+const VU_SEGMENTS = 24;                           // 2 px blocks in the Audio panel level meter
 type ThemeId = 'classic' | 'halloween';
-type MacWindowId = WindowId | 'restored' | 'participants';   // adds to the eight existing ids
-interface MacRect { x: number; y: number; width: number; height: number; collapsed: boolean }
+type MacWindowId = WindowId | 'remote' | 'restored' | 'participants';   // adds to the eight existing ids
+interface Rect { x: number; y: number; width: number; height: number }
+interface MacRect extends Rect { collapsed: boolean }
 
-declare function chooseScale(viewportW: number, viewportH: number): number;      // integer >= 1
-declare function desktopOrigin(viewportW: number, viewportH: number, scale: number): { x: number; y: number };
-declare function toDesktop(clientX: number, clientY: number, origin: { x: number; y: number }, scale: number): { x: number; y: number };
-declare function toClient(dx: number, dy: number, origin: { x: number; y: number }, scale: number): { x: number; y: number };
+declare function desktopArea(viewport: { width: number; height: number }): Rect;   // { x: 0, y: 20, width: vw, height: vh - 20 }
+declare function fitIntoView(r: Rect, area: Rect): Rect;
+declare function fitLayout(l: Record<MacWindowId, MacRect>, area: Rect): Record<MacWindowId, MacRect>;
 declare function defaultMacLayout(): Record<MacWindowId, MacRect>;
-declare function cascade(n: number, size: { width: number; height: number }): { x: number; y: number };
+declare function cascade(n: number, size: { width: number; height: number }, area: Rect): Rect;
+declare function toggleZoom(r: MacRect, defaultRect: Rect, previous: Rect | null): { rect: MacRect; previous: Rect | null };
+declare function visibleHeight(r: MacRect): number;           // title bar height when collapsed, else height
+declare function saveMacLayout(l: StoredLayout): string;        // { version: LAYOUT_VERSION, layout, open }
+declare function loadMacLayout(s: string | null): StoredLayout | null;   // null for missing, bad JSON, or any other version
 declare function windowsForViewMode(mode: ViewMode, open: ReadonlySet<MacWindowId>): { open: ReadonlySet<MacWindowId>; collapsed: ReadonlySet<MacWindowId> };
 declare function statusStrips(s: StripStats): { strip1: string; strip2: string };
-declare function windowTitle(kind: 'local' | 'remote' | 'restored', displayName: string | null): string;
+declare function looksLikeIp(s: string): boolean;              // IPv4, IPv6 literal, or host:port with such a host
+declare function windowTitle(kind: 'local' | 'remote' | 'restored', who: { displayName?: string | null; peerId?: string | null }): string;
 declare function participantRows(participants: ReadonlyArray<ParticipantInfo>): ParticipantListModel;
 declare function filterChat(msgs: ReadonlyArray<ChatMessage>, filter: 'all' | 'public' | 'private'): ChatMessage[];
-declare function dbToGain(db: number): number;       // -30 dB and below -> 0, else 10^(db/20), db clamped to [-30, 10]
+declare function clampDb(db: number): number;                 // clamp into [-30, 10]
+declare function dbToGain(db: number): number;                // -30 dB and below -> 0, else 10^(db/20), db clamped to [-30, 10]
+declare function transmitting(s: { muted: boolean; pttMode: boolean; held: boolean }): boolean;
+declare function levelToSegments(rms: number, segments?: number): number;   // 0..VU_SEGMENTS
+declare function parsePeerId(input: string): string | null;    // trimmed id when it passes the signaling identifier rules, else null
 declare function reflectorMessage(r: { kind: 'slot_full' } | { kind: 'closed'; code: number; reason: string }): string | null;
 ```
 
 ```text
-FUNCTION chooseScale(vw, vh) -> Int:
-  RETURN max(1, floor(min(vw / 640, vh / 480)))
+FUNCTION desktopArea(v) -> Rect:
+  RETURN { x: 0, y: MENU_BAR_HEIGHT, width: max(v.width, MIN_VIEWPORT.width), height: max(v.height, MIN_VIEWPORT.height) - MENU_BAR_HEIGHT }
 
-FUNCTION desktopOrigin(vw, vh, s) -> Point:
-  RETURN (floor((vw - 640*s) / 2), floor((vh - 480*s) / 2))     // may be negative only when the viewport is smaller than 640x480
+FUNCTION fitIntoView(r, a) -> Rect:                     // move first, shrink only when larger than the area
+  w = min(r.width, a.width);  h = min(r.height, a.height)
+  x = clamp(r.x, a.x, a.x + a.width - w);  y = clamp(r.y, a.y, a.y + a.height - h)
+  RETURN { x, y, width: w, height: h }
 
-FUNCTION toDesktop(cx, cy, o, s) -> Point:  RETURN ((cx - o.x) / s, (cy - o.y) / s)
-FUNCTION toClient(dx, dy, o, s) -> Point:   RETURN (dx * s + o.x, dy * s + o.y)
+FUNCTION cascade(n, size, a) -> Rect:                   // n = 0 for the first secondary window without a stored position
+  RETURN fitIntoView({ x: 40 + 16*n, y: 40 + 16*n, ...size }, a)
+
+FUNCTION loadMacLayout(s) -> StoredLayout | null:
+  parse s as JSON, on any error RETURN null
+  IF parsed.version != LAYOUT_VERSION OR shape is invalid THEN RETURN null     // older layouts are dropped, not converted
+  RETURN parsed
+
+FUNCTION windowTitle(kind, who) -> String:
+  name = first of [trim(who.displayName), trim(who.peerId)] that is non-empty AND NOT looksLikeIp(it), else "CU-SeeMe User"
+  RETURN name + (kind == 'restored' ? " (Restored)" : "")
+
+FUNCTION levelToSegments(rms, n = VU_SEGMENTS) -> Int:  // monotonic, bounded
+  IF NOT finite(rms) OR rms <= 0 THEN RETURN 0
+  db = clamp(20 * log10(rms), -60, 0)                   // dBFS, floor at -60
+  RETURN clamp(floor((db + 60) / 60 * n), 0, n)
 
 FUNCTION windowsForViewMode(mode, open) -> (open', collapsed):
   Authentic_Only: open' = open MINUS {restored};            collapsed = {}
@@ -1573,71 +1600,153 @@ FUNCTION statusStrips(s) -> (strip1, strip2):
   // restored window strip 2 is "Lag " + lag.toFixed(1) + "s" or "fallback" instead of the Receiving text
 ```
 
-`fps`, `kbps`, and the connection state come from the existing receive statistics (`getStats` via `SessionManager`) and the caps from `settingsStore` transmission values. A missing statistic is `0`.
+`fps`, `kbps`, and the connection state come from the existing receive statistics (`getStats` via `SessionManager`) and the caps from `settingsStore` transmission values. A missing statistic is `0`. Nothing in `statusStrips`, `windowTitle`, or `participantRows` reads an address from ICE candidates or stats, and `looksLikeIp` filters peer identifiers and display names that look like addresses (Requirement 29.55).
 
-**Virtual desktop scaler.** `desktop/VirtualDesktop.tsx` renders a 640 by 480 `div` with the checkerboard background (`background-image` generated from a 2 by 2 px data URI of `#a0a0a0` and `#606060`, `image-rendering: pixelated`). A `ResizeObserver` on `window` feeds `chooseScale`, and the root gets `transform: scale(n)` with `transform-origin: 0 0` at the pixel position from `desktopOrigin`. The page behind it uses the same checkerboard so the area around the desktop is checkered. Fractional scales never occur because `n` is an integer. When the viewport is smaller than 640 by 480 the scale is 1 and the page scrolls. The scale and origin are provided by a React context. `react-rnd` receives `scale={n}` so drag and resize deltas are divided by `n`, and any code that reads `PointerEvent.clientX/Y` (menus, slider drags, keyboard-less pointer hit tests) calls `toDesktop`. Canvases set `imageSmoothingEnabled = false`.
+**Desktop.** `desktop/Desktop.tsx` replaces the virtual desktop. It is a `position: fixed; inset: 0` element that fills the viewport in normal CSS pixels, with the 1 px checkerboard (`background-image` from a 2 by 2 px `data:` tile of the `--rvr-desktop-a` and `--rvr-desktop-b` tokens, `background-size: 2px 2px`, `image-rendering: pixelated`, origin at the viewport top left). It applies no `transform`, no zoom, and no scale. Browser zoom and `devicePixelRatio` change the CSS viewport size and the browser does the rest. Inside it are two children: `MenuBar` (the top 20 px) and the **Desktop_Area**, an absolutely positioned `div` at `top: 20px` with `left`, `right`, and `bottom` 0 and `overflow: hidden`. The Desktop_Area is the `react-rnd` `bounds="parent"` of every window. A `ResizeObserver` on the Desktop_Area publishes its size to `desktopStore` (`area: Rect`), and below `MIN_VIEWPORT` the Desktop gets that minimum size and the page scrolls. Layout rects are stored in Desktop coordinates (the y of the first window row is 36, below the 20 px bar), so `RndWindow` subtracts `MENU_BAR_HEIGHT` from y when it hands a position to `react-rnd` and adds it back on drag and resize stop. Pointer handling needs no mapping: `react-rnd` receives the default `scale` of 1, so the window edge stays under the pointer to within 1 CSS pixel (29.4). Canvases set `imageSmoothingEnabled = false` on every 2D context, and canvases, icons, and sprites use `image-rendering: pixelated` with a `crisp-edges` fallback (29.3).
 
-**Mac window chrome.** `windows/MacWindow.tsx` is a presentational component over `RndWindow`: props `title`, `active`, `resizable`, `collapsed`, `onClose`, `onZoom`, and children. It renders the 1 px black outline, the 18 px title bar (pinstripes are a 1 by 2 px `data:` PNG tile repeated vertically, with no gradient), a title plate in the Chicago-role font, an 11 by 11 close box at the left, an 11 by 11 zoom box at the right, and a 15 by 15 grow box when `resizable`. Title bar, close box, and zoom box are focusable buttons with accessible names ("Close <title>", "Zoom <title>"). The keyboard move (8 px) and resize (Shift) of the existing `RndWindow` stay. `RndWindow` clamps every window inside the desktop. The zoom box toggles `collapsed` for fixed-size windows (no grow box) and toggles between default and previous rect for resizable ones. Z-order and active state come from `layoutStore.order`.
+**Mac window chrome.** `windows/MacWindow.tsx` is a presentational component over `RndWindow` with the props `title`, `active`, `resizable`, `collapsed`, `onClose`, `onZoom`, and children. All colors come from theme tokens (no hex in components). Measured Classic values:
 
-**Layout store.** `layoutStore` keeps `layout: Record<MacWindowId, MacRect>`, `open: MacWindowId[]`, and `order`. The persisted key becomes `rvr.layout.v2` with `{ version: 2, layout, open }`. On load, a missing key or an old `rvr.layout` value (version 1, pixel layout of the earlier look) is ignored and the defaults are used. `defaultMacLayout()` returns the table below, and the existing `saveLayout` and `loadLayout` round trip (Property 35) is kept for the version 2 shape through new `saveMacLayout` and `loadMacLayout`.
+- *Frame.* A 1 px `#000000` outline plus a 1 px black drop edge at the right and bottom (two extra pixel lines, no blur).
+- *Title bar (active), top down.* One row of `#ccccff`, alternating rows of `#eeeeee` and `#777777` (pinstripe, drawn as a 1 by 2 px `data:` tile repeated vertically, no gradient), one row of `#a3a3d7`, and one black row, 18 px in total. The title sits on an `#eeeeee` plate centred in the bar, in the Chicago-role font (29.44).
+- *Title bar (inactive).* A flat `#eeeeee` bar with a `#555555` title (`#777777` text fails 4.5:1). Active state comes from `layoutStore.order`, and the first window in the order is active.
+- *Boxes.* An 11 by 11 close box at the left and an 11 by 11 zoom box at the right, and a 15 by 15 grow box at the lower right when `resizable`, with the nested-squares glyph. Close box, zoom box, and the title bar are focusable and named ("Close <title>", "Zoom <title>"). Enter on the close box closes the window without ending the Session (21.12). The keyboard move and resize of `RndWindow` stay (arrow keys 8 px, Shift 8 px, 21.14), clamped to the Desktop_Area.
+- *Zoom.* `toggleZoom` collapses a fixed-size window to the title bar and restores it. For a resizable window it toggles between the default size and the previous size (29.10, 29.11).
+
+**Controls.** Glyphs and chrome pieces are 1-bit sprites defined once as rows of palette letters in `ui/sprites.ts` (close, zoom, and grow glyphs, scrollbar arrows, document icon, speaker and microphone icons, disclosure triangle, application icon). A `PixelSprite` component renders a sprite as inline SVG made of `<rect>` runs with `shape-rendering="crispEdges"` and `fill="var(--rvr-...)"`, so both themes recolour sprites from tokens and nothing is blurred or fractional.
+
+- *Buttons.* 13 px high text buttons (Filter 35 px, Reset 36 px, Config 38 px wide) with a `#cccccc` face, 1 px black outline, `#ffffff` top-left bevel and `#777777` bottom-right bevel. In the `:active` and `aria-pressed` state the bevel is inverted and the label moves 1 px down and right with `transform: translate(1px, 1px)` on the label (integer pixels, 29.46). The held Talk and Push to Talk buttons use the same pressed state (29.50).
+- *Default button ring.* A `DefaultButtonRing` wrapper adds a 3 px black ring around the default button of a dialog. Its corners are cut with a `clip-path: polygon(...)` made of 1 px steps (a 3 px radius drawn as stairs), so there is no `border-radius` and no antialiasing. It is used by Connect, OK in the Reflector Message, and the Phone Book call dialog.
+- *Scrollbar.* `ui/MacScrollbar.tsx` renders a 15 px wide `role="scrollbar"` column over a native scroller with `scrollbar-width: none`. Track `#dddddd` with a `#777777` dot every 4 px (a 4 by 4 `data:` tile), 1 px black borders, a white thumb with a 1 px black border, and 15 by 15 arrow buttons whose black arrow glyphs are sprites. An inactive window renders an empty track with no thumb (29.47). The same component serves the Chat Window, the Participant List, and the Phone Book list.
+
+**Layout store.** `layoutStore` keeps `layout: Record<MacWindowId, MacRect>`, `open: MacWindowId[]`, and `order`. It persists `{ version: 3, layout, open }` under `rvr.layout.v3`. `defaultMacLayout()` returns the table below. The window ids stay as they are, `remote` is the right video window, and `local` remains the Local controls window.
 
 | Window | x | y | width | height | Open by default |
 | --- | --- | --- | --- | --- | --- |
-| video (local, left) | 156 | 48 | 162 | 186 | yes |
-| remote video (right) | 397 | 58 | 162 | 186 | yes |
-| audio | 52 | 187 | 96 | 222 | yes |
-| talk (Chat Window) | 181 | 252 | 402 | 149 | yes |
-| participants | 331 | 292 | 204 | 82 | yes |
-| restored | 478 | 48 | 162 | 186 | no |
+| video (local) | 16 | 36 | 162 | 186 | yes |
+| remote video | 194 | 36 | 162 | 186 | yes |
+| audio | 372 | 36 | 96 | 222 | yes |
+| talk (Chat Window) | 16 | 238 | 402 | 149 | yes |
+| participants | 434 | 238 | 204 | 82 | yes |
+| restored | cascade | cascade | 162 | 186 | no |
 | phonebook | cascade | cascade | 260 | 300 | no |
 | picture, transmission, local, whiteboard | cascade | cascade | per window | per window | no |
 
-The cortland coordinates map to the desktop with the offset (48, 44). The local window id stays `video` for the left window and `local` is the Local controls window, so existing ids are not renamed. A new id `remote` is added to `MacWindowId` for the right video window. Measured values and the tolerance are in the steering file. Not measured: the exact red level-bar color and the icon glyph shapes of the Participant List (the implementer draws them as 1-bit sprites from the umich screenshot at native size), and the Chat Window grow box glyph.
+These are 16 px margins below the 20 px bar. The five default windows reach x = 638 and y = 387, so they fit any viewport of 639 by 387 or more unchanged.
 
-**Menu bar and menu model.** `menus/menuModel.ts` is pure data: `Menu = { id, label, items: MenuItem[] }`, `MenuItem = { id, label, kind: 'action' | 'checkbox' | 'radio' | 'separator', checked?, disabled?, shortcut? }`. A pure function `buildMenus(state)` derives the items from application state, so tests need no DOM.
+- *Migration.* `loadMacLayout` returns `null` for a missing key, bad JSON, or a `version` other than 3, and the store then uses the defaults. The old `rvr.layout` and `rvr.layout.v2` values (coordinates in the earlier fixed desktop) are not converted. The store deletes both keys on first load (21.18).
+- *Fit into view.* On load, after every viewport resize (including browser zoom), and when a secondary window opens, the store applies `fitLayout(layout, area)`. A window that does not fit is moved into the Desktop_Area and is shrunk only when it is larger than the Desktop_Area (21.16). Only a user drag, resize, or zoom writes a new rect to localStorage, so a temporarily small viewport does not permanently shrink the saved layout.
+- *Cascade.* A secondary window with no stored rect opens at `cascade(n, size, area)`: (40, 40) for the first and 16 px right and down for each further one, kept inside the Desktop_Area (21.17). `n` is the count of open secondary windows without a stored rect.
+- *Video windows.* The video window ids use `resizable: true` like every other window, and a minimum outer size of 96 by 64. The 160 by 120 canvas is drawn at its native size and stretched to the content box with `image-rendering: pixelated` (nearest-neighbour, 21.19). Property 8 (aspect ratio) still applies to the decoded frame, and the window may be resized to any aspect while the image box keeps the frame aspect ratio.
 
-| Menu | Items |
+**Menu bar and menu model.** `menus/menuModel.ts` is pure data: `Menu = { id, label, items: MenuItem[] }`, `MenuItem = { id, label, kind: 'action' | 'checkbox' | 'radio' | 'separator', checked?, disabled?, shortcut? }`. A pure function `buildMenus(state)` derives the items from application state (`sessionActive`, `demo`, `viewMode`, `restorationEnabled`, `matchedFrame`, `open`, `theme`), so tests need no DOM.
+
+| Menu | Items (action id) |
 | --- | --- |
-| (app icon) | decorative generic multicolour icon, no menu |
-| File | Phone Book..., Hang Up (disabled unless a Session exists) |
-| Edit | Picture Adjust..., Local Window... |
+| (app icon) | decorative generic multicolour icon sprite, no menu |
+| File | Connect... (`file.connect`), Phone Book... (`file.phonebook`), Demo Mode checkbox (`demo.toggle`), Hang Up (`file.hangup`, disabled unless a Session exists) |
+| Edit | Picture Adjust... (`edit.picture`), Local Window... (`edit.local`) |
 | Conference | Transmission Control..., Whiteboard..., View mode radio items Authentic Only, Side By Side, Restored Only (disabled except Authentic Only when restoration is disabled), Matched Frame checkbox |
 | Participants | checkbox items for Video windows, Audio, Chat Window, Participant List, and Restored Window, showing which windows are open |
+| right of the menus | "Demo" label (text, not a menu) while Demo Mode is on |
 | right edge | Theme item, label "Theme: Classic" or "Theme: Halloween", toggles on activation |
 
-`menus/MenuBar.tsx` renders the 19 px bar. Menus open on pointer press and on Enter, Space, or Down Arrow, follow Left/Right/Up/Down, close on Escape, use `role="menubar"`, `menu`, `menuitem`, `menuitemcheckbox`, and `menuitemradio`, and a roving tabindex. Activating a window item calls `layoutStore.open(id)` (which also focuses it), and activating a view mode item calls `settingsStore.setViewMode`, which applies `windowsForViewMode` in the same store transaction so the visible result changes in one render (Requirement 18.3 and 29.23 within 200 ms).
+`menus/MenuBar.tsx` renders the 19 px bar plus its 1 px black line. Menus open on pointer press and on Enter, Space, or Down Arrow, follow Left/Right/Up/Down, close on Escape, use `role="menubar"`, `menu`, `menuitem`, `menuitemcheckbox`, and `menuitemradio`, and a roving tabindex (29.43).
+
+*Wiring into App.* `app/App.tsx` renders `<Desktop>` containing `<MenuBar menus={buildMenus(state)} onAction={dispatchMenuAction} />` and `<WindowHost />`. `dispatchMenuAction(id)` lives in `menus/menuActions.ts` as a plain map from action id to handler, so every id in the model has exactly one handler (a unit test asserts that the two key sets are equal):
+
+- `file.connect` sets `dialogStore.connectOpen = true`, which shows `ConnectDialog`.
+- `file.phonebook`, `edit.picture`, `edit.local`, `conf.transmission`, `conf.whiteboard`, and the Participants checkboxes call `layoutStore.open(id)` or `close(id)`, which also focuses the window (21.11).
+- `file.hangup` calls `SessionManager.hangUp()`.
+- `demo.toggle` calls `demoStore.toggle()` (see "Demo Mode").
+- `view.*` calls `settingsStore.setViewMode`, which applies `windowsForViewMode` in the same store transaction so the visible result changes in one render and within 200 ms (18.3, 29.23).
+- `theme.toggle` flips `settingsStore.theme` and persists it (21.7, 21.8).
+
+**Connect dialog.** `dialogs/ConnectDialog.tsx` is a Radix `Dialog` (modal, focus trapped, focus returns to the menu item on close) in Mac chrome. It holds a single-line white text field with a 1 px black border for the peer identifier of the other caller, a default "Connect" button drawn with `DefaultButtonRing`, and a "Cancel" button. Enter activates Connect, Escape activates Cancel, and Tab cycles between the field and the two buttons (29.51 to 29.53). Connect passes the field value through `parsePeerId` (the same identifier rules as the signaling schema) and, when valid, calls the existing `SessionManager.startCall({ id, name: null })` that the Phone Book Call action also uses, so there is one call start path (29.54). An invalid or empty value keeps the dialog open, marks the field `aria-invalid`, and shows no network activity. In Demo Mode, Connect starts the simulated call (see "Demo Mode") and no real `startCall` runs.
 
 **Reference windows.**
 
-- *Video window (`VideoPanel`).* Title strip with `windowTitle`. A 160 by 120 canvas. Status strip 1 (22 px) holds two 16 px icon buttons (picture adjust, transmission) as in the reference and the text from `statusStrips().strip1`. Status strip 2 (24 px) holds `strip2`. The local window shows outgoing statistics (frame rate and bitrate measured by `TransmissionPanel`'s existing probe) and the remote window shows incoming statistics. The text uses the Geneva-role font at 9 px.
+- *Video window (`VideoPanel`).* Initial outer size 162 by 186, resizable. Title strip (18 px) with `windowTitle(kind, { displayName, peerId })`: the participant display name, else the peer identifier, else "CU-SeeMe User", and never an IP address (29.13, 29.55). A 160 by 120 canvas (nearest-neighbour when the window is resized). Status strip 1 (22 px) holds two 16 px icon buttons (picture adjust, transmission) as in the reference and the text from `statusStrips().strip1`. Status strip 2 (24 px) holds `strip2`. The local window shows outgoing statistics (frame rate and bitrate measured by `TransmissionPanel`'s existing probe) and the remote window shows incoming statistics. A strip with no statistics yet shows `0 fps` and `0 Kbps`. The text uses the Geneva-role font at 8 px.
 - *Restored window.* Same structure, title `windowTitle('restored')`, canvas fed by the restored pane of the composer from task 15. Strip 2 shows `Lag 2.4s` from `restorationStore.lag` rounded to one decimal, or `fallback` when the restored pane shows the Authentic_Signal, and the rate-limited and unavailable indicators from task 19.6 move into strip 1 text. It is created and destroyed by `windowsForViewMode`.
-- *Audio panel (`AudioPanel`).* 96 by 222. A speaker button and a microphone button (toggle buttons, `aria-pressed`) above two vertical `role="slider"` controls with tick labels +10, 0, -10, -20, -30 (`aria-valuemin=-30`, `aria-valuemax=10`, `aria-valuenow` in dB, arrow keys step 1 dB, Page keys step 10 dB). The speaker slider writes `settingsStore.outputGainDb`, applied to the remote playback `GainNode` with `dbToGain`. The mic slider writes `micGainDb`, applied to the microphone `GainNode` before the LPC-10 encoder. The existing `volume` and `muted` fields are derived (`volume = min(1, dbToGain(outputGainDb))`) so the Requirement 5 tests keep working. Below: a "Push to Talk" button, and a tab row "PTT | Lurkers | >". The PTT tab toggles `pttMode`. With `pttMode` on, the microphone track is enabled only while the Push to Talk button is pressed with the pointer or held with the Space key. With it off, the button is disabled with an accessible description. The Lurkers tab and the arrow are disabled with the description "Not available in this version". The input and output level meters from Requirement 5.1 are drawn inside the slider tracks as 1 px bars.
+- *Audio panel (`AudioPanel`).* 96 by 222. A speaker button and a microphone button (toggle buttons, `aria-pressed`) above two vertical `role="slider"` controls with tick labels +10, 0, -10, -20, -30 (`aria-valuemin=-30`, `aria-valuemax=10`, `aria-valuenow` in dB, arrow keys step 1 dB, Page keys step 10 dB). The speaker slider writes `settingsStore.outputGainDb`, applied to the remote playback `GainNode` with `dbToGain`. The mic slider writes `micGainDb`, applied to the microphone `GainNode` before the LPC-10 encoder. The existing `volume` and `muted` fields are derived (`volume = min(1, dbToGain(outputGainDb))`) so the Requirement 5 tests keep working. The speaker and microphone buttons mute playback and microphone transmission.
+  - *VU meter.* A column of `VU_SEGMENTS` (24) discrete blocks, each 2 px high, drawn as `PixelSprite` rects with no smooth bar (29.49). The level comes from the real microphone: an `AnalyserNode` on the post-gain microphone `MediaStreamAudioSourceNode` (`fftSize` 1024) is read with `getFloatTimeDomainData` once per animation frame, the RMS of the samples is computed, and `levelToSegments(rms)` maps it to a segment count (RMS to dBFS, floored at -60 dB, linear across the segments). A muted or absent microphone reads RMS 0 and lights no segment. The meter reads the signal only and never sits in the encode path, so the authentic path is not delayed (Property 21). The remote level meter of Requirement 5.1 uses the same mapping on the playback side.
+  - *Talk button.* Below the meter, a "Talk" button (labelled "Push to Talk" while PTT mode is on). With `pttMode` on, the microphone track is enabled only while the button is pressed with the pointer or held with the Space key, and `transmitting({ muted, pttMode, held })` decides. The button shows the pressed state while held (pointer down or Space down) and releases on pointer up, pointer cancel, blur, or key up, so a lost pointer never leaves the microphone open (29.34, 29.50). With `pttMode` off, the button is disabled with an accessible description.
+  - *Tabs.* A tab row "PTT | Lurkers | >". The PTT tab toggles `pttMode`. The Lurkers tab and the arrow are disabled with the description "Not available in this version" (29.36).
 - *Chat Window (`TalkPanel` presented as the Chat Window).* 402 by 149. Pinstriped title "Chat Window". Transcript with Geneva 9, bold sender name followed by a colon and the text, real `chatStore` messages passed through `filterChat`. A 15 px scrollbar built from a native scroller with `scrollbar-width: none` and a custom `role="scrollbar"` column so the arrow buttons and the dotted thumb match the reference. A divider and the entry area (a single-line text input that grows to the entry area, with the same 15 px arrow strip, which scrolls the entry). Bottom row: Filter (35 px), Reset (36 px), Config (38 px), 13 px high, and the grow box. Filter opens a three-item menu (All, Public, Private) with the same menu component. The send visibility follows the filter (Requirement 29.29). Reset calls `chatStore.clearView()` which clears only the local displayed transcript. Config is disabled with `aria-describedby` pointing at the text "Not available in this version". The 1000 character limit (Requirement 6.5) stays in the entry validation.
 - *Participant List (`ParticipantListPanel`).* 204 by 82 in the default layout and resizable. Rows are built by `participantRows`: a header "Visible Users (N)" with a disclosure triangle (a `button` with `aria-expanded`), followed by one row per connected participant (local and remote), then "Hidden Users (0)" and "Lurkers (0)" headers with no rows, then the footer "N participants" ("1 participant" for one). Each row has the video icon cell, the speaker cell (lit while that participant is transmitting audio, from the existing level meter), and the display name. Rows alternate `#cccccc` and `#dddddd`. Hidden and lurker groups are always empty in v1 because the data model has no such state.
 
 **Reflector Message dialog.** `panels/ReflectorDialog.tsx` is a Radix `AlertDialog` (modal, focus trapped) in Mac chrome: a title bar "Reflector Message", a 32 by 32 document icon, the message text, and an "OK" button with a second square outline (double border). Enter activates OK. A zustand `reflectorStore` holds the current message. `reflectorMessage` maps `{ kind: 'slot_full' }` to "Sorry, maximum number of users exceeded." and a 1008 close to the reason string the Signaling_Server sent (or, when the reason is empty, "The reflector refused the connection."). Other close codes produce `null` and keep the existing reconnect handling. The signaling client calls the store when the WebSocket closes with code 1008, and `SessionManager` calls it when `addSlot` returns `SLOT_FULL` for an incoming offer (the offer is declined). The existing `CallerIdDialog` and `sonner` toasts stay for incoming calls and missed calls but use the same chrome.
 
-**Phone Book in Mac chrome.** `PhoneBookPanel` keeps its store, validation, and IndexedDB logic and changes only the structure to the layout of the Windows reference dialog: a "Directory Services" button (disabled in v1), a list box with a Mac scrollbar, buttons New..., Remove, Edit... under the list, a "Nickname" group on the right with Name (read-only text), Address (text input), Send Video and Receive Video checkboxes, Conference ID and Password inputs, and the buttons Call, Close, Help at the bottom. Directory Services, Send Video, Receive Video, Conference ID, Password, and Help are present and disabled with a description, because the contact model of Requirement 19 stores name and address only. New... and Edit... open the existing add and edit form as a Mac dialog. Windows chrome is never reproduced.
+**Phone Book in Mac chrome.** `PhoneBookPanel` keeps its store, validation, and IndexedDB logic and changes only the structure to the layout of the Windows reference dialog: a "Directory Services" button (disabled in v1), a list box with a Mac scrollbar, buttons New..., Remove, Edit... under the list, a "Nickname" group on the right with Name (read-only text), Address (text input), Send Video and Receive Video checkboxes, Conference ID and Password inputs, and the buttons Call, Close, Help at the bottom. Directory Services, Send Video, Receive Video, Conference ID, Password, and Help are present and disabled with a description, because the contact model of Requirement 19 stores name and address only. New... and Edit... open the existing add and edit form as a Mac dialog. Windows chrome is never reproduced. In Demo Mode the list comes from the in-memory demo phone book (see "Demo Mode").
 
-**Secondary windows.** `WindowHost` renders every id in `layoutStore.open`. Picture Adjust, Transmission Control, Local, Whiteboard, and Phone Book are lazy per window (the Whiteboard keeps its Excalidraw lazy import, Requirements 20.7 and 20.8). Their content components keep their logic and are restyled to the same control set (13 px buttons, Mac checkboxes and radio buttons, Mac sliders), with no shadcn default radius. Opening happens through the menu model (Requirement 21.11). New windows get `cascade(n)` positions clamped inside the desktop.
+**Secondary windows.** `WindowHost` renders every id in `layoutStore.open`. Picture Adjust, Transmission Control, Local, Whiteboard, and Phone Book are lazy per window (the Whiteboard keeps its Excalidraw lazy import, Requirements 20.7 and 20.8). Their content components keep their logic and are restyled to the same control set (13 px buttons, Mac checkboxes and radio buttons, Mac sliders), with no shadcn default radius. Opening happens through the menu model (Requirement 21.11). New windows get `cascade(n, size, area)` positions inside the Desktop_Area.
 
 **Themes.** `packages/core/src/theme.ts` exports `THEMES: Record<ThemeId, Record<ThemeColorToken, string>>` and `TEXT_PAIR_TOKENS` per theme. Token names are shared, so a theme change swaps CSS variable values on the `html` element through a `data-theme` attribute and changes no geometry. Classic values (measured): desktop `#a0a0a0` and `#606060`, menu bar `#ffffff`, text `#000000`, panel face `#cccccc`, light bevel `#dddddd`, stripe light `#eeeeee`, highlight `#ffffff`, stripe and shadow `#777777`, dark edge `#555555`, icon shadow `#666666`, icon navy `#333366`, selection `#ccccff`, selection shade `#a3a3d7`, inactive title text `#555555`, focus ring `#000000` with a 2 px `#ffffff` inner line. Halloween keeps its existing tokens (`THEME_COLORS`: background `#0a0a0f`, surface `#16121f`, orange `#ff7a1a`, purple `#b794f6`, green `#39ff14`, focus ring `#ffd400`) applied to the same roles: desktop checker `#0a0a0f` and `#16121f`, panel face `#16121f` with text `#f2eee6`, title stripes purple on `#4b1d7a`, selection `#4b1d7a`. Every pair is listed in `TEXT_PAIR_TOKENS` for its theme, and the focus ring contrast against the adjacent surface is checked at 3:1 or higher. The theme id is stored in `settingsStore.theme`. `scripts/gen-theme-css.ts` writes both token sets into `theme.generated.css` under `:root[data-theme="classic"]` and `:root[data-theme="halloween"]`. The Excalidraw whiteboard uses its light theme with Classic tokens and the dark theme with Halloween tokens.
 
 **Font plan.** Two font families are declared with `@font-face` in `apps/web/src/styles/fonts.css`: `RvrChicago` (Chicago role: menus, titles, buttons) is Pixel Operator (`PixelOperator.ttf`, CC0) at a 16 px CSS size, and `RvrGeneva` (Geneva role: transcript, status strips, Participant List, slider labels) is Pixel Operator 8 (`PixelOperator8.ttf`, with `PixelOperator8-Bold.ttf` for weight 700, CC0) at an 8 px CSS size. The sizes are exposed as `--rvr-chicago-size: 16px` and `--rvr-geneva-size: 8px`. They are chosen so that the cap height and x-height measured in Chromium at 1x equal the reference (Chicago: cap 9 px, x 7 px; Geneva 9: cap 7 px, x 5 px, measured against `umich-chatwin.gif`), and the text renders in pure black and white pixels. Pixel Operator glyphs are narrower than Chicago ("Chat Window" is about 73 px against about 88 px in the reference), so window, title, and button widths come from the reference measurements and the text is centred inside them; windows are never shrunk to fit the text. ChicagoFLF (public domain) was evaluated and rejected: it is an outline font and never renders crisply in Chromium (71 to 110 grey levels at 11 to 16 px). The files are TTF because no offline WOFF2 converter is available. The font family token in `packages/core/src/theme.ts` names the `RvrChicago` and `RvrGeneva` roles (the earlier `'RvrPixel'` value is replaced), and `theme.generated.css` is regenerated from it. All font files live in `apps/web/src/assets/fonts/` and are recorded in its `README.md` with source URL and licence. Rules: integer pixel sizes only, `font-smooth: never`, `-webkit-font-smoothing: none`, `text-rendering: optimizeSpeed`, `font-display: block`, and `document.fonts.ready` awaited by the e2e fixture. Kenney Pixel (`kenpixel.ttf`) is removed because Chromium rejects it (cmap error). No font file is invented or downloaded without the user's approval: if the implementer cannot find suitable open-licensed files that are already available offline, the font task stops and asks the user. A unit test loads each declared family through `FontFace` in Playwright and asserts `status === 'loaded'`, and a licence test asserts that each file in the fonts directory has an entry in the README.
 
-**Visual verification approach.** The references are never compared pixel by pixel because their content differs. Playwright (Chromium with fake media and a fixed test pattern) takes baseline screenshots of our own UI at 1x (viewport 640 by 480) and at 2x (viewport 1280 by 960), in both themes, with fonts loaded and animations disabled, and asserts geometry with `getBoundingClientRect` against the default layout table and the measured chrome sizes (menu bar 19 px, title bar 18 px, video 160 by 120, scrollbar 15 px, buttons 13 px high) with a tolerance of 1 px. Pure-function properties cover scale, mapping, layout, view-mode mapping, status text, and contrast.
+**Visual verification approach.** The references are never compared pixel by pixel because their content differs. Playwright (Chromium with fake media) runs in Demo Mode (`?demo=1`), so the data, the test pattern, and the simulated restored view are the same on every run (30.9). The fixture awaits `document.fonts.ready`, disables CSS animations, and installs the Playwright clock (`page.clock`) so the demo clock and the test pattern frame are fixed. Baseline screenshots of our own UI live in `apps/web/e2e/__screenshots__/`, are taken at a 1280 by 800 viewport and a 640 by 400 viewport (the default layout is unchanged from 639 by 387), in both themes. Geometry assertions use `getBoundingClientRect` against the default layout table and the measured chrome sizes (menu bar 19 px, title bar 18 px, video image 160 by 120, scrollbar 15 px, buttons 13 px high) with a tolerance of 1 px. Playwright also checks that the Desktop covers the viewport with no transform. No test compares pixels to files in `docs/ui-reference/`. Pure-function properties cover layout, fit-into-view, view-mode mapping, status text, titles, VU segments, demo data, and contrast.
 
 **Component structure additions.**
 
 ```text
 apps/web/src/
-  desktop/VirtualDesktop.tsx, scale.ts
-  windows/MacWindow.tsx, defaultLayout.ts        (RndWindow, WindowHost, layoutStore extended)
-  menus/MenuBar.tsx, menuModel.ts
-  panels/ParticipantListPanel.tsx, ReflectorDialog.tsx   (other panels restyled in place)
-  stores/reflectorStore.ts                        (settingsStore gains theme, outputGainDb, micGainDb, pttMode)
+  desktop/Desktop.tsx, desktopStore.ts            (checkerboard fill, Desktop_Area, area size; replaces VirtualDesktop.tsx and scale.ts)
+  windows/MacWindow.tsx, defaultLayout.ts         (RndWindow without a scale prop, WindowHost, layoutStore extended)
+  menus/MenuBar.tsx, menuModel.ts, menuActions.ts
+  dialogs/ReflectorDialog.tsx, ConnectDialog.tsx
+  panels/ParticipantListPanel.tsx                 (other panels restyled in place)
+  ui/MacScrollbar.tsx, PixelSprite.tsx, sprites.ts, DefaultButtonRing.tsx
+  demo/                                           (see "Demo Mode")
+  stores/reflectorStore.ts, dialogStore.ts, demoStore.ts   (settingsStore gains theme, outputGainDb, micGainDb, pttMode)
 packages/core/src/desktop.ts                      (pure functions above)
 ```
+
+### Demo Mode (Requirement 30)
+
+Demo Mode shows the whole interface with clearly fictional data and no network, for presentations and for the Playwright screenshot tests. It is off by default (30.1). Outside Demo Mode the app shows real data only (29.39), so demo content lives only in `apps/web/src/demo/` and is reachable only through `demoStore`.
+
+```text
+apps/web/src/demo/
+  seed.ts                 mulberry32 seeded PRNG and the fixed DEMO_SEED
+  demoData.ts             participants, stats, chat lines, phone book entries (pure, deterministic)
+  testPattern.ts          animated test-pattern canvas and captureStream() MediaStream
+  demoRestoration.ts      DemoRestorationClient and DemoClock for the restoration controller
+  demoPhoneBook.ts        in-memory PhoneBookSource
+  runtime.ts              createRuntime(demo): { signaling, restorationClient, phoneBook, media }
+stores/demoStore.ts       enabled flag, toggle(), initial value from the URL
+```
+
+**Enabling.** `demoStore` reads `new URLSearchParams(location.search).get('demo') === '1'` once at startup (30.2). File > Demo Mode (`demo.toggle`) flips it at runtime (30.3). The flag is not persisted, so a reload without `?demo=1` starts with Demo Mode off. While it is on, `MenuBar` shows the "Demo" label (30.4). Switching it on hangs up any real Session, closes the real signaling and restoration clients, and swaps the runtime. Switching it off disposes the demo runtime, clears every demo value from the stores, and restores the real runtime, so no demo data stays in any window (30.8).
+
+**Runtime factory.** `createRuntime(demo)` is the only place that constructs the network-facing objects. For `demo = false` it builds the real `SignalingClient`, `RestorationClient`, IndexedDB phone book source, and camera media. For `demo = true` it builds the demo equivalents and never calls the real constructors. The real modules are imported lazily by the non-demo branch, so a page started with `?demo=1` also never loads or runs the code that opens a socket. This is the hard guarantee for 30.7: the signaling client and the restoration client are not constructed, no ICE configuration is fetched, and no `RTCPeerConnection` is created, so no signaling connection and no restoration request can occur. Application assets (same-origin static chunks and fonts) load as in any page and are not demo features.
+
+**Demo data (`demoData.ts`).** A pure function `buildDemoData(seed)` returns the same value for the same seed (the default is `DEMO_SEED`). All names carry an unmistakable fictional marker, for example "Demo Caller 1" and "Demo Caller 2" with peer ids `demo-1` and `demo-2`, never an IP address and never a real person's name.
+
+- *Participants.* The local and one remote fictional participant, with one speaking at a time from the seeded sequence, feeding the Participant List and the window titles through the normal `participantRows` and `windowTitle` functions.
+- *Stats.* A seeded sequence of `StripStats` values (frame rate, bitrate, caps, state) that drives `statusStrips` in both video windows, so the strips use the same formatting code as real data.
+- *Chat.* A short list of fictional `ChatMessage` values with public and private visibility, to exercise the Filter menu.
+- *Phone book.* A few fictional contacts that satisfy `validateContact`.
+
+**Test pattern.** `testPattern.ts` draws colour bars and a moving marker at 160 by 120 on a canvas (`imageSmoothingEnabled = false`) and returns `canvas.captureStream(fps)` as a `MediaStream`. The frame index is a pure function of the `DemoClock` time, so the picture at a given time is identical on every run. The same stream feeds both video windows through the normal canvas video path, so the status strips, nearest-neighbour scaling, and window resizing behave as in a real call.
+
+**Simulated restored view.** `DemoRestorationClient` implements the existing `RestorationClient` interface and returns scripted results, and `DemoClock` implements the existing `Clock` interface and is advanced by a timer tick (or by the Playwright clock in tests). The real restoration controller (`step`, `mayRequest`, `classify`, `onProbeResult`) runs unchanged on top of them. The script is a seeded cycle of in-budget results with lags between about 1 s and 2.6 s, then a run of late results that moves the controller to Degraded and Unavailable (the restored window shows `fallback` and the Authentic_Signal), then a successful probe that returns it to Active. The restored image is the test pattern passed through a fixed fake filter (for example a tint), clearly not a provider output. The restored window's strip 2 therefore shows real `Lag n.ns` and `fallback` text produced by the controller state (29.18). The View_Mode switches and the 200 ms behavior run through the normal `windowsForViewMode` path.
+
+**Demo phone book.** The phone book panel depends on a `PhoneBookSource` interface (`list`, `add`, `update`, `remove`). `createRuntime(false)` supplies the IndexedDB source, and `createRuntime(true)` supplies `demoPhoneBook.ts`, which keeps its entries in an in-memory array seeded from `buildDemoData`. The demo source does not import `idb` and never calls `indexedDB.open`, so nothing a presenter adds or removes in Demo Mode reaches the caller's database (30.6). The memory array is discarded when Demo Mode is switched off. The Phone Book's disabled-control rules (Directory Services, Send Video, Receive Video, Conference ID, Password, Help) are the same in both modes.
+
+**Calls in Demo Mode.** Connect and the Phone Book Call action start a simulated call: the Session state machine is driven by `createRuntime(true)` fakes (the same fake `PeerConnection` and signaling doubles the unit tests use), reaches Active without any socket, and the remote window shows the test pattern. A refusal dialog can be shown from the demo data as well, which keeps screenshot coverage of the Reflector Message.
+
+**Verification.** A unit test with spies on `fetch`, `XMLHttpRequest`, `WebSocket`, `navigator.sendBeacon`, `EventSource`, and `RTCPeerConnection` runs the whole demo (enable, open every window, Connect, view modes, chat, phone book edits, disable) and asserts zero calls, and that `SignalingClient` and `RestorationClient` constructors are never called. A second unit test with `fake-indexeddb` spies on `indexedDB.open` and asserts that demo phone book edits cause no open and leave a pre-seeded real database unchanged. A Playwright test in Demo Mode records every request through `page.on('request')` and asserts that none goes to a signaling, ICE, or restoration route or to another origin. The screenshot specs use the same `buildDemoData` output (30.9).
+
+### Changes to already-merged code
+
+This document changes no code. The tasks that follow from it change the merged UI as listed here.
+
+- `packages/core/src/desktop.ts` keeps the pure helpers that still apply: `cascade` (gains an `area` argument), `toggleZoom`, `visibleHeight`, `windowTitle` (gains the peer id fallback and the IP filter), `participantRows`, `filterChat`, `statusStrips`, `clampDb`, `dbToGain`, `transmitting`, `reflectorMessage`, `windowsForViewMode`, and layout save and load (now version 3 through `saveMacLayout` and `loadMacLayout`). It drops `chooseScale`, `desktopOrigin`, `toDesktop`, `toClient`, and the 640 by 480 `DESKTOP` constant, and gains `desktopArea`, `fitIntoView`, `fitLayout`, `looksLikeIp`, `levelToSegments`, `parsePeerId`, `MIN_VIEWPORT`, and `VU_SEGMENTS`. `defaultMacLayout()` returns the 16 px grid in the table above in place of the cortland-offset positions.
+- `apps/web/src/desktop/scale.ts` and the scale context are removed. `VirtualDesktop.tsx` becomes the full-viewport `Desktop.tsx`.
+- `RndWindow` drops the `scale` prop, uses `bounds="parent"` inside the Desktop_Area, and converts between Desktop coordinates and the 20 px offset.
+- `layoutStore` bumps to version 3 (`rvr.layout.v3`), drops older layouts, and applies `fitLayout` on load and on viewport changes.
+- `menuModel.ts` gains `file.connect` and `demo.toggle` and the "Demo" label state, and `App.tsx` dispatches menu actions through `menuActions.ts`.
+- The existing Playwright baselines taken at 1x and 2x on the scaled desktop are replaced by the Demo Mode baselines above.
 
 ### Evaluation_Harness (Requirements 24, 25)
 
@@ -1878,6 +1987,7 @@ The test suite has two halves with one owner per property. Each property in the 
 - **End-to-end smoke test** (Playwright 1.65.x, `apps/web/e2e/call.spec.ts`): the config starts the Vite preview and the uvicorn server (`uv run uvicorn rvr_server.app:create_app --factory --port 8080` with `cwd` set to `apps/server`, through `webServer`), launches Chromium with `--use-fake-device-for-media-stream` and `--use-fake-ui-for-media-stream`, opens two browser contexts, completes a call, and asserts both sides reach Active and a chat message arrives. Restoration stays disabled (no provider keys), so the test needs no network beyond localhost.
 - **Dependency audit tests**: Property 42 covers `evaluate_dependency`. The audit script's registry access is behind `fetch_meta`, which tests replace with fixtures, so tests do not need network access.
 - **Smoke checks**: the frontend build contains no provider key (14.4). The frontend is a static Vercel build (23.1) and the Python service starts as a single uvicorn process serving signaling and proxy (23.2). The AudioWorklet registers the LPC-10 processor (12.6).
+- **Demo Mode tests.** Unit tests spy on `fetch`, `XMLHttpRequest`, `WebSocket`, `sendBeacon`, `EventSource`, and `RTCPeerConnection` and on `indexedDB.open` while the demo runs (Properties 60 and 61). Playwright screenshot specs run with `?demo=1`, await `document.fonts.ready`, disable animations, and fix time with `page.clock` (Requirement 30.9).
 - UI rendering, theme appearance, and window chrome use snapshot and manual review, not property tests.
 - Evaluation runs in CI use replay mode, so metrics are deterministic and free. Live runs are manual and honor the Rate_Limit.
 - **CI** runs both suites on every pull request through Turborepo: `turbo run typecheck lint test build` (which calls `uv run ruff`, `uv run mypy`, and `uv run pytest` through the `@rvr/server` scripts), the contract check, the Playwright job, and the Dependency_Audit.
@@ -2261,33 +2371,33 @@ For any set of environment variables, `tracing_issues` reports exactly the varia
 
 **Test location:** Python, pytest and Hypothesis, `apps/server/tests/restoration`
 
-### Property 48: Integer scale is the largest that fits
+### Property 48: Default layout fits or is moved into any viewport
 
-For any viewport width and height, `chooseScale` returns an integer n of at least 1, and when the viewport is at least 640 by 480, `640*n` is at most the width and `480*n` is at most the height, and n+1 does not fit. For any viewport, the origin from `desktopOrigin` centers the scaled desktop to within 1 pixel on both axes.
+For any viewport of at least `MIN_VIEWPORT`, every window in `fitLayout(defaultMacLayout(), desktopArea(viewport))` lies fully inside the Desktop_Area (x at least 0, y at least 20, x+width at most the viewport width, y+height at most the viewport height). When the viewport is at least 639 by 387, the five default windows keep exactly the default table rectangles (local video 16,36,162,186; remote video 194,36,162,186; Audio 372,36,96,222; Chat Window 16,238,402,149; Participant List 434,238,204,82). A window is shrunk only when it is larger than the Desktop_Area, and otherwise keeps its size.
 
-**Validates: Requirements 29.1, 29.2, 29.3**
-
-**Test location:** TypeScript, fast-check, `packages/core`
-
-### Property 49: Pointer mapping round trip
-
-For any integer scale n of at least 1, any origin, and any desktop point, `toDesktop(toClient(p))` equals p, and for any client point, `toClient(toDesktop(c))` equals c, both to within floating-point tolerance of 1e-9. For any drag of a window by a client delta (dx, dy), the window moves by (dx / n, dy / n) desktop pixels.
-
-**Validates: Requirements 29.4**
+**Validates: Requirements 21.15, 21.16, 29.1, 29.12**
 
 **Test location:** TypeScript, fast-check, `packages/core`
 
-### Property 50: Default layout fits the desktop
+### Property 49: Fit-into-view and cascade stay inside the Desktop_Area
 
-For any window id in `defaultMacLayout()` and any cascade index, the rectangle lies fully inside the desktop below the menu bar (x at least 0, y at least 20, x+width at most 640, y+height at most 480), the five default-open windows match the default table, and for any saved layout, `loadMacLayout(saveMacLayout(l))` equals l, while an old `rvr.layout` value yields the defaults.
+For any rectangle and any Desktop_Area, `fitIntoView` returns a rectangle inside the area whose size on each axis is the smaller of the input size and the area size, equals the input when it already fits, and is idempotent. For any index n and any secondary window size, `cascade(n, size, area)` equals (40 + 16n, 40 + 16n) when that placement fits and is otherwise moved into the Desktop_Area. For any keyboard move or resize of a window by any delta, the resulting rectangle is inside the Desktop_Area.
 
-**Validates: Requirements 21.3, 21.4, 29.12**
+**Validates: Requirements 21.13, 21.14, 21.16, 21.17**
+
+**Test location:** TypeScript, fast-check, `packages/core`
+
+### Property 50: Layout save and load round trip and old-version drop
+
+For any valid stored layout, `loadMacLayout(saveMacLayout(l))` equals l. For any stored value whose version is not the current `LAYOUT_VERSION` (including the earlier `rvr.layout` and `rvr.layout.v2` shapes), any malformed JSON, and a missing value, `loadMacLayout` returns null and the store uses the defaults.
+
+**Validates: Requirements 21.3, 21.4, 21.18**
 
 **Test location:** TypeScript, fast-check, `packages/core`
 
 ### Property 51: Both themes meet contrast and share geometry
 
-For any theme in {classic, halloween} and any foreground and background token pair listed in that theme's `TEXT_PAIR_TOKENS`, the contrast ratio is at least 4.5, and the focus ring token has a contrast ratio of at least 3 against each surface token it can touch. For any two themes and any layout, switching the theme leaves every window rectangle, the open set, and the scale unchanged.
+For any theme in {classic, halloween} and any foreground and background token pair listed in that theme's `TEXT_PAIR_TOKENS`, the contrast ratio is at least 4.5, and the focus ring token has a contrast ratio of at least 3 against each surface token it can touch. For any two themes and any layout, switching the theme leaves every window rectangle and the open set unchanged.
 
 **Validates: Requirements 21.6, 21.7, 21.9, 21.10**
 
@@ -2311,9 +2421,9 @@ For any View_Mode, any initial set of open windows, and any restoration setting,
 
 ### Property 54: Window titles and participant list come from real participants
 
-For any display name, `windowTitle` returns the trimmed name, or "CU-SeeMe User" when the name is null or blank, and for the restored window appends " (Restored)". For any list of connected participants, `participantRows` returns one row per participant in the Visible Users group with a header count equal to the list length, Hidden Users and Lurkers counts of 0, a footer equal to "N participants" (or "1 participant" for one), and no row whose name is absent from the input.
+For any display name and peer identifier (including null, blank, and address-like strings), `windowTitle` returns the trimmed display name when it is non-empty and does not look like an IP address, else the trimmed peer identifier when it is non-empty and does not look like an IP address, else "CU-SeeMe User", and for the restored window appends " (Restored)". The title never satisfies `looksLikeIp` apart from the suffix, for any IPv4 or IPv6 literal given as the name or the peer identifier. For any list of connected participants, `participantRows` returns one row per participant in the Visible Users group with a header count equal to the list length, Hidden Users and Lurkers counts of 0, a footer equal to "N participants" (or "1 participant" for one), and no row whose name is absent from the input.
 
-**Validates: Requirements 29.13, 29.19, 29.24, 29.25, 29.26, 29.39**
+**Validates: Requirements 29.13, 29.19, 29.24, 29.25, 29.26, 29.39, 29.55**
 
 **Test location:** TypeScript, fast-check, `packages/core`
 
@@ -2348,3 +2458,35 @@ For any refusal event, `reflectorMessage` returns "Sorry, maximum number of user
 **Validates: Requirements 2.5, 2.6**
 
 **Test location:** TypeScript, fast-check, `packages/core`
+
+### Property 59: VU meter segment count is monotonic and bounded
+
+For any two microphone RMS levels a at most b (including 0, negative, NaN, and values above 1), `levelToSegments(a)` is at most `levelToSegments(b)`, and for any level the result is an integer between 0 and `VU_SEGMENTS`. A level of 0 lights no segment and a full-scale level lights all of them.
+
+**Validates: Requirements 29.49**
+
+**Test location:** TypeScript, fast-check, `packages/core`
+
+### Property 60: Demo Mode issues zero network requests
+
+For any sequence of user actions in Demo Mode (open or close any window, Connect with any peer identifier, change View_Mode, send chat messages, edit the demo Phone Book, toggle the theme, and switch Demo Mode on and off), the number of calls to `fetch`, `XMLHttpRequest`, `WebSocket`, `sendBeacon`, `EventSource`, and `RTCPeerConnection` made while Demo Mode is on is 0, and the `SignalingClient` and `RestorationClient` constructors are not called.
+
+**Validates: Requirements 30.2, 30.3, 30.7**
+
+**Test location:** TypeScript, fast-check over action sequences with spies, `apps/web` (jsdom), plus a Playwright request-log check
+
+### Property 61: Demo phone book never touches IndexedDB
+
+For any sequence of add, update, and remove operations on the demo Phone Book, no call to `indexedDB.open` occurs, a pre-seeded real database is unchanged, and the demo entries equal the model of the operations applied to the seeded entries. After Demo Mode is switched off, the Phone Book lists exactly the real stored contacts and no demo entry.
+
+**Validates: Requirements 30.6, 30.8, 29.41**
+
+**Test location:** TypeScript, fast-check with `fake-indexeddb`, `apps/web`
+
+### Property 62: Demo data is deterministic and fictional
+
+For any seed, `buildDemoData(seed)` called twice returns equal values, and for any seed every participant name, peer identifier, chat sender, and contact name carries the fictional demo marker and does not satisfy `looksLikeIp`. For any two times, the test-pattern frame index is a pure function of the `DemoClock` time.
+
+**Validates: Requirements 30.5, 30.9, 29.55**
+
+**Test location:** TypeScript, fast-check, `apps/web` and `packages/core`

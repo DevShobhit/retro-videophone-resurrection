@@ -1,0 +1,148 @@
+/*
+ * Classic Mac window chrome at 1x desktop pixels. Colours come from theme tokens only.
+ * The hard-stop gradients below draw 1 px pinstripe rows (same technique as the checkerboard
+ * in desktop.css); they never blend colours.
+ */
+.rvr-mac-window {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--rvr-outline);
+  /* 1 px black drop edge on the right and bottom, no blur. */
+  box-shadow: 1px 1px 0 0 var(--rvr-outline);
+  background: var(--rvr-chrome);
+  color: var(--rvr-chrome-text);
+  font-family: var(--rvr-font-geneva);
+  font-size: var(--rvr-geneva-size);
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+}
+
+/* 17 content rows plus the 1 px black bottom line. */
+.rvr-titlebar {
+  box-sizing: border-box;
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  height: 18px;
+  border-bottom: 1px solid var(--rvr-outline);
+  background: var(--rvr-title-active);
+  color: var(--rvr-title-active-text);
+  font-family: var(--rvr-font-chicago);
+  font-size: var(--rvr-chicago-size);
+  line-height: 17px;
+  user-select: none;
+  cursor: default;
+}
+.rvr-titlebar[data-active='false'] {
+  background: var(--rvr-title-inactive);
+  color: var(--rvr-title-inactive-text);
+}
+
+.rvr-title-plate {
+  flex: none;
+  box-sizing: border-box;
+  height: 17px;
+  padding: 0 4px;
+  background: inherit;
+  white-space: nowrap;
+}
+.rvr-title-stripes {
+  flex: 1;
+  min-width: 0;
+  height: 17px;
+  background-image: linear-gradient(var(--rvr-title-stripe) 1px, transparent 1px);
+  background-size: 100% 2px;
+}
+.rvr-titlebar[data-active='false'] .rvr-title-stripes {
+  background-image: none;
+}
+
+/* Close box at the left, zoom box mirrored at the right: 11x11, 8 px from the edge, 3 px from the top. */
+.rvr-box {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: 11px;
+  height: 11px;
+  margin: 3px 0 0;
+  padding: 0;
+  border: 1px solid var(--rvr-outline);
+  background: var(--rvr-bevel-light);
+  color: var(--rvr-chrome-text);
+  cursor: default;
+}
+.rvr-close-box {
+  margin-left: 8px;
+  margin-right: 4px;
+}
+.rvr-zoom-box {
+  margin-right: 8px;
+  margin-left: 4px;
+}
+.rvr-zoom-box::after {
+  content: '';
+  position: absolute;
+  left: 1px;
+  top: 1px;
+  box-sizing: border-box;
+  width: 5px;
+  height: 5px;
+  border: 1px solid var(--rvr-outline);
+}
+.rvr-box:active {
+  background: var(--rvr-outline);
+}
+
+.rvr-window-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--rvr-chrome);
+  color: var(--rvr-chrome-text);
+}
+.rvr-mac-window[data-collapsed='true'] .rvr-window-body {
+  display: none;
+}
+
+/* 15x15 grow box at the lower right, drawn over the body. */
+.rvr-grow-box {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  width: 15px;
+  height: 15px;
+  border-top: 1px solid var(--rvr-outline);
+  border-left: 1px solid var(--rvr-outline);
+  background: var(--rvr-chrome);
+  pointer-events: none;
+}
+.rvr-grow-box::before,
+.rvr-grow-box::after {
+  content: '';
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid var(--rvr-outline);
+}
+.rvr-grow-box::before {
+  left: 2px;
+  top: 2px;
+  width: 6px;
+  height: 6px;
+}
+.rvr-grow-box::after {
+  left: 5px;
+  top: 5px;
+  width: 8px;
+  height: 8px;
+  background: var(--rvr-bevel-light);
+}
+
+/* react-rnd wrapper: invisible, only positions and stacks the window. */
+.rvr-window {
+  box-sizing: border-box;
+}

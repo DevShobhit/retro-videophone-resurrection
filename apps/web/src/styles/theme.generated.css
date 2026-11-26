@@ -69,5 +69,7 @@
 :root {
   --rvr-bevel-width: 2px;
   --rvr-focus-ring-width: 2px;
-  --rvr-font-family: 'RvrPixel', 'Courier New', monospace;
+  --rvr-font-family: 'RvrChicago', monospace;
+  --rvr-font-chicago: 'RvrChicago', monospace;
+  --rvr-font-geneva: 'RvrGeneva', monospace;
 }

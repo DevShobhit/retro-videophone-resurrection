@@ -1,11 +1,15 @@
-import { WINDOW_IDS, type WindowId } from '@rvr/core/theme';
+import { MAC_WINDOW_IDS, windowTitle, type MacWindowId } from '@rvr/core/desktop';
 import type { ReactNode } from 'react';
 import { RndWindow } from './RndWindow';
 
-export const WINDOW_TITLES: Record<WindowId, string> = {
-  video: 'Video',
+/** Window titles. Video titles use the participant name once task 21.7 passes it in. */
+export const WINDOW_TITLES: Record<MacWindowId, string> = {
+  video: windowTitle('local', null),
+  remote: windowTitle('remote', null),
+  restored: windowTitle('restored', null),
   audio: 'Audio',
-  talk: 'Talk',
+  talk: 'Chat Window',
+  participants: 'Participant List',
   local: 'Local',
   picture: 'Picture Adjust',
   transmission: 'Transmission',
@@ -15,15 +19,20 @@ export const WINDOW_TITLES: Record<WindowId, string> = {
 
 export interface WindowHostProps {
   /** Panel content per window. Windows without content render empty. */
-  panels?: Partial<Record<WindowId, ReactNode>>;
+  panels?: Partial<Record<MacWindowId, ReactNode>>;
+  /** Overrides for the default titles, such as the participant name. */
+  titles?: Partial<Record<MacWindowId, string>>;
 }
 
-/** Renders the eight windows inside a positioned container. */
-export function WindowHost({ panels = {} }: WindowHostProps) {
+/**
+ * Renders every window inside a positioned container. Closed windows stay mounted but hidden,
+ * so panel state (whiteboard, camera) survives closing and reopening.
+ */
+export function WindowHost({ panels = {}, titles = {} }: WindowHostProps) {
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden' }}>
-      {WINDOW_IDS.map((id) => (
-        <RndWindow key={id} id={id} title={WINDOW_TITLES[id]}>
+      {MAC_WINDOW_IDS.map((id) => (
+        <RndWindow key={id} id={id} title={titles[id] ?? WINDOW_TITLES[id]}>
           {panels[id]}
         </RndWindow>
       ))}

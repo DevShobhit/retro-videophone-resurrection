@@ -57,14 +57,13 @@ describe('default settings on first render (10.5, 11.5)', () => {
     expect(screen.getByRole('combobox', { name: 'Compression profile' }).textContent).toContain('Standard');
   });
 
-  it('starts the video panel on Authentic only, and explains why saturation is disabled', () => {
+  it('explains why saturation is disabled', () => {
     render(
       <>
-        <VideoPanel panes={[]} />
+        <VideoPanel direction="receiving" />
         <PicturePanel />
       </>,
     );
-    expect(screen.getByRole('combobox', { name: 'View mode' }).textContent).toContain('Authentic only');
     expect(screen.getByText(/needs 24-bit color mode/)).toBeTruthy();
     expect(screen.getByRole('slider', { name: 'Color saturation' }).getAttribute('data-disabled')).not.toBeNull();
   });
@@ -104,7 +103,7 @@ describe('persisted settings restored on reload (21.4)', () => {
         <TransmissionPanel />
         <AudioPanel inputLevel={0} outputLevel={0} />
         <PicturePanel />
-        <VideoPanel panes={[]} />
+        <VideoPanel direction="receiving" />
       </>,
     );
     expect(valueNow('Frame rate')).toBe('24');
@@ -113,7 +112,6 @@ describe('persisted settings restored on reload (21.4)', () => {
     expect(valueNow('Brightness')).toBe('70');
     expect(valueNow('Color saturation')).toBe('90');
     expect(screen.getByRole('button', { name: 'Mute microphone' }).getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByRole('combobox', { name: 'View mode' }).textContent).toContain('Side by side');
   });
 });
 
@@ -173,7 +171,7 @@ describe('every interactive control has an accessible name and is keyboard reach
         />
         <TalkPanel selfName="me" participants={['bob']} transmit={() => true} now={() => 0} />
         <PhoneBookPanel store={store} onCall={() => {}} />
-        <VideoPanel panes={[]} />
+        <VideoPanel direction="receiving" />
         <CallerIdDialog alerts={[alert]} />
       </>,
     );

@@ -3,6 +3,7 @@ import type { ChatMessage } from '@rvr/core/chat';
 import type { Frame } from '@rvr/core/types';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import fc from 'fast-check';
 import { createPhoneBook, type PhoneBookStore } from '../phone-book/idb-store';
 import type { Contact } from '../phone-book/validation';
 import type { PendingAlert, PendingAlertState } from '../session/caller-id';
@@ -160,57 +161,71 @@ function frame(seq: number): Frame {
 }
 
 describe('VideoPanel', () => {
-  it('shows the delayed label and lag to one decimal for the restored pane (17.1, 17.3)', () => {
-    render(<VideoPanel panes={[{ label: 'Restored', frame: frame(1), lagSec: 2.44 }]} />);
-    const fig = screen.getByRole('figure', { name: 'Restored' });
-    expect(fig.textContent).toContain('delayed');
-    expect(fig.textContent).toContain('Lag 2.4s');
+  it('shows 0 fps and 0 Kbps in the strips when no statistics exist yet (29.13, 29.14)', () => {
+    render(<VideoPanel direction="receiving" />);
+    expect(screen.getByTestId('video-strip-1').textContent).toBe('0 fps  *WAITING*  (0 cap)');
+    expect(screen.getByTestId('video-strip-2').textContent).toBe('Receiving:  0 Kbps(0 cap)');
   });
-
-  it('shows lag 0.0s and a fallback label during fallback (17.4)', () => {
-    render(<VideoPanel fallback panes={[{ label: 'Restored', frame: frame(1), lagSec: 2.4 }]} />);
-    const fig = screen.getByRole('figure', { name: 'Restored' });
-    expect(fig.textContent).toContain('fallback');
-    expect(fig.textContent).toContain('Lag 0.0s');
-    expect(fig.textContent).not.toContain('delayed');
+  it('formats real receive statistics and the caps (4.1, 29.14)', () => {
+    render(<VideoPanel direction="receiving" frame={frame(1)} stats={{ fps: 0.5, kbps: 45.4 }} fpsCap={15} kbpsCap={105} />);
+    expect(screen.getByTestId('video-strip-1').textContent).toBe('.5 fps  *LIVE*  (15 cap)');
+    expect(screen.getByTestId('video-strip-2').textContent).toBe('Receiving:  45 Kbps(105 cap)');
   });
-
-  it('shows no lag on the authentic pane and renders the status indicators', () => {
-    render(<VideoPanel noSignal rateLimited restorationUnavailable panes={[{ label: 'Authentic (live)', frame: frame(1) }]} />);
-    expect(screen.getByRole('figure', { name: 'Authentic (live)' }).textContent).not.toContain('Lag');
+  it('labels the local window Sending (29.14)', () => {
+    render(<VideoPanel direction="sending" stats={{ fps: 12, kbps: 80 }} fpsCap={15} kbpsCap={105} />);
+    expect(screen.getByTestId('video-strip-2').textContent).toBe('Sending:  80 Kbps(105 cap)');
+  });
+  it('draws a 160 by 120 canvas with no smoothing and pixelated scaling (29.3)', () => {
+    const ctx = { imageSmoothingEnabled: true, putImageData: vi.fn() };
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = (() => ctx) as never;
+    try {
+      render(<VideoPanel direction="receiving" frame={frame(1)} />);
+    } finally {
+      HTMLCanvasElement.prototype.getContext = original;
+    }
+    const canvas = screen.getByRole('img', { name: 'Remote video' }) as HTMLCanvasElement;
+    expect(ctx.imageSmoothingEnabled).toBe(false);
+    expect(canvas.classList.contains('rvr-video-canvas')).toBe(true);
+  });
+  it('shows the no-signal, reconnecting and bandwidth indicators (4.2, 4.3)', () => {
+    render(<VideoPanel direction="receiving" noSignal bandwidthWarning />);
     const status = screen.getByRole('status', { name: 'Video status' }).textContent ?? '';
     expect(status).toContain('No signal');
-    expect(status).toContain('rate limited');
-    expect(status).toContain('unavailable');
-  });
-
-  it('offers only Authentic_Only without restoration and all three with it (18.1, 18.5)', () => {
-    const open = () => {
-      const trigger = screen.getByRole('combobox', { name: 'View mode' });
-      trigger.focus();
-      key(trigger, 'ArrowDown');
-      return screen.getAllByRole('option').map((o) => o.textContent);
-    };
-    const { unmount } = render(<VideoPanel panes={[]} />);
-    expect(open()).toEqual(['Authentic only']);
-    unmount();
+    expect(status).toContain('Low bandwidth');
+    expect(screen.getByTestId('video-strip-1').textContent).toContain('*NO SIGNAL*');
     cleanup();
-    act(() => useSettingsStore.getState().setRestorationEnabled(true));
-    render(<VideoPanel panes={[]} />);
-    expect(open()).toEqual(['Authentic only', 'Restored only', 'Side by side']);
+    render(<VideoPanel direction="receiving" reconnecting />);
+    expect(screen.getByRole('status', { name: 'Video status' }).textContent).toContain('Reconnecting');
+    expect(screen.getByTestId('video-strip-1').textContent).toContain('*RECONNECTING*');
   });
-
-  it('shows the matched-frame switch only in Side_By_Side (18.4)', () => {
-    act(() => {
-      useSettingsStore.getState().setRestorationEnabled(true);
-      useSettingsStore.getState().setViewMode('Side_By_Side');
-    });
-    render(<VideoPanel panes={[]} />);
-    fireEvent.click(screen.getByRole('switch', { name: 'Matched frame' }));
-    expect(useSettingsStore.getState().matchedFrame).toBe(true);
+  it('draws the icon buttons only when handlers are given', () => {
+    const onPicture = vi.fn();
+    const { rerender } = render(<VideoPanel direction="sending" />);
+    expect(screen.queryByRole('button', { name: 'Picture Adjust' })).toBeNull();
+    rerender(<VideoPanel direction="sending" onPictureAdjust={onPicture} onTransmission={() => undefined} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Picture Adjust' }));
+    expect(onPicture).toHaveBeenCalledOnce();
+    expect(screen.getByRole('button', { name: 'Transmission' })).toBeTruthy();
+  });
+  it('property: strips never show a negative, NaN or undefined value', () => {
+    fc.assert(
+      fc.property(
+        fc.option(fc.double({ noNaN: false, min: -1e6, max: 1e6 }), { nil: null }),
+        fc.option(fc.double({ noNaN: false, min: -1e6, max: 1e6 }), { nil: null }),
+        (fps, kbps) => {
+          const { unmount } = render(
+            <VideoPanel direction="receiving" stats={fps === null || kbps === null ? null : { fps, kbps }} />,
+          );
+          const text = `${screen.getByTestId('video-strip-1').textContent}${screen.getByTestId('video-strip-2').textContent}`;
+          unmount();
+          return !/NaN|undefined|-\d|Infinity/.test(text);
+        },
+      ),
+      { numRuns: 100 },
+    );
   });
 });
-
 function fakeAlert(state: PendingAlertState = 'Ringing') {
   const alert = {
     sessionId: 's1',

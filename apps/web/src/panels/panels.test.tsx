@@ -362,7 +362,8 @@ describe('PhoneBookPanel', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
   it('lists only the demo entries from an in-memory source and writes nothing to IndexedDB (30.6)', async () => {
-    const open = vi.spyOn(indexedDB, 'open');
+    const open = vi.fn();
+    vi.stubGlobal('indexedDB', { open });
     const store = createPhoneBookStore(createDemoPhoneBook([{ name: 'Demo Dana', address: 'demo-dana' }]));
     render(<PhoneBookPanel store={store} onCall={() => {}} />);
     await screen.findByRole('option', { name: 'Demo Dana' });
@@ -372,6 +373,6 @@ describe('PhoneBookPanel', () => {
     await screen.findByRole('option', { name: 'Demo Eli' });
     expect(screen.queryByRole('option', { name: 'Ann' })).toBeNull();
     expect(open).not.toHaveBeenCalled();
-    open.mockRestore();
+    vi.unstubAllGlobals();
   });
 });

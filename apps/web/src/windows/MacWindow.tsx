@@ -1,4 +1,6 @@
 import type { KeyboardEvent, ReactNode } from 'react';
+import { PixelSprite } from '../ui/PixelSprite';
+import { GROW_BOX_SPRITE } from '../ui/sprites';
 import '../styles/mac-chrome.css';
 
 export interface MacWindowProps {
@@ -87,7 +89,11 @@ export function MacWindow({
         />
       </div>
       <div className="rvr-window-body">{children}</div>
-      {resizable && !collapsed && <div className="rvr-grow-box" aria-hidden="true" />}
+      {resizable && !collapsed && (
+        <div className="rvr-grow-box" aria-hidden="true">
+          <PixelSprite sprite={GROW_BOX_SPRITE} />
+        </div>
+      )}
     </div>
   );
 }

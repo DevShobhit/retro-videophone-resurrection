@@ -244,3 +244,15 @@ describe('layout persistence and migration', () => {
     expect(useLayoutStore.getState().layout).toEqual(defaultMacLayout());
   });
 });
+describe('chrome rows and grow box (task 21.31)', () => {
+  it('draws the grow box as a 15x15 sprite inside resizable windows', () => {
+    render(<WindowHost />);
+    const box = document.querySelector('.rvr-grow-box')!;
+    expect(box.querySelector('svg')!.getAttribute('shape-rendering')).toBe('crispEdges');
+    expect(box.querySelector('svg')!.getAttribute('width')).toBe('15');
+  });
+  it('gives the title bar 17 content rows plus the black line', () => {
+    const css = readStyle('mac-chrome.css');
+    expect(css).toMatch(/\.rvr-titlebar\s*\{[^}]*height:\s*18px[^}]*border-bottom:\s*1px solid var\(--rvr-outline\)/s);
+  });
+});

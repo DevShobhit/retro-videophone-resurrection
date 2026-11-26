@@ -21,7 +21,12 @@
   font-smooth: never;
 }
 
-/* 17 content rows plus the 1 px black bottom line. */
+/*
+ * 17 content rows plus the 1 px black bottom line, measured from the reference title bar:
+ * row 0 top edge (selection), rows 1-2 light, then a stripe on rows 3, 5, ... 13 with light rows
+ * between, rows 14-15 light, row 16 bottom edge (selection shade). Hard-stop gradients with one
+ * stop pair each, so no colours blend.
+ */
 .rvr-titlebar {
   box-sizing: border-box;
   flex: none;
@@ -29,7 +34,10 @@
   align-items: flex-start;
   height: 18px;
   border-bottom: 1px solid var(--rvr-outline);
-  background: var(--rvr-title-active);
+  background-color: var(--rvr-title-active);
+  background-image:
+    linear-gradient(var(--rvr-selection) 1px, transparent 1px),
+    linear-gradient(transparent 16px, var(--rvr-selection-shade) 16px);
   color: var(--rvr-title-active-text);
   font-family: var(--rvr-font-chicago);
   font-size: var(--rvr-chicago-size);
@@ -37,11 +45,12 @@
   user-select: none;
   cursor: default;
 }
+/* Inactive windows: flat light bar, no edge rows, no stripes. */
 .rvr-titlebar[data-active='false'] {
-  background: var(--rvr-title-inactive);
+  background-color: var(--rvr-title-inactive);
+  background-image: none;
   color: var(--rvr-title-inactive-text);
 }
-
 .rvr-title-plate {
   flex: none;
   box-sizing: border-box;
@@ -50,17 +59,18 @@
   background: inherit;
   white-space: nowrap;
 }
+/* Stripes cover rows 3..13 (11 rows), a 1 px stripe every 2 px starting on row 3. */
 .rvr-title-stripes {
   flex: 1;
   min-width: 0;
-  height: 17px;
+  height: 11px;
+  margin-top: 3px;
   background-image: linear-gradient(var(--rvr-title-stripe) 1px, transparent 1px);
   background-size: 100% 2px;
 }
 .rvr-titlebar[data-active='false'] .rvr-title-stripes {
   background-image: none;
 }
-
 /* Close box at the left, zoom box mirrored at the right: 11x11, 8 px from the edge, 3 px from the top. */
 .rvr-box {
   position: relative;
@@ -108,40 +118,20 @@
   display: none;
 }
 
-/* 15x15 grow box at the lower right, drawn over the body. */
+/* 15x15 grow box at the lower right, drawn over the body as a PixelSprite. */
 .rvr-grow-box {
   position: absolute;
   right: 0;
   bottom: 0;
-  box-sizing: border-box;
   width: 15px;
   height: 15px;
-  border-top: 1px solid var(--rvr-outline);
-  border-left: 1px solid var(--rvr-outline);
-  background: var(--rvr-chrome);
+  line-height: 0;
   pointer-events: none;
 }
-.rvr-grow-box::before,
-.rvr-grow-box::after {
-  content: '';
-  position: absolute;
-  box-sizing: border-box;
-  border: 1px solid var(--rvr-outline);
+.rvr-grow-box svg {
+  display: block;
+  image-rendering: pixelated;
 }
-.rvr-grow-box::before {
-  left: 2px;
-  top: 2px;
-  width: 6px;
-  height: 6px;
-}
-.rvr-grow-box::after {
-  left: 5px;
-  top: 5px;
-  width: 8px;
-  height: 8px;
-  background: var(--rvr-bevel-light);
-}
-
 /* react-rnd wrapper: invisible, only positions and stacks the window. */
 .rvr-window {
   box-sizing: border-box;

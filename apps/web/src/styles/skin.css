@@ -21,45 +21,6 @@ body {
   outline-offset: 2px;
 }
 
-/* Window chrome (used by the window components of task 11.4). */
-.rvr-window {
-  display: flex;
-  flex-direction: column;
-  background: var(--rvr-chrome);
-  color: var(--rvr-chrome-text);
-  border: var(--rvr-bevel-width) solid var(--rvr-background);
-  box-shadow: var(--rvr-bevel-out);
-  padding: var(--rvr-bevel-width);
-}
-
-.rvr-titlebar {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 1.5rem;
-  padding: 0 0.5rem;
-  background: var(--rvr-title-active);
-  color: var(--rvr-title-active-text);
-  user-select: none;
-  cursor: grab;
-}
-
-.rvr-window[data-active='false'] .rvr-titlebar,
-.rvr-titlebar[data-active='false'] {
-  background: var(--rvr-title-inactive);
-  color: var(--rvr-title-inactive-text);
-}
-
-.rvr-window-body {
-  flex: 1;
-  min-height: 0;
-  margin-top: var(--rvr-bevel-width);
-  padding: 0.5rem;
-  background: var(--rvr-surface);
-  color: var(--rvr-text);
-  box-shadow: var(--rvr-bevel-in);
-}
-
 .rvr-bevel-out {
   box-shadow: var(--rvr-bevel-out);
 }

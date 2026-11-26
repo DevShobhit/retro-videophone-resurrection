@@ -1,0 +1,191 @@
+/*
+ * Classic Mac controls at 1x desktop pixels. Theme tokens only, square corners, no blur.
+ * Opt in with the rvr-* classes. Pressed state inverts the bevel. Disabled controls use the
+ * dark edge colour (inactive controls are exempt from the text contrast rule).
+ */
+
+/* ---- Buttons: 13 px high, 1 px outline, light top-left and dark bottom-right bevel ---- */
+.rvr-button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 13px;
+  min-width: 0;
+  margin: 0;
+  padding: 0 4px;
+  border: 1px solid var(--rvr-outline);
+  background: var(--rvr-chrome);
+  color: var(--rvr-button-text);
+  box-shadow:
+    inset 1px 1px 0 0 var(--rvr-bevel-light),
+    inset -1px -1px 0 0 var(--rvr-bevel-dark);
+  font-family: var(--rvr-font-chicago);
+  font-size: var(--rvr-chicago-size);
+  line-height: 11px;
+  white-space: nowrap;
+  cursor: default;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+}
+.rvr-button-filter {
+  width: 35px;
+}
+.rvr-button-reset {
+  width: 36px;
+}
+.rvr-button-config {
+  width: 38px;
+}
+.rvr-button:active:not(:disabled),
+.rvr-button[aria-pressed='true'] {
+  box-shadow:
+    inset 1px 1px 0 0 var(--rvr-bevel-dark),
+    inset -1px -1px 0 0 var(--rvr-bevel-light);
+}
+.rvr-button:disabled,
+.rvr-button[aria-disabled='true'] {
+  color: var(--rvr-dark-edge);
+}
+/* Default button of a dialog: a second 1 px outline after a 1 px gap. */
+.rvr-button[data-default='true'] {
+  margin: 3px;
+  box-shadow:
+    inset 1px 1px 0 0 var(--rvr-bevel-light),
+    inset -1px -1px 0 0 var(--rvr-bevel-dark),
+    0 0 0 1px var(--rvr-chrome),
+    0 0 0 2px var(--rvr-outline);
+}
+.rvr-button[data-default='true']:active:not(:disabled) {
+  box-shadow:
+    inset 1px 1px 0 0 var(--rvr-bevel-dark),
+    inset -1px -1px 0 0 var(--rvr-bevel-light),
+    0 0 0 1px var(--rvr-chrome),
+    0 0 0 2px var(--rvr-outline);
+}
+
+/* ---- Focus ring: 2 px outline plus a dark inner ring so it reads on every surface ---- */
+.rvr-button:focus-visible,
+.rvr-checkbox:focus-visible,
+.rvr-radio:focus-visible,
+.rvr-slider:focus-visible {
+  outline: var(--rvr-focus-ring-width) solid var(--rvr-focus-ring);
+  outline-offset: 2px;
+}
+.rvr-button:focus-visible {
+  box-shadow:
+    inset 1px 1px 0 0 var(--rvr-bevel-light),
+    inset -1px -1px 0 0 var(--rvr-bevel-dark),
+    0 0 0 2px var(--rvr-focus-ring-inner);
+}
+.rvr-button[data-default='true']:focus-visible {
+  box-shadow:
+    inset 1px 1px 0 0 var(--rvr-bevel-light),
+    inset -1px -1px 0 0 var(--rvr-bevel-dark),
+    0 0 0 1px var(--rvr-chrome),
+    0 0 0 2px var(--rvr-outline);
+}
+
+/* ---- Checkbox and radio: 12 px squares, a filled square marks the state ---- */
+.rvr-checkbox,
+.rvr-radio {
+  appearance: none;
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin: 0;
+  border: 1px solid var(--rvr-outline);
+  background: var(--rvr-bevel-light);
+}
+.rvr-checkbox:checked::after,
+.rvr-radio:checked::after {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 6px;
+  height: 6px;
+  background: var(--rvr-outline);
+}
+.rvr-checkbox:disabled,
+.rvr-radio:disabled {
+  background: var(--rvr-chrome);
+  border-color: var(--rvr-dark-edge);
+}
+
+/* ---- Slider: 1 px groove with a 11x13 bevelled thumb ---- */
+.rvr-slider {
+  appearance: none;
+  box-sizing: border-box;
+  height: 13px;
+  margin: 0;
+  background: transparent;
+}
+.rvr-slider::-webkit-slider-runnable-track {
+  height: 3px;
+  border: 1px solid var(--rvr-outline);
+  background: var(--rvr-light-bevel);
+}
+.rvr-slider::-moz-range-track {
+  height: 1px;
+  border: 1px solid var(--rvr-outline);
+  background: var(--rvr-light-bevel);
+}
+.rvr-slider::-webkit-slider-thumb {
+  appearance: none;
+  box-sizing: border-box;
+  width: 11px;
+  height: 13px;
+  margin-top: -6px;
+  border: 1px solid var(--rvr-outline);
+  border-radius: 0;
+  background: var(--rvr-chrome);
+  box-shadow:
+    inset 1px 1px 0 0 var(--rvr-bevel-light),
+    inset -1px -1px 0 0 var(--rvr-bevel-dark);
+}
+.rvr-slider::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 11px;
+  height: 13px;
+  border: 1px solid var(--rvr-outline);
+  border-radius: 0;
+  background: var(--rvr-chrome);
+  box-shadow:
+    inset 1px 1px 0 0 var(--rvr-bevel-light),
+    inset -1px -1px 0 0 var(--rvr-bevel-dark);
+}
+
+/* ---- Scrollbar: 15 px wide, light track with a dark dot row every 4 px, 15x15 arrow buttons ---- */
+.rvr-scroll {
+  scrollbar-width: auto;
+}
+.rvr-scroll::-webkit-scrollbar {
+  width: 15px;
+  height: 15px;
+}
+.rvr-scroll::-webkit-scrollbar-track {
+  border-left: 1px solid var(--rvr-outline);
+  background-color: var(--rvr-light-bevel);
+  background-image: linear-gradient(var(--rvr-bevel-dark) 1px, transparent 1px);
+  background-size: 100% 4px;
+}
+.rvr-scroll::-webkit-scrollbar-thumb {
+  border: 1px solid var(--rvr-outline);
+  background: var(--rvr-chrome);
+  box-shadow:
+    inset 1px 1px 0 0 var(--rvr-bevel-light),
+    inset -1px -1px 0 0 var(--rvr-bevel-dark);
+}
+.rvr-scroll::-webkit-scrollbar-button {
+  display: block;
+  width: 15px;
+  height: 15px;
+  border: 1px solid var(--rvr-outline);
+  background: var(--rvr-chrome);
+  box-shadow:
+    inset 1px 1px 0 0 var(--rvr-bevel-light),
+    inset -1px -1px 0 0 var(--rvr-bevel-dark);
+}

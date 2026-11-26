@@ -4,6 +4,7 @@
 @import "./styles/theme.generated.css";
 @import "./styles/fonts.css";
 @import "./styles/skin.css";
+@import "./styles/mac-controls.css";
 
 @custom-variant dark (&:is(.dark *));
 

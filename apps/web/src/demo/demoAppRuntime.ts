@@ -2,6 +2,7 @@ import { createWhiteboardSync } from '../whiteboard/sync';
 import { createAppStore } from '../app/app-store';
 import type { AppRuntime } from '../app/compose';
 import type { Runtime } from './runtime';
+import type { RestoredViewState } from './demoRestoration';
 import { DEMO_LOCAL_ID, DEMO_REMOTE_ID } from './demoData';
 /**
  * The AppRuntime shape for Demo Mode. Its store holds fictional values from the demo runtime
@@ -23,6 +24,18 @@ export function createDemoAppRuntime(demo: Runtime): AppRuntime {
     receiveStats: first ? { fps: first.remote.fps ?? 0, kbps: first.remote.kbps ?? 0 } : null,
     availableKbps: first?.remote.kbpsCap ?? null,
   });
+  // The fake restored view (scripted lag, then fallback) feeds the restored window through the
+  // same store fields the real pipeline uses. While it falls back the window shows the test pattern.
+  const showRestored = (r: RestoredViewState): void => {
+    store.setState({
+      panes: r.frame
+        ? [{ label: r.fallback ? 'fallback' : 'delayed', frame: r.frame, lagSec: r.lagSec ?? 0 }]
+        : [],
+      fallback: r.fallback,
+    });
+  };
+  showRestored(parts.restored.state);
+  parts.restored.subscribe(showRestored);
   return {
     store,
     signaling: demo.signaling,

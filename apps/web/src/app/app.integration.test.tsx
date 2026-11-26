@@ -10,7 +10,7 @@ import type { SignalMessage } from '@rvr/contracts/signaling';
 import { FakeClock } from '@rvr/core/clock';
 import type { Frame, ColorMode, CompressionProfile } from '@rvr/core/types';
 import { allowedViewModes, compose } from '@rvr/core/view';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import type { RestorationPipeline } from '../restoration/pipeline';
@@ -383,6 +383,7 @@ describe('Requirement 8.1: picture adjust within 100 ms', () => {
 });
 
 describe('Requirement 18.3: view-mode switch within 200 ms', () => {
+  const windowOpen = (id: string): boolean => screen.getByTestId(`window-${id}`).getAttribute('data-open') === 'true';
   it('shows the new View_Mode panes within 200 ms of the change, at any point in the UI tick', async () => {
     await activeCall();
     const call = h.pcs[0] as FakePc;
@@ -400,15 +401,26 @@ describe('Requirement 18.3: view-mode switch within 200 ms', () => {
         useSettingsStore.getState().setViewMode('Side_By_Side');
         h.clock.advance(200);
       });
-      // The restored pane is drawn by the restored window (task 21.8); the panes come from the store.
+      // The restored window opens next to the remote window and holds the restored canvas.
       expect(h.runtime.store.getState().panes.map((p) => p.label)).toEqual(['Authentic (live)', 'Restored (delayed)']);
+      expect(windowOpen('remote')).toBe(true);
+      expect(windowOpen('restored')).toBe(true);
+      expect(within(screen.getByTestId('window-restored')).getByRole('img', { name: 'Restored video' })).toBeTruthy();
+      expect(within(screen.getByTestId('window-restored')).getByTestId('video-strip-2').textContent).toBe('Lag 1.0s');
       await act(async () => {
         h.clock.advance(offset);
         useSettingsStore.getState().setViewMode('Authentic_Only');
         h.clock.advance(200);
       });
       expect(h.runtime.store.getState().panes.map((p) => p.label)).toEqual(['Authentic (live)']);
+      expect(windowOpen('restored')).toBe(false);
     }
+    await act(async () => {
+      useSettingsStore.getState().setViewMode('Restored_Only');
+      h.clock.advance(200);
+    });
+    expect(windowOpen('restored')).toBe(true);
+    expect(screen.getByTestId('window-remote').querySelector('[data-collapsed="true"]')).not.toBeNull();
   });
 });
 

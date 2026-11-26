@@ -20,10 +20,10 @@ async function openParticipant(browser: import('@playwright/test').Browser, labe
 
 const callStatus = (page: Page) => page.getByRole('status', { name: 'Call status' });
 
-/** True when the first remote-video canvas holds at least one non-black, non-transparent pixel. */
+/** True when the remote video window canvas holds at least one non-black, non-transparent pixel. */
 async function remoteFrameHasPixels(page: Page): Promise<boolean> {
   return page.evaluate(() => {
-    const canvas = document.querySelector<HTMLCanvasElement>('figure canvas');
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-direction="receiving"] canvas');
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx || canvas.width === 0 || canvas.height === 0) return false;
     const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;

@@ -24,8 +24,10 @@ import { PhoneBookPanel } from './panels/PhoneBookPanel';
 import { PicturePanel } from './panels/PicturePanel';
 import { TalkPanel } from './panels/TalkPanel';
 import { TransmissionPanel } from './panels/TransmissionPanel';
+import { RestoredVideoPanel } from './panels/RestoredVideoPanel';
 import { VideoPanel } from './panels/VideoPanel';
 import { useSettingsStore } from './stores/settingsStore';
+import { installViewModeBridge } from './stores/viewModeBridge';
 import { WhiteboardPanel } from './whiteboard/WhiteboardPanel';
 import { WindowHost } from './windows/WindowHost';
 import { useLayoutStore } from './windows/layoutStore';
@@ -90,8 +92,6 @@ function RemoteVideoWindow({ runtime }: ViewProps): ReactElement {
   const stats = useApp(runtime, (s) => s.receiveStats);
   const localStream = useApp(runtime, (s) => s.localStream);
   const reconnecting = useApp(runtime, (s) => s.reconnecting);
-  const rateLimited = useApp(runtime, (s) => s.rateLimited);
-  const unavailable = useApp(runtime, (s) => s.restorationUnavailable);
   const demo = useDemoStore((s) => s.enabled);
   const fpsCap = useSettingsStore((s) => s.fps);
   const kbpsCap = useSettingsStore((s) => s.kbps);
@@ -110,8 +110,37 @@ function RemoteVideoWindow({ runtime }: ViewProps): ReactElement {
         kbpsCap={kbpsCap}
         noSignal={noSignal && callState === 'Active'}
         reconnecting={reconnecting}
+      />
+    </div>
+  );
+}
+
+/** Restored video window: the restored pane, its lag, and the fallback and rate-limit indicators. */
+function RestoredVideoWindow({ runtime }: ViewProps): ReactElement {
+  const panes = useApp(runtime, (s) => s.panes);
+  const fallback = useApp(runtime, (s) => s.fallback);
+  const rateLimited = useApp(runtime, (s) => s.rateLimited);
+  const unavailable = useApp(runtime, (s) => s.restorationUnavailable);
+  const localStream = useApp(runtime, (s) => s.localStream);
+  const demo = useDemoStore((s) => s.enabled);
+  const fpsCap = useSettingsStore((s) => s.fps);
+  const kbpsCap = useSettingsStore((s) => s.kbps);
+  const filter = usePictureFilter();
+  // The restored pane is the one with a lag; it holds the authentic frame while the view falls back.
+  const pane = panes.find((p) => p.lagSec !== undefined) ?? null;
+  return (
+    <div style={{ filter, width: '100%', height: '100%' }}>
+      <RestoredVideoPanel
+        frame={pane?.frame ?? null}
+        // Demo Mode falls back to the test pattern, which stands for the live signal.
+        stream={demo && fallback ? localStream : null}
+        lagSec={pane?.lagSec ?? null}
+        fallback={fallback}
         rateLimited={rateLimited}
-        restorationUnavailable={unavailable}
+        unavailable={unavailable}
+        fpsCap={fpsCap}
+        kbpsCap={kbpsCap}
+        now={() => runtime.now()}
       />
     </div>
   );
@@ -193,10 +222,12 @@ function AppView({ runtime, phoneBookStore }: ViewProps): ReactElement {
         titles={{
           video: windowTitle('local', { peerId: selfId }),
           remote: windowTitle('remote', { displayName: peerName, peerId: participants[0] ?? null }),
+          restored: windowTitle('restored', { displayName: peerName, peerId: participants[0] ?? null }),
         }}
         panels={{
           video: <LocalVideoWindow runtime={runtime} />,
           remote: <RemoteVideoWindow runtime={runtime} />,
+          restored: <RestoredVideoWindow runtime={runtime} />,
           audio: <AudioPanel inputLevel={inputLevel} outputLevel={outputLevel} />,
           talk: (
             <TalkPanel
@@ -279,6 +310,7 @@ export function App(props: AppProps): ReactElement {
       setSession(null);
     };
   }, [demo]);
+  useEffect(() => installViewModeBridge(), []);
   const active = demo ? (session?.runtime ?? null) : real;
   const callState = useApp(active ?? { store: idleStore }, (s) => s.callState);
   const open = useLayoutStore((s) => s.open);

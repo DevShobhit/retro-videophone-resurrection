@@ -113,10 +113,12 @@ test('a whiteboard stroke reaches the other browser within 500 ms', async ({ bro
 test('a picture adjustment shows in the Video_Window within 100 ms', async ({ browser }) => {
   const { caller, callee } = await establishCall(browser);
   try {
-    const elapsed = await caller.page.evaluate(async () => {
-      const slider = document.querySelector<HTMLElement>('[role="slider"][aria-label="Brightness"]');
+    await chooseMenuItem(caller.page, 'Edit', 'Picture Adjust...');
+    const brightness = caller.page.getByRole('slider', { name: 'Brightness' });
+    await expect(brightness).toBeVisible();
+    const elapsed = await brightness.evaluate(async (slider) => {
       const target = document.querySelector<HTMLElement>('[data-testid="video-filter"]');
-      if (!slider || !target) throw new Error('picture controls missing');
+      if (!target) throw new Error('video filter target missing');
       const before = target.style.filter;
       slider.focus();
       const changed = new Promise<number>((resolve) => {

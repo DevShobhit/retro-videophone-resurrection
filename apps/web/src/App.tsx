@@ -184,6 +184,7 @@ function AppView({ runtime, phoneBookStore }: ViewProps): ReactElement {
           phonebook: (
             <PhoneBookPanel
               onCall={(c) => void runtime.startCall(c)}
+              onClose={() => useLayoutStore.getState().close('phonebook')}
               {...(phoneBookStore ? { store: phoneBookStore } : {})}
             />
           ),

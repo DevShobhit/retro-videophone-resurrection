@@ -13,7 +13,7 @@
 }
 .rvr-audio-tabs {
   display: flex;
-  gap: 2px;
+  gap: 1px;
   flex: none;
 }
 .rvr-audio-mutes {
@@ -22,13 +22,17 @@
   flex: none;
 }
 .rvr-audio .rvr-audio-tab {
-  flex: 1 1 auto;
-  padding: 0 1px;
+  flex: 0 0 auto;
+  padding: 0 2px;
   white-space: nowrap;
   overflow: visible;
 }
+/* Lurkers takes the width that PTT and ">" leave, so its label keeps 2 px padding on each side. */
+.rvr-audio .rvr-audio-tab:nth-child(2) {
+  flex: 1 1 auto;
+}
 .rvr-audio-next {
-  flex: 0 0 15px;
+  flex: 0 0 13px;
   padding: 0;
 }
 .rvr-audio-body {

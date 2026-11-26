@@ -5,6 +5,8 @@ import { createAppStore } from './app-store';
 import type { AppRuntime } from './compose';
 import { useChatStore } from '../stores/chatStore';
 import { demoStore } from '../stores/demoStore';
+import { dialogStore } from '../stores/dialogStore';
+import { fireEvent } from '@testing-library/react';
 function stubRuntime() {
   const calls: string[] = [];
   const runtime = {
@@ -77,5 +79,25 @@ describe('Demo Mode toggle in App', () => {
     render(<App runtime={runtime} />);
     expect(calls).toEqual([]);
     expect(screen.getByTestId('demo-label')).toBeTruthy();
+  });
+  it('Connect calls the active runtime startCall with the parsed id', () => {
+    const { runtime } = stubRuntime();
+    render(<App runtime={runtime} />);
+    act(() => dialogStore.getState().openConnect());
+    fireEvent.change(screen.getByRole('textbox', { name: /peer id/i }), { target: { value: 'carol' } });
+    fireEvent.keyDown(screen.getByRole('textbox', { name: /peer id/i }), { key: 'Enter' });
+    expect(runtime.startCall).toHaveBeenCalledWith({ name: 'carol', address: 'carol' });
+  });
+  it('in Demo Mode Connect starts the simulated call without the real runtime', async () => {
+    const { runtime } = stubRuntime();
+    render(<App runtime={runtime} />);
+    act(() => demoStore.getState().setEnabled(true));
+    await waitFor(() => expect(screen.getByTestId('demo-label')).toBeTruthy());
+    await waitFor(() => expect(useChatStore.getState().messages.length).toBeGreaterThan(0));
+    act(() => dialogStore.getState().openConnect());
+    fireEvent.change(screen.getByRole('textbox', { name: /peer id/i }), { target: { value: 'carol' } });
+    fireEvent.keyDown(screen.getByRole('textbox', { name: /peer id/i }), { key: 'Enter' });
+    expect(runtime.startCall).not.toHaveBeenCalled();
+    expect(dialogStore.getState().connectOpen).toBe(false);
   });
 });

@@ -251,7 +251,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 43: TURN credential minting**
     - **Validates: Requirements 22.5**
 
-- [-] 5. Checkpoint - Ensure all tests pass
+- [x] 5. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 - [x] 6. Implement the video pipeline
@@ -386,7 +386,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Implement `stores/layoutStore.ts` (zustand 5 with `persist` and a custom storage using `saveLayout` and `loadLayout`, key `rvr.layout`)
     - _Requirements: 21.1, 21.3, 21.4, 21.5_
 
-- [ ] 12. Checkpoint - Ensure all tests pass
+- [x] 12. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 - [x] 13. Implement session management
@@ -566,7 +566,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Commit no large media files. Store only metadata and, if small, a few extracted PNG frames. Otherwise keep media out of git and document how to re-fetch it
     - Only touch `apps/server/src/rvr_eval/curate.py`, its tests, and `apps/server/eval/**`
     - _Requirements: 24.1, 24.3, 24.4, 24.6_
-- [ ] 17. Checkpoint - Ensure all tests pass
+- [x] 17. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 - [x] 18. Add deployment configuration
@@ -613,7 +613,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Create the panels in `apps/web/src/panels`: `CallerIdDialog` (shadcn dialog with Accept and Decline and a `sonner` toast for missed calls), `PhoneBookPanel` (`react-hook-form` with a zod resolver, context menu for Call, Edit, Delete), `PicturePanel` and `TransmissionPanel` (shadcn sliders, switch, select, tabs), `TalkPanel` (scroll-area, 1000-character validation), `AudioPanel`, `LocalPanel`, and `VideoPanel` with the view-mode select and the lag, fallback, and rate-limited indicators
     - _Requirements: 3.1, 3.3, 3.4, 5.1, 6.5, 8.1, 8.2, 9.1, 9.2, 17.1, 18.1, 19.1, 19.5, 19.6, 21.5_
 
-- [ ] 20. Final checkpoint - Ensure all tests pass
+- [x] 20. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 - [x] 21. Rebuild the interface to match the original CU-SeeMe
@@ -794,7 +794,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 62: Demo data is deterministic and fictional**
     - In `apps/web/src/demo/demo-data.property.test.ts`
     - **Validates: Requirements 30.5, 30.9, 29.55**
-- [ ] 22. Final checkpoint for the interface rebuild - Ensure all tests pass
+- [x] 22. Final checkpoint for the interface rebuild - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 ## Notes
 

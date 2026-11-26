@@ -71,7 +71,7 @@ test('two participants complete a call, see video, chat, and hang up', async ({ 
     );
 
     // Hang up returns both sides to idle.
-    await caller.page.getByRole('button', { name: 'Hang up' }).click();
+    await chooseMenuItem(caller.page, 'File', 'Hang Up');
     await expect(callStatus(caller.page)).toHaveCount(0);
     await expect(callStatus(callee.page)).toHaveCount(0);
   } finally {

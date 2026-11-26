@@ -50,6 +50,7 @@ async function inkPixels(page: Page): Promise<number> {
 }
 
 async function showWhiteboard(page: Page): Promise<void> {
+  await chooseMenuItem(page, 'Conference', 'Whiteboard...');
   const open = page.getByRole('button', { name: 'Open whiteboard' });
   if (await open.count()) await open.click();
   await expect(page.locator('canvas.excalidraw__canvas.static')).toBeVisible();

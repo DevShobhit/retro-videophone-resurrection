@@ -1,0 +1,157 @@
+import type { ThemeId } from '@rvr/core/theme';
+import type { MacWindowId } from '@rvr/core/desktop';
+import type { ViewMode } from '@rvr/core/types';
+
+/** Everything `buildMenus` needs. Plain data so the model is testable without a DOM. */
+export interface MenuState {
+  /** Ids of the windows that are currently open. */
+  openWindows: ReadonlySet<MacWindowId> | readonly MacWindowId[];
+  theme: ThemeId;
+  viewMode: ViewMode;
+  /** When false only Authentic_Only is selectable (Requirement 18). */
+  restorationEnabled: boolean;
+  /** True while a Session exists, which enables Hang Up. */
+  hasSession: boolean;
+  matchedFrame: boolean;
+}
+
+export type MenuItemKind = 'action' | 'checkbox' | 'radio' | 'separator';
+
+export interface MenuItem {
+  id: string;
+  label: string;
+  kind: MenuItemKind;
+  /** Identifier handed to `onAction`. Empty for separators. */
+  action: string;
+  enabled: boolean;
+  /** Present for checkbox and radio items. */
+  checked?: boolean;
+  /** Accessible description, set on disabled items to say why. */
+  description?: string;
+}
+
+export interface Menu {
+  id: 'file' | 'edit' | 'conference' | 'participants';
+  label: string;
+  items: MenuItem[];
+}
+
+export interface MenuModel {
+  menus: Menu[];
+  /** Right-edge theme toggle. Activating it flips the theme. */
+  themeItem: MenuItem;
+}
+
+export const ACTION_THEME_TOGGLE = 'theme.toggle';
+export const ACTION_HANG_UP = 'session.hangUp';
+export const ACTION_MATCHED_FRAME = 'view.matchedFrame';
+export const openAction = (id: MacWindowId): string => `window.open:${id}`;
+export const toggleAction = (id: MacWindowId | 'video-windows'): string => `window.toggle:${id}`;
+export const viewModeAction = (mode: ViewMode): string => `view.mode:${mode}`;
+
+export const NO_SESSION_DESCRIPTION = 'Available during a call';
+export const NO_RESTORATION_DESCRIPTION = 'Restoration is not enabled';
+
+export const VIEW_MODE_ITEMS: ReadonlyArray<{ mode: ViewMode; label: string }> = [
+  { mode: 'Authentic_Only', label: 'Authentic Only' },
+  { mode: 'Side_By_Side', label: 'Side By Side' },
+  { mode: 'Restored_Only', label: 'Restored Only' },
+];
+
+export function themeLabel(theme: ThemeId): string {
+  return theme === 'halloween' ? 'Theme: Halloween' : 'Theme: Classic';
+}
+
+const sep = (id: string): MenuItem => ({
+  id,
+  label: '',
+  kind: 'separator',
+  action: '',
+  enabled: false,
+});
+
+const act = (id: string, label: string, action: string, enabled = true, description?: string) =>
+  ({
+    id,
+    label,
+    kind: 'action',
+    action,
+    enabled,
+    ...(description && !enabled ? { description } : {}),
+  }) satisfies MenuItem;
+
+export function buildMenus(state: MenuState): MenuModel {
+  const open = new Set<MacWindowId>(state.openWindows);
+  const check = (id: string, label: string, window: MacWindowId | 'video-windows'): MenuItem => ({
+    id,
+    label,
+    kind: 'checkbox',
+    action: toggleAction(window),
+    enabled: true,
+    checked: window === 'video-windows' ? open.has('video') && open.has('remote') : open.has(window),
+  });
+
+  const file: Menu = {
+    id: 'file',
+    label: 'File',
+    items: [
+      act('file.phonebook', 'Phone Book...', openAction('phonebook')),
+      sep('file.sep'),
+      act('file.hangup', 'Hang Up', ACTION_HANG_UP, state.hasSession, NO_SESSION_DESCRIPTION),
+    ],
+  };
+  const edit: Menu = {
+    id: 'edit',
+    label: 'Edit',
+    items: [
+      act('edit.picture', 'Picture Adjust...', openAction('picture')),
+      act('edit.local', 'Local Window...', openAction('local')),
+    ],
+  };
+  const conference: Menu = {
+    id: 'conference',
+    label: 'Conference',
+    items: [
+      act('conf.transmission', 'Transmission Control...', openAction('transmission')),
+      act('conf.whiteboard', 'Whiteboard...', openAction('whiteboard')),
+      sep('conf.sep'),
+      ...VIEW_MODE_ITEMS.map(({ mode, label }): MenuItem => {
+        const enabled = state.restorationEnabled || mode === 'Authentic_Only';
+        return {
+          id: `conf.view.${mode}`,
+          label,
+          kind: 'radio',
+          action: viewModeAction(mode),
+          enabled,
+          checked: state.viewMode === mode,
+          ...(enabled ? {} : { description: NO_RESTORATION_DESCRIPTION }),
+        };
+      }),
+      sep('conf.sep2'),
+      {
+        id: 'conf.matched',
+        label: 'Matched Frame',
+        kind: 'checkbox',
+        action: ACTION_MATCHED_FRAME,
+        enabled: true,
+        checked: state.matchedFrame,
+      },
+    ],
+  };
+  const participants: Menu = {
+    id: 'participants',
+    label: 'Participants',
+    items: [
+      check('part.video', 'Video Windows', 'video-windows'),
+      check('part.audio', 'Audio', 'audio'),
+      check('part.talk', 'Chat Window', 'talk'),
+      check('part.list', 'Participant List', 'participants'),
+      check('part.restored', 'Restored Window', 'restored'),
+    ],
+  };
+
+  return {
+    menus: [file, edit, conference, participants],
+    themeItem: act('theme', themeLabel(state.theme), ACTION_THEME_TOGGLE),
+  };
+}

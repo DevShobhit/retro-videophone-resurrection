@@ -54,6 +54,22 @@ for (const vp of VIEWPORTS) {
       }
     });
 
+    test('default windows do not overlap at a large viewport', async ({ page }) => {
+      test.skip(vp.width < 1000, 'small viewports use fit-into-view');
+      const rects = new Map<string, Box>();
+      for (const key of WINDOW_KEYS) rects.set(key, await rectOf(win(page, key)));
+      for (const a of WINDOW_KEYS) {
+        for (const b of WINDOW_KEYS) {
+          if (a >= b) continue;
+          const A = rects.get(a)!;
+          const B = rects.get(b)!;
+          const apart =
+            A.x + A.width <= B.x + TOL || B.x + B.width <= A.x + TOL ||
+            A.y + A.height <= B.y + TOL || B.y + B.height <= A.y + TOL;
+          expect(apart, `${a} overlaps ${b}`).toBe(true);
+        }
+      }
+    });
     test('every window is inside the Desktop_Area', async ({ page }) => {
       const area = await rectOf(page.getByTestId('desktop-area'));
       for (const key of WINDOW_KEYS) {

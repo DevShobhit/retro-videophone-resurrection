@@ -96,12 +96,29 @@ describe('default layout', () => {
   it('matches the steering table exactly', () => {
     const l = defaultMacLayout();
     const r = (id: MacWindowId) => [l[id].x, l[id].y, l[id].width, l[id].height];
-    expect(r('video')).toEqual([16, 36, 162, 186]);
-    expect(r('remote')).toEqual([194, 36, 162, 186]);
-    expect(r('audio')).toEqual([372, 36, 96, 222]);
-    expect(r('talk')).toEqual([16, 238, 402, 149]);
-    expect(r('participants')).toEqual([434, 238, 204, 82]);
+    expect(r('video')).toEqual([128, 36, 162, 186]);
+    expect(r('remote')).toEqual([306, 36, 162, 186]);
+    expect(r('audio')).toEqual([16, 36, 96, 222]);
+    expect(r('talk')).toEqual([128, 238, 402, 149]);
+    expect(r('participants')).toEqual([546, 238, 204, 82]);
     expect(defaultOpenWindows()).toEqual(['video', 'remote', 'audio', 'talk', 'participants']);
+  });
+  it('has no overlapping default windows', () => {
+    const l = defaultMacLayout();
+    const ids = defaultOpenWindows();
+    for (const a of ids)
+      for (const b of ids) {
+        if (a >= b) continue;
+        const A = l[a];
+        const B = l[b];
+        const apart =
+          A.x + A.width <= B.x || B.x + B.width <= A.x || A.y + A.height <= B.y || B.y + B.height <= A.y;
+        expect(apart, `${a} vs ${b}`).toBe(true);
+      }
+    const right = Math.max(...ids.map((i) => l[i].x + l[i].width));
+    const bottom = Math.max(...ids.map((i) => l[i].y + l[i].height));
+    expect(right).toBeLessThanOrEqual(766);
+    expect(bottom).toBeLessThanOrEqual(403);
   });
   it('cascades the secondary windows from (40,40) in 16 px steps', () => {
     const l = defaultMacLayout();

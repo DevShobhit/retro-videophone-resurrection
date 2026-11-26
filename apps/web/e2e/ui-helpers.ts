@@ -35,11 +35,11 @@ export async function rectOf(locator: Locator): Promise<Box> {
   });
 }
 export const DEFAULT_RECTS = {
-  video: { x: 16, y: 36, width: 162, height: 186 },
-  remote: { x: 194, y: 36, width: 162, height: 186 },
-  audio: { x: 372, y: 36, width: 96, height: 222 },
-  talk: { x: 16, y: 238, width: 402, height: 149 },
-  participants: { x: 434, y: 238, width: 204, height: 82 },
+  video: { x: 128, y: 36, width: 162, height: 186 },
+  remote: { x: 306, y: 36, width: 162, height: 186 },
+  audio: { x: 16, y: 36, width: 96, height: 222 },
+  talk: { x: 128, y: 238, width: 402, height: 149 },
+  participants: { x: 546, y: 238, width: 204, height: 82 },
 } as const;
 export type WindowKey = keyof typeof DEFAULT_RECTS;
 export const WINDOW_KEYS = Object.keys(DEFAULT_RECTS) as WindowKey[];

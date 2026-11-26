@@ -162,11 +162,11 @@ export function defaultOpenWindows(): MacWindowId[] {
 /** Default grid: 16 px margins below the menu bar. Secondary windows cascade from (40, 40). */
 export function defaultMacLayout(): MacLayout {
   const out: MacLayout = {
-    video: rect(16, 36, 162, 186),
-    remote: rect(194, 36, 162, 186),
-    audio: rect(372, 36, 96, 222),
-    talk: rect(16, 238, 402, 149),
-    participants: rect(434, 238, 204, 82),
+    video: rect(128, 36, 162, 186),
+    remote: rect(306, 36, 162, 186),
+    audio: rect(16, 36, 96, 222),
+    talk: rect(128, 238, 402, 149),
+    participants: rect(546, 238, 204, 82),
   } as MacLayout;
   const area = desktopArea(REFERENCE_VIEWPORT);
   CASCADE_ORDER.forEach((id, n) => {

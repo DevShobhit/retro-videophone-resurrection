@@ -2135,7 +2135,7 @@ For any sequence of requests for a session and any scripted provider outcomes (i
 
 ### Property 32: Rate-limited fallback and resume
 
-For any rate-limited response with retry-after value r received at time t, the pipeline sends no restoration requests before `t + r`, shows the authentic signal and the rate-limited indicator in the restored pane until then, and leaves the controller state and consecutive-late count unchanged.
+For any rate-limited response with retry-after value r received at time t, the pipeline sends no restoration requests before `t + r`, including when a later rate-limited response carries a shorter retry-after (overlapping windows keep the latest end time), shows the authentic signal and the rate-limited indicator in the restored pane until then, and leaves the controller state and consecutive-late count unchanged.
 
 **Validates: Requirements 15.3**
 

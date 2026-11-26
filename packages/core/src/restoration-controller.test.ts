@@ -71,6 +71,15 @@ describe('Property 28: controller state machine', () => {
 describe('rate limiting and gating', () => {
   // Feature: retro-videophone-resurrection, Property 31: Rate-limited handling
   // **Validates: Requirements 15.3, 13.8**
+  it('keeps the longest window when 429s overlap', () => {
+    const first = onRateLimited(initialCtl(), 100, 2); // until 2100
+    const second = onRateLimited(first, 200, 1); // 1200 is shorter, keep 2100
+    expect(second.rateLimitedUntil).toBe(2100);
+    expect(mayRequest(second, true, 2099)).toBe(false);
+    expect(mayRequest(second, true, 2100)).toBe(true);
+    expect(onRateLimited(second, 300, 5).rateLimitedUntil).toBe(5300); // a longer one extends
+  });
+
   it('blocks requests until now + retryAfter and leaves state unchanged', () => {
     fc.assert(
       fc.property(
@@ -267,7 +276,7 @@ describe('Property 24: restoration fallback state machine (reference model)', ()
               break;
             case 'rate':
               sched.rateLimited(ev.sec);
-              m.limitedUntil = clock.now() + 1000 * ev.sec;
+              m.limitedUntil = Math.max(m.limitedUntil ?? 0, clock.now() + 1000 * ev.sec);
               break;
             case 'frame': {
               if (m.state === 'Unavailable') break; // no frame requests are made while suspended

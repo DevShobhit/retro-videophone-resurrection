@@ -48,9 +48,14 @@ export function step(c: Ctl, o: Outcome): Ctl {
   }
 }
 
-/** Rate limiting is an overlay: state and late counter are unchanged (Req 15.3). */
+/**
+ * Rate limiting is an overlay: state and late counter are unchanged (Req 15.3).
+ * Overlapping 429s keep the longest window, so no request is sent before any received `t + r`.
+ */
 export function onRateLimited(c: Ctl, now: Millis, retryAfterSec: number): Ctl {
-  return { ...c, rateLimitedUntil: now + 1000 * retryAfterSec };
+  const until = now + 1000 * retryAfterSec;
+  const keep = c.rateLimitedUntil !== null && c.rateLimitedUntil > until;
+  return { ...c, rateLimitedUntil: keep ? c.rateLimitedUntil : until };
 }
 
 export function mayRequest(c: Ctl, enabled: boolean, now: Millis): boolean {

@@ -297,7 +297,10 @@ class _Reference:
     def apply(self, outcome: str, now: float, retry_after_sec: int | None, probe: bool) -> None:
         if outcome == "RateLimited":
             assert retry_after_sec is not None
-            self.limited_until = now + 1000.0 * retry_after_sec
+            until = now + 1000.0 * retry_after_sec
+            # Overlapping 429s keep the longest window (Property 32).
+            if self.limited_until is None or until > self.limited_until:
+                self.limited_until = until
         elif probe:
             if outcome == "InBudget":
                 self.state, self.late, self.limited_until, self.next_probe = "Active", 0, None, None

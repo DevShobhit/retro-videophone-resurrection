@@ -22,11 +22,14 @@
   align-items: center;
   gap: 4px;
   width: 100%;
+  box-sizing: border-box;
   height: 12px;
   padding: 0 2px;
   border: 0;
-  background: var(--rvr-surface);
-  color: var(--rvr-text);
+  border-top: 1px solid var(--rvr-bevel-light);
+  border-bottom: 1px solid var(--rvr-bevel-dark);
+  background: var(--rvr-chrome);
+  color: var(--rvr-chrome-text);
   font: inherit;
   text-align: left;
   cursor: default;
@@ -36,11 +39,11 @@
   height: 0;
   border-style: solid;
   border-width: 3px 0 3px 5px;
-  border-color: transparent transparent transparent var(--rvr-text);
+  border-color: transparent transparent transparent var(--rvr-chrome-text);
 }
 .rvr-plist-tri[data-open='true'] {
   border-width: 5px 3px 0 3px;
-  border-color: var(--rvr-text) transparent transparent transparent;
+  border-color: var(--rvr-chrome-text) transparent transparent transparent;
 }
 .rvr-plist-rows {
   margin: 0;

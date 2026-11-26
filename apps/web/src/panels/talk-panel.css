@@ -44,7 +44,8 @@
   align-items: center;
   gap: 4px;
   flex: 0 0 auto;
-  padding: 2px 3px;
+  padding: 2px 18px 2px 3px;
+  border-top: 1px solid var(--rvr-outline);
 }
 .rvr-chat-filter {
   position: relative;
@@ -88,7 +89,7 @@
 }
 .rvr-chat-entry {
   flex: 0 0 auto;
-  padding: 0 3px 3px;
+  padding: 3px 3px 2px;
 }
 .rvr-chat-input {
   box-sizing: border-box;
@@ -115,7 +116,7 @@
   position: absolute;
   left: 3px;
   right: 3px;
-  bottom: 17px;
+  bottom: 20px;
   margin: 0;
   padding: 1px 2px;
   border: 1px solid var(--rvr-outline);

@@ -9,7 +9,6 @@ import type { PendingAlert, PendingAlertState } from '../session/caller-id';
 import { useChatStore } from '../stores/chatStore';
 import { createPhoneBookStore } from '../stores/phoneBookStore';
 import { useSettingsStore } from '../stores/settingsStore';
-import { AudioPanel } from './AudioPanel';
 import { CallerIdDialog } from './CallerIdDialog';
 import { LocalPanel } from './LocalPanel';
 import { PhoneBookPanel } from './PhoneBookPanel';
@@ -69,18 +68,6 @@ describe('TransmissionPanel', () => {
     fireEvent.click(tab);
     expect(screen.getByRole('combobox', { name: 'Color mode' })).toBeTruthy();
     expect(screen.getByRole('combobox', { name: 'Compression profile' })).toBeTruthy();
-  });
-});
-
-describe('AudioPanel', () => {
-  it('shows levels, toggles mute and changes volume (5)', () => {
-    render(<AudioPanel inputLevel={0.5} outputLevel={0.25} />);
-    expect(screen.getByRole('meter', { name: 'Input level' }).getAttribute('aria-valuenow')).toBe('50');
-    expect(screen.getByRole('meter', { name: 'Output level' }).getAttribute('aria-valuenow')).toBe('25');
-    fireEvent.click(screen.getByRole('switch', { name: 'Mute microphone' }));
-    expect(useSettingsStore.getState().muted).toBe(true);
-    key(screen.getByRole('slider', { name: 'Volume' }), 'ArrowLeft');
-    expect(useSettingsStore.getState().volume).toBeCloseTo(0.99);
   });
 });
 

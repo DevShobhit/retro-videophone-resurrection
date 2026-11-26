@@ -41,7 +41,7 @@ describe('default settings on first render (10.5, 11.5)', () => {
     );
     expect(valueNow('Frame rate')).toBe('15');
     expect(valueNow('Bitrate')).toBe('256');
-    expect(valueNow('Volume')).toBe('100'); // percent scale, gain 1
+    expect(valueNow('Speaker volume')).toBe('0'); // 0 dB, gain 1
     expect(valueNow('Brightness')).toBe('50');
     expect(valueNow('Contrast')).toBe('50');
     expect(valueNow('Color saturation')).toBe('50');
@@ -109,10 +109,10 @@ describe('persisted settings restored on reload (21.4)', () => {
     );
     expect(valueNow('Frame rate')).toBe('24');
     expect(valueNow('Bitrate')).toBe('512');
-    expect(valueNow('Volume')).toBe('40'); // gain 0.4
+    expect(valueNow('Speaker volume')).toBe('0'); // volume alone does not carry the dB gain
     expect(valueNow('Brightness')).toBe('70');
     expect(valueNow('Color saturation')).toBe('90');
-    expect(screen.getByRole('switch', { name: 'Mute microphone' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Mute microphone' }).getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByRole('combobox', { name: 'View mode' }).textContent).toContain('Side by side');
   });
 });

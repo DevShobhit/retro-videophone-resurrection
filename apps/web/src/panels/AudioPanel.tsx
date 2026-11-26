@@ -1,45 +1,157 @@
-import type { ReactElement } from 'react';
-import { Label } from '../components/ui/label';
-import { Switch } from '../components/ui/switch';
+import { VU_SEGMENTS, levelToSegments } from '@rvr/core/desktop';
+import { useCallback, useEffect, type KeyboardEvent, type PointerEvent, type ReactElement } from 'react';
+import { vuSprite } from '../audio/level';
 import { useSettingsStore } from '../stores/settingsStore';
-import { LabeledSlider } from './LabeledSlider';
+import { useTalkStore } from '../stores/talkStore';
+import { PixelSprite } from '../ui/PixelSprite';
+import './AudioPanel.css';
+import { DbSlider } from './DbSlider';
 
 export interface AudioPanelProps {
-  /** Microphone level 0 to 1. The app refreshes it at least 10 times per second (Requirement 5.1). */
+  /** Microphone RMS level 0 to 1. The app refreshes it at least 10 times per second (Requirement 5.1). */
   inputLevel: number;
-  /** Playback level 0 to 1. */
+  /** Playback RMS level 0 to 1. */
   outputLevel: number;
 }
 
-const clamp01 = (n: number): number => (Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0);
+const NOT_AVAILABLE = 'Not available in this version';
 
-function Meter({ label, level }: { label: string; level: number }): ReactElement {
-  const pct = Math.round(clamp01(level) * 100);
+function Vu({ label, level }: { label: string; level: number }): ReactElement {
+  const lit = levelToSegments(level);
   return (
-    <div className="grid gap-1">
-      <span className="text-sm">{label}</span>
-      <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className="rvr-bevel-in h-3 w-full">
-        <div className="h-full bg-primary" style={{ width: `${pct}%` }} />
-      </div>
+    <div
+      role="meter"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={VU_SEGMENTS}
+      aria-valuenow={lit}
+      className="rvr-vu"
+    >
+      <PixelSprite sprite={vuSprite(lit)} />
     </div>
   );
 }
 
-/** Level meters, mute switch and output volume (Requirement 5). */
+/** Classic Audio window: speaker and microphone gain, VU meters, Talk and PTT (Requirement 5, 29.32 to 29.36). */
 export function AudioPanel({ inputLevel, outputLevel }: AudioPanelProps): ReactElement {
   const muted = useSettingsStore((s) => s.muted);
-  const volume = useSettingsStore((s) => s.volume);
+  const outputGainDb = useSettingsStore((s) => s.outputGainDb);
+  const micGainDb = useSettingsStore((s) => s.micGainDb);
+  const pttMode = useSettingsStore((s) => s.pttMode);
   const setMuted = useSettingsStore((s) => s.setMuted);
-  const setVolume = useSettingsStore((s) => s.setVolume);
+  const setOutputGainDb = useSettingsStore((s) => s.setOutputGainDb);
+  const setMicGainDb = useSettingsStore((s) => s.setMicGainDb);
+  const setPttMode = useSettingsStore((s) => s.setPttMode);
+  const held = useTalkStore((s) => s.held);
+  const speakerMuted = useTalkStore((s) => s.speakerMuted);
+  const setHeld = useTalkStore((s) => s.setHeld);
+  const setSpeakerMuted = useTalkStore((s) => s.setSpeakerMuted);
+
+  const release = useCallback(() => setHeld(false), [setHeld]);
+  // A lost pointer or a blurred window must never leave the microphone open.
+  useEffect(() => {
+    window.addEventListener('blur', release);
+    window.addEventListener('pointerup', release);
+    return () => {
+      window.removeEventListener('blur', release);
+      window.removeEventListener('pointerup', release);
+      release();
+    };
+  }, [release]);
+
+  const onDown = (e: PointerEvent<HTMLButtonElement>): void => {
+    if (e.button !== 0) return;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    setHeld(true);
+  };
+  const onKeyDown = (e: KeyboardEvent): void => {
+    if (e.key === ' ' || e.code === 'Space') {
+      e.preventDefault();
+      if (!e.repeat) setHeld(true);
+    }
+  };
+  const onKeyUp = (e: KeyboardEvent): void => {
+    if (e.key === ' ' || e.code === 'Space') {
+      e.preventDefault();
+      release();
+    }
+  };
+
   return (
-    <div className="grid gap-3 p-2" role="group" aria-label="Audio controls">
-      <Meter label="Input level" level={muted ? 0 : inputLevel} />
-      <Meter label="Output level" level={outputLevel} />
-      <div className="flex items-center gap-2">
-        <Switch id="rvr-mute" checked={muted} onCheckedChange={setMuted} aria-label="Mute microphone" />
-        <Label htmlFor="rvr-mute">Mute microphone</Label>
+    <div className="rvr-audio" role="group" aria-label="Audio controls">
+      <div className="rvr-audio-tabs">
+        <button
+          type="button"
+          className="rvr-button rvr-audio-tab"
+          disabled
+          aria-label="Lurkers"
+          aria-description={NOT_AVAILABLE}
+        >
+          Lurkers
+        </button>
+        <button
+          type="button"
+          className="rvr-button rvr-audio-tab"
+          aria-pressed={pttMode}
+          aria-label="PTT"
+          onClick={() => setPttMode(!pttMode)}
+        >
+          PTT
+        </button>
+        <button
+          type="button"
+          className="rvr-button rvr-audio-next"
+          disabled
+          aria-label="Next"
+          aria-description={NOT_AVAILABLE}
+        >
+          &gt;
+        </button>
       </div>
-      <LabeledSlider label="Volume" value={Math.round(volume * 100)} min={0} max={100} unit="%" onChange={(v) => setVolume(v / 100)} />
+      <div className="rvr-audio-body">
+        <div className="rvr-audio-col">
+          <button
+            type="button"
+            className="rvr-button rvr-audio-mute"
+            aria-pressed={speakerMuted}
+            aria-label="Mute speaker"
+            onClick={() => setSpeakerMuted(!speakerMuted)}
+          >
+            Spk
+          </button>
+          <DbSlider label="Speaker volume" value={outputGainDb} onChange={setOutputGainDb} />
+        </div>
+        <div className="rvr-audio-meters">
+          <Vu label="Output level" level={speakerMuted ? 0 : outputLevel} />
+          <Vu label="Input level" level={muted ? 0 : inputLevel} />
+        </div>
+        <div className="rvr-audio-col">
+          <button
+            type="button"
+            className="rvr-button rvr-audio-mute"
+            aria-pressed={muted}
+            aria-label="Mute microphone"
+            onClick={() => setMuted(!muted)}
+          >
+            Mic
+          </button>
+          <DbSlider label="Microphone gain" value={micGainDb} onChange={setMicGainDb} />
+        </div>
+      </div>
+      <button
+        type="button"
+        className="rvr-button rvr-audio-talk"
+        aria-pressed={held}
+        aria-label={pttMode ? 'Push to Talk' : 'Talk'}
+        onPointerDown={onDown}
+        onPointerCancel={release}
+        onLostPointerCapture={release}
+        onBlur={release}
+        onKeyDown={onKeyDown}
+        onKeyUp={onKeyUp}
+      >
+        <span className="rvr-button-label">{pttMode ? 'Push to Talk' : 'Talk'}</span>
+      </button>
     </div>
   );
 }

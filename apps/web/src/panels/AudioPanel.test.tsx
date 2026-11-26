@@ -1,0 +1,122 @@
+import './jsdom-polyfills';
+import { VU_SEGMENTS, transmitting } from '@rvr/core/desktop';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import fc from 'fast-check';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { rmsOfSamples, vuSprite } from '../audio/level';
+import { useSettingsStore } from '../stores/settingsStore';
+import { useTalkStore } from '../stores/talkStore';
+import { spriteRects } from '../ui/sprites';
+import { AudioPanel } from './AudioPanel';
+
+beforeEach(() => {
+  localStorage.clear();
+  useSettingsStore.getState().reset();
+  useTalkStore.setState({ held: false, speakerMuted: false });
+});
+afterEach(cleanup);
+
+const key = (el: Element, k: string): boolean => fireEvent.keyDown(el, { key: k });
+
+describe('AudioPanel', () => {
+  it('maps the sliders to speaker and microphone gain in dB (5.2, 29.33)', () => {
+    render(<AudioPanel inputLevel={0} outputLevel={0} />);
+    const spk = screen.getByRole('slider', { name: 'Speaker volume' });
+    expect(spk.getAttribute('aria-valuemin')).toBe('-30');
+    expect(spk.getAttribute('aria-valuemax')).toBe('10');
+    key(spk, 'ArrowDown');
+    expect(useSettingsStore.getState().outputGainDb).toBe(-1);
+    key(screen.getByRole('slider', { name: 'Microphone gain' }), 'PageDown');
+    expect(useSettingsStore.getState().micGainDb).toBe(-10);
+    key(screen.getByRole('slider', { name: 'Microphone gain' }), 'End');
+    expect(useSettingsStore.getState().micGainDb).toBe(-30);
+  });
+
+  it('shows the scale ticks +10, 0, -10, -20, -30', () => {
+    const { container } = render(<AudioPanel inputLevel={0} outputLevel={0} />);
+    const ticks = [...container.querySelectorAll('.rvr-db-scale')[0]!.children].map((e) => e.textContent);
+    expect(ticks).toEqual(['+10', '0', '-10', '-20', '-30']);
+  });
+
+  it('mutes the microphone and the speaker with toggle buttons', () => {
+    render(<AudioPanel inputLevel={0.5} outputLevel={0.5} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Mute microphone' }));
+    expect(useSettingsStore.getState().muted).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Mute speaker' }));
+    expect(useTalkStore.getState().speakerMuted).toBe(true);
+    expect(screen.getByRole('meter', { name: 'Input level' }).getAttribute('aria-valuenow')).toBe('0');
+    expect(screen.getByRole('meter', { name: 'Output level' }).getAttribute('aria-valuenow')).toBe('0');
+  });
+
+  it('draws the VU meter from the level in discrete segments (29.34)', () => {
+    render(<AudioPanel inputLevel={1} outputLevel={0} />);
+    const m = screen.getByRole('meter', { name: 'Input level' });
+    expect(m.getAttribute('aria-valuenow')).toBe(String(VU_SEGMENTS));
+    expect(m.querySelectorAll('svg').length).toBe(1);
+  });
+
+  it('toggles PTT mode and renames the Talk button', () => {
+    render(<AudioPanel inputLevel={0} outputLevel={0} />);
+    expect(screen.getByRole('button', { name: 'Talk' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'PTT' }));
+    expect(useSettingsStore.getState().pttMode).toBe(true);
+    expect(screen.getByRole('button', { name: 'Push to Talk' })).toBeTruthy();
+  });
+
+  it('disables Lurkers and the next arrow with a description (29.36)', () => {
+    render(<AudioPanel inputLevel={0} outputLevel={0} />);
+    for (const name of ['Lurkers', 'Next']) {
+      const b = screen.getByRole('button', { name });
+      expect((b as HTMLButtonElement).disabled).toBe(true);
+      expect(b.getAttribute('aria-description')).toBe('Not available in this version');
+    }
+  });
+
+  it('holds Talk while the pointer or Space is down and releases on cancel, blur and key up (29.35)', () => {
+    render(<AudioPanel inputLevel={0} outputLevel={0} />);
+    const talk = screen.getByRole('button', { name: 'Talk' });
+    fireEvent.pointerDown(talk, { button: 0 });
+    expect(talk.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.pointerCancel(talk);
+    expect(useTalkStore.getState().held).toBe(false);
+    fireEvent.keyDown(talk, { key: ' ' });
+    expect(useTalkStore.getState().held).toBe(true);
+    fireEvent.keyUp(talk, { key: ' ' });
+    expect(useTalkStore.getState().held).toBe(false);
+    fireEvent.pointerDown(talk, { button: 0 });
+    fireEvent.blur(talk);
+    expect(useTalkStore.getState().held).toBe(false);
+    fireEvent.pointerDown(talk, { button: 0 });
+    fireEvent.pointerUp(window);
+    expect(useTalkStore.getState().held).toBe(false);
+  });
+
+  it('transmits only while held when PTT is on', () => {
+    expect(transmitting({ muted: false, ptt: true, held: false })).toBe(false);
+    expect(transmitting({ muted: false, ptt: true, held: true })).toBe(true);
+  });
+});
+
+describe('VU sprite and RMS', () => {
+  it('rmsOfSamples is 0 for empty input and 1 for full-scale square', () => {
+    expect(rmsOfSamples([])).toBe(0);
+    expect(rmsOfSamples([1, -1, 1, -1])).toBe(1);
+  });
+
+  it('lights exactly the requested number of 2 px blocks from the bottom (property)', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: VU_SEGMENTS }), (lit) => {
+        const sprite = vuSprite(lit);
+        const rects = spriteRects(sprite);
+        expect(rects.every((r) => r.height === 1 && r.width === 6)).toBe(true);
+        expect(rects.length).toBe(VU_SEGMENTS * 2);
+        const litRows = rects.filter((r) => r.token !== 'bevelDark').length;
+        expect(litRows).toBe(lit * 2);
+        const first = rects.find((r) => r.token !== 'bevelDark');
+        if (lit > 0) expect(sprite.height - 1 - (rects.at(-1)?.y ?? 0)).toBe(0);
+        expect(first === undefined || first.y >= 0).toBe(true);
+      }),
+      { numRuns: 100 },
+    );
+  });
+});

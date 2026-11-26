@@ -1,0 +1,111 @@
+/* Audio window content (96 px wide window). Theme tokens only, 1x pixels, no blur. */
+.rvr-audio {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px;
+  background: var(--rvr-chrome);
+  color: var(--rvr-chrome-text);
+  font-family: var(--rvr-font-geneva);
+  font-size: var(--rvr-geneva-size);
+}
+.rvr-audio-tabs {
+  display: flex;
+  gap: 2px;
+}
+.rvr-audio-tab {
+  flex: 1 1 auto;
+  padding: 0 2px;
+}
+.rvr-audio-next {
+  flex: 0 0 15px;
+  padding: 0;
+}
+.rvr-audio-body {
+  display: flex;
+  justify-content: space-between;
+  gap: 2px;
+}
+.rvr-audio-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.rvr-audio-mute {
+  width: 30px;
+  padding: 0;
+}
+.rvr-audio-talk {
+  width: 100%;
+  padding: 0;
+}
+.rvr-audio-meters {
+  display: flex;
+  gap: 2px;
+  padding-top: 17px;
+}
+.rvr-vu {
+  width: 6px;
+  height: 71px;
+  line-height: 0;
+}
+.rvr-vu svg {
+  display: block;
+  image-rendering: pixelated;
+}
+.rvr-db-slider {
+  position: relative;
+  width: 30px;
+  height: 80px;
+}
+.rvr-db-scale {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 14px;
+}
+.rvr-db-tick {
+  position: absolute;
+  right: 0;
+  line-height: 8px;
+  font-size: var(--rvr-geneva-size);
+  color: var(--rvr-chrome-text);
+}
+.rvr-db-track {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 14px;
+  height: 80px;
+  touch-action: none;
+}
+.rvr-db-track::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 3px;
+  width: 2px;
+  height: 74px;
+  background: var(--rvr-outline);
+}
+.rvr-db-mark {
+  position: absolute;
+  left: 3px;
+  width: 8px;
+  height: 1px;
+  background: var(--rvr-outline);
+}
+.rvr-db-thumb {
+  position: absolute;
+  left: 1px;
+  width: 12px;
+  height: 7px;
+  box-sizing: border-box;
+  border: 1px solid var(--rvr-outline);
+  background: var(--rvr-chrome);
+  box-shadow:
+    inset 1px 1px 0 0 var(--rvr-bevel-light),
+    inset -1px -1px 0 0 var(--rvr-bevel-dark);
+}

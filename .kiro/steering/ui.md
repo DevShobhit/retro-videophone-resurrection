@@ -47,15 +47,15 @@ Classic (gray) theme values. Define them once in `packages/core/src/theme.ts`; C
 
 ## Windows and layout
 
-Five windows open by default, in a grid with 16 px margins below the 20 px menu bar. Rect is x,y,width,height in CSS pixels:
+Five windows open by default in the Cortland order (Audio, local video, remote video on top; Chat Window and Participant List below), with 16 px margins and gaps below the 20 px menu bar. Default windows do not overlap each other at viewports of 766x403 or more (incl. the 20 px menu bar); smaller viewports use fit-into-view. Rect is x,y,width,height in CSS pixels:
 
 | Window | Rect |
 | --- | --- |
-| Video, local | 16,36,162,186 |
-| Video, remote | 194,36,162,186 |
-| Audio | 372,36,96,222 |
-| Chat Window | 16,238,402,149 |
-| Participant List | 434,238,204,82 |
+| Audio | 16,36,96,222 |
+| Video, local | 128,36,162,186 |
+| Video, remote | 306,36,162,186 |
+| Chat Window | 128,238,402,149 |
+| Participant List | 546,238,204,82 |
 
 - A window that does not fit the viewport is moved into view (and shrunk only if larger than the desktop area).
 - Secondary windows (Restored video, Phone Book, Picture Adjust, Transmission, Local, Whiteboard) are closed by default, open from the menus, cascade from (40,40) in 16 px steps and stay inside the viewport. The Connect dialog is modal.

@@ -8,6 +8,7 @@ import { createPhoneBook, type PhoneBookStore } from '../phone-book/idb-store';
 import type { Contact } from '../phone-book/validation';
 import type { PendingAlert, PendingAlertState } from '../session/caller-id';
 import { useChatStore } from '../stores/chatStore';
+import { createDemoPhoneBook } from '../demo/demoPhoneBook';
 import { createPhoneBookStore } from '../stores/phoneBookStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { CallerIdDialog } from './CallerIdDialog';
@@ -383,8 +384,40 @@ describe('PhoneBookPanel', () => {
 
   it('opens a context menu with Call, Edit and Delete', async () => {
     const { onCall } = await setup();
-    fireEvent.contextMenu(screen.getByText('ann@x'));
+    fireEvent.contextMenu(screen.getByRole('option', { name: 'Ann' }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Call' }));
     expect(onCall).toHaveBeenCalledTimes(1);
+  });
+  it('lists names only and keeps the reference-dialog controls disabled with a reason', async () => {
+    await setup();
+    expect(screen.queryByText('ann@x')).toBeNull();
+    for (const name of ['Directory Services', 'Help']) {
+      const b = screen.getByRole('button', { name });
+      expect((b as HTMLButtonElement).disabled).toBe(true);
+      expect(b.getAttribute('aria-description')).toBe('Not available in this version');
+    }
+    expect((screen.getByLabelText('Password') as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByLabelText('Conference ID') as HTMLInputElement).disabled).toBe(true);
+  });
+  it('closes through the Close button', async () => {
+    const store = createPhoneBookStore(createPhoneBook(memoryBook()));
+    const onClose = vi.fn();
+    render(<PhoneBookPanel store={store} onCall={() => {}} onClose={onClose} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+  it('lists only the demo entries from an in-memory source and writes nothing to IndexedDB (30.6)', async () => {
+    const open = vi.fn();
+    vi.stubGlobal('indexedDB', { open });
+    const store = createPhoneBookStore(createDemoPhoneBook([{ name: 'Demo Dana', address: 'demo-dana' }]));
+    render(<PhoneBookPanel store={store} onCall={() => {}} />);
+    await screen.findByRole('option', { name: 'Demo Dana' });
+    fireEvent.click(screen.getByRole('button', { name: 'Add contact' }));
+    fill('Demo Eli', 'demo-eli');
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByRole('option', { name: 'Demo Eli' });
+    expect(screen.queryByRole('option', { name: 'Ann' })).toBeNull();
+    expect(open).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
 });

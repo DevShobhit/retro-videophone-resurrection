@@ -1,0 +1,154 @@
+/* Phone Book. Layout of the reference dialog in Mac chrome. Geneva 8 px text, theme tokens only. */
+.rvr-pb {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  padding: 6px;
+  overflow: auto;
+  background: var(--rvr-chrome);
+  color: var(--rvr-chrome-text);
+  font-family: var(--rvr-font-geneva);
+  font-size: var(--rvr-geneva-size, 8px);
+  line-height: 11px;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+}
+.rvr-pb-dir {
+  align-self: flex-start;
+}
+.rvr-pb-main {
+  display: flex;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-height: 60px;
+}
+.rvr-pb-list {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-y: auto;
+  border: 1px solid var(--rvr-outline);
+  background: var(--rvr-surface);
+  color: var(--rvr-text);
+}
+.rvr-pb-list:focus-visible {
+  outline: var(--rvr-focus-ring-width) solid var(--rvr-focus-ring);
+  outline-offset: 2px;
+}
+.rvr-pb-row {
+  height: 11px;
+  padding: 0 2px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: clip;
+  cursor: default;
+}
+.rvr-pb-row[aria-selected='true'] {
+  background: var(--rvr-selection);
+  color: var(--rvr-selection-text);
+}
+.rvr-pb-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: none;
+  width: 54px;
+}
+.rvr-pb-actions .rvr-button {
+  width: 100%;
+}
+.rvr-pb-group {
+  margin: 0;
+}
+.rvr-pb-fieldset {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 6px;
+  align-items: center;
+  margin: 0;
+  padding: 4px 6px 6px;
+  border: 1px solid var(--rvr-outline);
+  min-width: 0;
+}
+.rvr-pb-legend {
+  padding: 0 3px;
+  font-family: var(--rvr-font-chicago);
+  font-size: var(--rvr-chicago-size);
+  line-height: 11px;
+}
+.rvr-pb-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 13px;
+  margin: 0;
+  padding: 0 2px;
+  border: 1px solid var(--rvr-outline);
+  border-radius: 0;
+  background: var(--rvr-surface);
+  color: var(--rvr-text);
+  font: inherit;
+}
+.rvr-pb-input:disabled {
+  background: var(--rvr-chrome);
+  color: var(--rvr-dark-edge);
+  border-color: var(--rvr-dark-edge);
+}
+.rvr-pb-input:focus-visible {
+  outline: var(--rvr-focus-ring-width) solid var(--rvr-focus-ring);
+  outline-offset: 1px;
+}
+.rvr-pb-span {
+  grid-column: 1 / -1;
+}
+.rvr-pb-checks {
+  display: flex;
+  gap: 8px;
+}
+.rvr-pb-checks label {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.rvr-pb-edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.rvr-pb-error {
+  margin: 0;
+  color: var(--rvr-chrome-text);
+  font-weight: 700;
+}
+.rvr-pb-bottom {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rvr-pb-call {
+  min-width: 36px;
+}
+/* Context menu: flat Mac menu, no radius, no shadow blur. */
+.rvr-pb-menu {
+  min-width: 48px;
+  padding: 0;
+  border: 1px solid var(--rvr-outline);
+  border-radius: 0;
+  background: var(--rvr-menu-bar);
+  color: var(--rvr-menu-text);
+  box-shadow: 1px 1px 0 0 var(--rvr-outline);
+  font-family: var(--rvr-font-chicago);
+  font-size: var(--rvr-chicago-size);
+  line-height: 13px;
+}
+.rvr-pb-menu-item {
+  padding: 0 6px;
+  border-radius: 0;
+  font: inherit;
+}
+.rvr-pb-menu-item[data-highlighted] {
+  background: var(--rvr-outline);
+  color: var(--rvr-bevel-light);
+}

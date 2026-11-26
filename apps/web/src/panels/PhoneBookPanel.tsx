@@ -1,179 +1,258 @@
-import { zodResolver } from '@hookform/resolvers/zod';
-import { Pencil, Phone, Trash2 } from 'lucide-react';
-import { useEffect, useState, type ReactElement } from 'react';
-import { useForm } from 'react-hook-form';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
 import { useStore, type StoreApi } from 'zustand';
-import { Button } from '../components/ui/button';
 import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
   ContextMenuTrigger,
 } from '../components/ui/context-menu';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '../components/ui/dialog';
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '../components/ui/form';
-import { Input } from '../components/ui/input';
-import { phoneBookStore, type PhoneBookState } from '../stores/phoneBookStore';
 import { ContactSchema, VALIDATION_MESSAGES, type Contact } from '../phone-book/validation';
+import { phoneBookStore, type PhoneBookState } from '../stores/phoneBookStore';
+import { DefaultButtonRing } from '../ui/DefaultButtonRing';
+import './phone-book.css';
 
 export interface PhoneBookPanelProps {
   /** Starts a call to the contact (Requirement 19.3). */
   onCall(contact: Contact): void;
-  /** Defaults to the app-wide IndexedDB-backed store. */
+  /** Closes the Phone Book window. The Close button is disabled without it. */
+  onClose?: () => void;
+  /**
+   * The Phone Book source: an IndexedDB-backed store by default, the in-memory demo store in Demo
+   * Mode (App passes it), so Demo Mode never touches IndexedDB (Requirement 30.6).
+   */
   store?: StoreApi<PhoneBookState>;
 }
 
-type Editing = { mode: 'add' } | { mode: 'edit'; original: Contact };
+const NOT_AVAILABLE = 'Not available in this version';
 
-function ContactDialog({
-  editing,
-  store,
-  onClose,
-}: {
-  editing: Editing;
-  store: StoreApi<PhoneBookState>;
-  onClose(): void;
-}): ReactElement {
-  const initial: Contact = editing.mode === 'edit' ? editing.original : { name: '', address: '' };
-  const form = useForm<Contact>({ resolver: zodResolver(ContactSchema), defaultValues: initial });
-  const title = editing.mode === 'edit' ? 'Edit contact' : 'Add contact';
-
-  const onSubmit = async (values: Contact): Promise<void> => {
-    const contact = { name: values.name.trim(), address: values.address.trim() };
-    const { add, edit } = store.getState();
-    const error =
-      editing.mode === 'edit' ? await edit(editing.original.address, contact) : await add(contact);
-    if (error === null) {
-      onClose();
-      return;
-    }
-    form.setError(error === 'DUPLICATE' ? 'address' : 'root', { message: VALIDATION_MESSAGES[error] });
-  };
-
-  return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>Name and address are both required.</DialogDescription>
-        </DialogHeader>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-3" noValidate>
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Name</FormLabel>
-                  <FormControl>
-                    <Input autoComplete="off" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="address"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Address</FormLabel>
-                  <FormControl>
-                    <Input autoComplete="off" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            {form.formState.errors.root?.message !== undefined && (
-              <p role="alert">{form.formState.errors.root.message}</p>
-            )}
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={onClose}>
-                Cancel
-              </Button>
-              <Button type="submit">Save</Button>
-            </DialogFooter>
-          </form>
-        </Form>
-      </DialogContent>
-    </Dialog>
-  );
+type Mode = 'view' | 'add' | 'edit';
+interface FieldErrors {
+  name?: string;
+  address?: string;
+  root?: string;
 }
 
-/** Contact list with add, edit, delete and call (Requirement 19). Each row has a context menu and the same actions as buttons. */
-export function PhoneBookPanel({ onCall, store = phoneBookStore }: PhoneBookPanelProps): ReactElement {
+/**
+ * Phone Book in Mac chrome, laid out like the reference dialog: Directory Services button, list
+ * box with New/Edit/Remove, a Nickname group, and Call/Close/Help (Requirement 19, 29.40, 29.41).
+ * The list shows names only, never addresses.
+ */
+export function PhoneBookPanel({ onCall, onClose, store = phoneBookStore }: PhoneBookPanelProps): ReactElement {
   const contacts = useStore(store, (s) => s.contacts);
   const persistError = useStore(store, (s) => s.persistError);
-  const [editing, setEditing] = useState<Editing | null>(null);
+  const [selectedAddress, setSelectedAddress] = useState<string | null>(null);
+  const [mode, setMode] = useState<Mode>('view');
+  const [draft, setDraft] = useState<Contact>({ name: '', address: '' });
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const listRef = useRef<HTMLDivElement>(null);
+  const ids = { name: useId(), address: useId(), conf: useId(), pass: useId(), list: useId() };
 
   useEffect(() => {
     if (!store.getState().loaded) void store.getState().load();
   }, [store]);
 
+  // The first entry is selected when nothing (or a removed entry) is selected, as in the reference.
+  const selected = contacts.find((c) => c.address === selectedAddress) ?? contacts[0] ?? null;
+  const editing = mode !== 'view';
+  const shown: Contact = editing ? draft : (selected ?? { name: '', address: '' });
+
+  const startAdd = (): void => {
+    setDraft({ name: '', address: '' });
+    setErrors({});
+    setMode('add');
+  };
+  const startEdit = (c: Contact): void => {
+    setSelectedAddress(c.address);
+    setDraft({ ...c });
+    setErrors({});
+    setMode('edit');
+  };
+  const cancel = (): void => {
+    setMode('view');
+    setErrors({});
+  };
+  const remove = (c: Contact): void => void store.getState().remove(c.address);
+
+  const save = async (): Promise<void> => {
+    const parsed = ContactSchema.safeParse(draft);
+    if (!parsed.success) {
+      const next: FieldErrors = {};
+      for (const issue of parsed.error.issues) {
+        const key = issue.path[0] === 'address' ? 'address' : 'name';
+        next[key] ??= issue.message;
+      }
+      setErrors(next);
+      return;
+    }
+    const contact = { name: draft.name.trim(), address: draft.address.trim() };
+    const { add, edit } = store.getState();
+    const error = mode === 'edit' && selected !== null ? await edit(selected.address, contact) : await add(contact);
+    if (error === null) {
+      setSelectedAddress(contact.address);
+      setMode('view');
+      setErrors({});
+      return;
+    }
+    setErrors(error === 'DUPLICATE' ? { address: VALIDATION_MESSAGES[error] } : { root: VALIDATION_MESSAGES[error] });
+  };
+
+  const onListKey = (e: KeyboardEvent<HTMLDivElement>): void => {
+    if (contacts.length === 0) return;
+    const index = Math.max(0, contacts.findIndex((c) => c.address === selected?.address));
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      const next = contacts[Math.min(contacts.length - 1, Math.max(0, index + (e.key === 'ArrowDown' ? 1 : -1)))];
+      if (next) setSelectedAddress(next.address);
+    } else if (e.key === 'Enter' && selected !== null) {
+      onCall(selected);
+    } else return;
+    e.preventDefault();
+  };
+
+  const rowId = (c: Contact): string => `${ids.list}-${c.address}`;
+
   return (
-    <div className="grid gap-2 p-2">
-      <Button type="button" onClick={() => setEditing({ mode: 'add' })}>
-        Add contact
-      </Button>
-      {persistError !== null && <p role="alert">{persistError}</p>}
-      {contacts.length === 0 ? (
-        <p role="status">No contacts</p>
-      ) : (
-        <ul className="m-0 list-none p-0" aria-label="Contacts">
+    <div className="rvr-pb">
+      <button type="button" className="rvr-button rvr-pb-dir" disabled aria-label="Directory Services" aria-description={NOT_AVAILABLE}>
+        Directory Services...
+      </button>
+      <div className="rvr-pb-main">
+        <div
+          ref={listRef}
+          className="rvr-pb-list rvr-scroll"
+          role="listbox"
+          aria-label="Contacts"
+          tabIndex={0}
+          aria-activedescendant={selected ? rowId(selected) : undefined}
+          onKeyDown={onListKey}
+        >
           {contacts.map((c) => (
-            <li key={c.address}>
-              <ContextMenu>
-                <ContextMenuTrigger asChild>
-                  <div className="flex items-center justify-between gap-2 py-1">
-                    <span>
-                      {c.name} <span className="text-xs">{c.address}</span>
-                    </span>
-                    <span className="flex gap-1">
-                      <Button type="button" size="icon" variant="outline" aria-label={`Call ${c.name}`} onClick={() => onCall(c)}>
-                        <Phone aria-hidden="true" />
-                      </Button>
-                      <Button type="button" size="icon" variant="outline" aria-label={`Edit ${c.name}`} onClick={() => setEditing({ mode: 'edit', original: c })}>
-                        <Pencil aria-hidden="true" />
-                      </Button>
-                      <Button type="button" size="icon" variant="outline" aria-label={`Delete ${c.name}`} onClick={() => void store.getState().remove(c.address)}>
-                        <Trash2 aria-hidden="true" />
-                      </Button>
-                    </span>
-                  </div>
-                </ContextMenuTrigger>
-                <ContextMenuContent>
-                  <ContextMenuItem onSelect={() => onCall(c)}>Call</ContextMenuItem>
-                  <ContextMenuItem onSelect={() => setEditing({ mode: 'edit', original: c })}>Edit</ContextMenuItem>
-                  <ContextMenuItem onSelect={() => void store.getState().remove(c.address)}>Delete</ContextMenuItem>
-                </ContextMenuContent>
-              </ContextMenu>
-            </li>
+            <ContextMenu key={c.address}>
+              <ContextMenuTrigger asChild>
+                <div
+                  id={rowId(c)}
+                  role="option"
+                  aria-selected={c.address === selected?.address}
+                  className="rvr-pb-row"
+                  onClick={() => {
+                    if (!editing) setSelectedAddress(c.address);
+                  }}
+                  onContextMenu={() => setSelectedAddress(c.address)}
+                  onDoubleClick={() => onCall(c)}
+                >
+                  {c.name}
+                </div>
+              </ContextMenuTrigger>
+              <ContextMenuContent className="rvr-pb-menu">
+                <ContextMenuItem className="rvr-pb-menu-item" onSelect={() => onCall(c)}>Call</ContextMenuItem>
+                <ContextMenuItem className="rvr-pb-menu-item" onSelect={() => startEdit(c)}>Edit</ContextMenuItem>
+                <ContextMenuItem className="rvr-pb-menu-item" onSelect={() => remove(c)}>Delete</ContextMenuItem>
+              </ContextMenuContent>
+            </ContextMenu>
           ))}
-        </ul>
-      )}
-      {editing !== null && (
-        <ContactDialog
-          key={editing.mode === 'edit' ? editing.original.address : 'add'}
-          editing={editing}
-          store={store}
-          onClose={() => setEditing(null)}
-        />
-      )}
+        </div>
+        <div className="rvr-pb-actions">
+          <button type="button" className="rvr-button" aria-label="Add contact" disabled={editing} onClick={startAdd}>
+            New...
+          </button>
+          <button
+            type="button"
+            className="rvr-button"
+            aria-label={selected ? `Edit ${selected.name}` : 'Edit'}
+            disabled={editing || selected === null}
+            onClick={() => selected && startEdit(selected)}
+          >
+            Edit...
+          </button>
+          <button
+            type="button"
+            className="rvr-button"
+            aria-label={selected ? `Delete ${selected.name}` : 'Remove'}
+            disabled={editing || selected === null}
+            onClick={() => selected && remove(selected)}
+          >
+            Remove
+          </button>
+        </div>
+      </div>
+      {persistError !== null && <p role="alert" className="rvr-pb-error">{persistError}</p>}
+      <form
+        className="rvr-pb-group"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (editing) void save();
+        }}
+      >
+        <fieldset className="rvr-pb-fieldset">
+          <legend className="rvr-pb-legend">Nickname</legend>
+          <label htmlFor={ids.name}>Name</label>
+          <input
+            id={ids.name}
+            className="rvr-pb-input"
+            autoComplete="off"
+            readOnly={!editing}
+            value={shown.name}
+            aria-invalid={errors.name !== undefined}
+            onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+          />
+          {errors.name !== undefined && <p className="rvr-pb-error rvr-pb-span">{errors.name}</p>}
+          <label htmlFor={ids.address}>Address</label>
+          <input
+            id={ids.address}
+            className="rvr-pb-input"
+            autoComplete="off"
+            readOnly={!editing}
+            value={shown.address}
+            aria-invalid={errors.address !== undefined}
+            onChange={(e) => setDraft({ ...draft, address: e.target.value })}
+          />
+          {errors.address !== undefined && <p className="rvr-pb-error rvr-pb-span">{errors.address}</p>}
+          {errors.root !== undefined && <p role="alert" className="rvr-pb-error rvr-pb-span">{errors.root}</p>}
+          <span className="rvr-pb-span rvr-pb-checks">
+            <label>
+              <input type="checkbox" className="rvr-checkbox" disabled aria-description={NOT_AVAILABLE} />
+              Send Video
+            </label>
+            <label>
+              <input type="checkbox" className="rvr-checkbox" disabled aria-description={NOT_AVAILABLE} />
+              Receive Video
+            </label>
+          </span>
+          <label htmlFor={ids.conf}>Conference ID</label>
+          <input id={ids.conf} className="rvr-pb-input" disabled aria-description={NOT_AVAILABLE} />
+          <label htmlFor={ids.pass}>Password</label>
+          <input id={ids.pass} className="rvr-pb-input" type="password" disabled aria-description={NOT_AVAILABLE} />
+          {editing && (
+            <span className="rvr-pb-span rvr-pb-edit-actions">
+              <button type="button" className="rvr-button" onClick={cancel}>
+                Cancel
+              </button>
+              <button type="submit" className="rvr-button">
+                Save
+              </button>
+            </span>
+          )}
+        </fieldset>
+      </form>
+      <div className="rvr-pb-bottom">
+        <DefaultButtonRing>
+          <button
+            type="button"
+            className="rvr-button rvr-pb-call"
+            aria-label={selected ? `Call ${selected.name}` : 'Call'}
+            disabled={editing || selected === null}
+            onClick={() => selected && onCall(selected)}
+          >
+            Call
+          </button>
+        </DefaultButtonRing>
+        <button type="button" className="rvr-button" aria-label="Close" disabled={onClose === undefined} onClick={onClose}>
+          Close
+        </button>
+        <button type="button" className="rvr-button" aria-label="Help" disabled aria-description={NOT_AVAILABLE}>
+          Help
+        </button>
+      </div>
     </div>
   );
 }

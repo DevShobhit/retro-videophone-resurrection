@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, type ReactElement } from 'react';
+import '../panels/secondary-panels.css';
 import type { WhiteboardSync } from './sync';
 
 /** Vite emits this as its own chunk; nothing outside it may import `@excalidraw/excalidraw`. */
@@ -53,7 +54,7 @@ export function WhiteboardPanel({ sync, channel }: WhiteboardPanelProps): ReactE
   return (
     <Suspense
       fallback={
-        <div role="status" aria-live="polite" className="p-4 text-center">
+        <div role="status" aria-live="polite" className="rvr-panel">
           Loading whiteboard…
         </div>
       }

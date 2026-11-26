@@ -1,14 +1,6 @@
 import { useEffect, useRef, type ReactElement } from 'react';
-import { Label } from '../components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '../components/ui/select';
-import { Switch } from '../components/ui/switch';
-
+import { MacSelect } from './MacFields';
+import './secondary-panels.css';
 export interface CameraOption {
   deviceId: string;
   label: string;
@@ -37,33 +29,35 @@ export function LocalPanel(props: LocalPanelProps): ReactElement {
     if (el !== null) el.srcObject = cameraOn ? stream : null;
   }, [stream, cameraOn, error]);
   return (
-    <div className="grid gap-3 p-2" role="group" aria-label="Local camera">
+    <div className="rvr-panel" role="group" aria-label="Local camera">
       {error !== null ? (
-        <p role="alert">{error} Continuing with audio only.</p>
+        <p role="alert" className="rvr-panel-alert">
+          {error} Continuing with audio only.
+        </p>
       ) : cameraOn && stream !== null ? (
-        <video ref={video} autoPlay muted playsInline aria-label="Local camera preview" className="w-full" />
+        <video ref={video} autoPlay muted playsInline aria-label="Local camera preview" className="rvr-panel-preview" />
       ) : (
         <p role="status">Camera off</p>
       )}
-      <div className="flex items-center gap-2">
-        <Switch id="rvr-camera" checked={cameraOn} onCheckedChange={onCameraOnChange} aria-label="Camera on" />
-        <Label htmlFor="rvr-camera">Camera on</Label>
-      </div>
-      <div className="grid gap-1">
-        <Label>Camera</Label>
-        <Select value={selectedCameraId ?? undefined} onValueChange={onSelectCamera} disabled={cameras.length === 0}>
-          <SelectTrigger aria-label="Camera">
-            <SelectValue placeholder="No camera found" />
-          </SelectTrigger>
-          <SelectContent>
-            {cameras.map((c) => (
-              <SelectItem key={c.deviceId} value={c.deviceId}>
-                {c.label || c.deviceId}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      <label className="rvr-panel-check" htmlFor="rvr-camera">
+        <input
+          id="rvr-camera"
+          type="checkbox"
+          role="switch"
+          className="rvr-checkbox"
+          checked={cameraOn}
+          onChange={(e) => onCameraOnChange(e.target.checked)}
+        />
+        Camera on
+      </label>
+      <MacSelect
+        label="Camera"
+        value={selectedCameraId}
+        placeholder="No camera found"
+        disabled={cameras.length === 0}
+        options={cameras.map((c) => [c.deviceId, c.label || c.deviceId] as const)}
+        onChange={onSelectCamera}
+      />
     </div>
   );
 }

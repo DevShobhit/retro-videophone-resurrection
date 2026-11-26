@@ -117,13 +117,19 @@ describe('ExcalidrawBoard configuration', () => {
     const mod = await vi.importActual<typeof import('./ExcalidrawBoard')>('./ExcalidrawBoard');
     expect(mod.UI_OPTIONS.tools.image).toBe(false);
     expect(mod.UI_OPTIONS.canvasActions.clearCanvas).toBe(false);
-    expect(mod.INITIAL_DATA.appState).toMatchObject({
+    expect(mod.initialDataFor('halloween').appState).toMatchObject({
       theme: 'dark',
       viewBackgroundColor: '#0a0a0f',
       currentItemStrokeColor: '#ff7a1a',
     });
   });
 
+  it('uses the light Excalidraw theme under Classic (21.5)', async () => {
+    HTMLCanvasElement.prototype.getContext = (() => ({})) as never;
+    vi.doUnmock('./ExcalidrawBoard');
+    const mod = await vi.importActual<typeof import('./ExcalidrawBoard')>('./ExcalidrawBoard');
+    expect(mod.initialDataFor('classic').appState).toMatchObject({ theme: 'light', viewBackgroundColor: '#ffffff' });
+  });
   it('keeps @excalidraw/excalidraw imports only inside ExcalidrawBoard (20.7)', () => {
     const offenders = readdirSync(__dirname)
       .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f) && f !== 'ExcalidrawBoard.tsx')

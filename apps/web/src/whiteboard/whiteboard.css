@@ -1,4 +1,4 @@
-/* Halloween overrides for Excalidraw (Requirement 20.6). Values mirror THEME_COLORS in @rvr/core/theme. */
+/* Halloween overrides for Excalidraw (Requirement 20.6); the Classic theme uses Excalidraw's light theme. Values mirror THEME_COLORS in @rvr/core/theme. */
 .rvr-whiteboard {
   width: 100%;
   height: 100%;
@@ -34,22 +34,16 @@
   --color-on-primary-container: #f2eee6;
 }
 
+/* Clear uses the shared classic button; only its size is set here. */
 .rvr-whiteboard .rvr-wb-clear {
-  background: #4b1d7a;
-  color: #ffffff;
-  border: 1px solid #b794f6;
-  border-radius: 4px;
-  padding: 0.25rem 0.75rem;
-  font: inherit;
-  cursor: pointer;
+  width: auto;
+  padding: 0 8px;
+  margin: 0 4px;
 }
-
-.rvr-whiteboard .rvr-wb-clear:hover {
-  background: #ff7a1a;
-  color: #000000;
-}
-
-.rvr-whiteboard .rvr-wb-clear:focus-visible {
-  outline: 2px solid #ffd400;
-  outline-offset: 2px;
+/* Excalidraw chrome stays square under both themes. */
+.rvr-whiteboard .excalidraw,
+.rvr-whiteboard .excalidraw .Island,
+.rvr-whiteboard .excalidraw .ToolIcon__icon {
+  border-radius: 0;
+  box-shadow: none;
 }

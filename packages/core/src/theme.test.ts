@@ -4,7 +4,16 @@ import { fcOptions, rgbArb } from './testing';
 import {
   DEFAULT_LAYOUT,
   LAYOUT_STORAGE_KEY,
+  FOCUS_PAIR_TOKENS,
+  MIN_FOCUS_CONTRAST,
   MIN_TEXT_CONTRAST,
+  TEXT_PAIR_TOKENS,
+  THEMES,
+  THEME_IDS,
+  focusPairs,
+  textPairs,
+  type ThemeColorToken,
+  type ThemeId,
   THEME_COLORS,
   TEXT_PAIRS,
   WINDOW_IDS,
@@ -181,5 +190,61 @@ describe('Property 35: layout round trip and contrast (property)', () => {
       fcOptions,
     );
     for (const hex of Object.values(THEME_COLORS)) expect(() => hexToRgb(hex)).not.toThrow();
+  });
+});
+
+describe('themes (Requirements 21.2, 21.6, 21.9, 21.10)', () => {
+  const tokenNames = (t: ThemeId) => Object.keys(THEMES[t]).sort();
+  it('defines classic and halloween with identical token names, all valid hex', () => {
+    expect(THEME_IDS).toEqual(['classic', 'halloween']);
+    expect(tokenNames('classic')).toEqual(tokenNames('halloween'));
+    for (const t of THEME_IDS) for (const v of Object.values(THEMES[t])) expect(() => hexToRgb(v)).not.toThrow();
+    expect(THEME_COLORS).toBe(THEMES.halloween);
+  });
+  it('uses the measured classic values', () => {
+    expect(THEMES.classic).toMatchObject({
+      desktopLight: '#a0a0a0',
+      desktopDark: '#606060',
+      menuBar: '#ffffff',
+      menuText: '#000000',
+      chrome: '#cccccc',
+      lightBevel: '#dddddd',
+      titleActive: '#eeeeee',
+      bevelLight: '#ffffff',
+      bevelDark: '#777777',
+      darkEdge: '#555555',
+      iconShadow: '#666666',
+      iconNavy: '#333366',
+      selection: '#ccccff',
+      selectionShade: '#a3a3d7',
+      titleInactiveText: '#555555',
+    });
+  });
+  it.each(THEME_IDS)('%s: every text pair is at least 4.5:1', (t) => {
+    expect(textPairs(t)).toHaveLength(TEXT_PAIR_TOKENS[t].length);
+    for (const [fg, bg] of textPairs(t)) expect(contrastRatio(fg, bg)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+  });
+  it.each(THEME_IDS)('%s: every focus ring pair is at least 3:1', (t) => {
+    expect(focusPairs(t)).toHaveLength(FOCUS_PAIR_TOKENS[t].length);
+    for (const [fg, bg] of focusPairs(t)) expect(contrastRatio(fg, bg)).toBeGreaterThanOrEqual(MIN_FOCUS_CONTRAST);
+  });
+  it('property: all listed pairs of any theme pass their thresholds', () => {
+    // **Validates: Requirements 21.6, 21.10**
+    const t = fc.constantFrom(...THEME_IDS);
+    fc.assert(
+      fc.property(t, fc.nat(), (id, n) => {
+        const text = textPairs(id);
+        const focus = focusPairs(id);
+        const [a, b] = text[n % text.length]!;
+        const [c, d] = focus[n % focus.length]!;
+        expect(contrastRatio(a, b)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+        expect(contrastRatio(c, d)).toBeGreaterThanOrEqual(MIN_FOCUS_CONTRAST);
+      }),
+      fcOptions,
+    );
+  });
+  it('keeps the classic inactive title text off the failing #777777', () => {
+    const t: ThemeColorToken = 'titleInactiveText';
+    expect(THEMES.classic[t]).not.toBe('#777777');
   });
 });

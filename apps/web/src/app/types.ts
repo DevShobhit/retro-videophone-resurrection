@@ -55,6 +55,8 @@ export interface AudioHandle {
   pushFrame(frame: LpcFrame | 'LOST'): void;
   setMuted(muted: boolean): void;
   setVolume(gain: number): void;
+  /** Linear gain applied to the microphone before the LPC-10 encoder. */
+  setMicGain(gain: number): void;
   /** Plays an in-budget restored clip. */
   playRestored(clip: AudioClip): void;
   close(): void;

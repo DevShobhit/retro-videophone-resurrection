@@ -1,6 +1,7 @@
 import type { ViteEnv } from '@rvr/core/ice';
 import type { Clock } from '@rvr/core/clock';
 import { RESOLUTION } from '@rvr/core/frame';
+import { rmsOfSamples } from '../audio/level';
 import { LpcNode } from '../audio/lpc-node';
 import { createRestorationClient } from '../restoration/restoration-client';
 import { createFrameCodec } from '../video/frame-codec';
@@ -47,14 +48,42 @@ export function createBrowserPlatform(env: ViteEnv, clock: Clock): MediaPlatform
     async startAudio(stream, handlers) {
       const ctx = new AudioContext();
       await ctx.resume().catch(() => undefined);
-      const node = await LpcNode.create(ctx, handlers);
+      let lastInput = 0;
+      let lastOutput = 0;
+      const node = await LpcNode.create(ctx, {
+        onFrame: handlers.onFrame,
+        // The worklet reports the output level; the input level comes from the analyser below.
+        onLevel: (_input, output) => {
+          lastOutput = output;
+          handlers.onLevel(lastInput, lastOutput);
+        },
+      });
       const source = ctx.createMediaStreamSource(stream);
-      source.connect(node.node);
+      const micGain = ctx.createGain();
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 1024;
+      source.connect(micGain);
+      micGain.connect(node.node);
+      micGain.connect(analyser); // post-gain level
+      const samples = new Float32Array(analyser.fftSize);
+      let raf = 0;
+      let closed = false;
+      const meter = (): void => {
+        if (closed) return;
+        analyser.getFloatTimeDomainData(samples);
+        lastInput = rmsOfSamples(samples);
+        handlers.onLevel(lastInput, lastOutput);
+        raf = requestAnimationFrame(meter);
+      };
+      raf = requestAnimationFrame(meter);
       node.node.connect(ctx.destination);
       const handle: AudioHandle = {
         pushFrame: (f) => node.pushFrame(f),
         setMuted: (m) => node.setMuted(m),
         setVolume: (g) => node.setVolume(g),
+        setMicGain(g) {
+          micGain.gain.value = g;
+        },
         playRestored(clip) {
           const buffer = ctx.createBuffer(1, clip.samples.length, clip.sampleRate);
           buffer.copyToChannel(new Float32Array(clip.samples), 0);
@@ -64,7 +93,11 @@ export function createBrowserPlatform(env: ViteEnv, clock: Clock): MediaPlatform
           src.start();
         },
         close() {
+          closed = true;
+          cancelAnimationFrame(raf);
           source.disconnect();
+          micGain.disconnect();
+          analyser.disconnect();
           node.close();
           void ctx.close().catch(() => undefined);
         },

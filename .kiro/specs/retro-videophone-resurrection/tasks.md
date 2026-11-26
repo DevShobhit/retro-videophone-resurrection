@@ -677,7 +677,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Create `apps/web/src/dialogs/ConnectDialog.tsx`: Mac modal with a single-line white text field (1 px black border) for the peer id of the other caller, a default "Connect" button drawn with `DefaultButtonRing`, and a "Cancel" button. Enter activates Connect, Escape activates Cancel, focus is trapped. Connect starts the call through `SessionManager.startCall` (the demo runtime in Demo Mode). Keep the Phone Book call action
     - Render it from `App.tsx` when `dialogStore.connectOpen` is set and add `apps/web/src/dialogs/connect.test.tsx` for Enter, Escape, the focus trap, and the Phone Book call action still working
     - _Requirements: 29.51, 29.52, 29.53, 29.54, 1.1, 2.7_
-  - [-] 21.7 Rebuild the video window with title and two status strips from real statistics
+  - [x] 21.7 Rebuild the video window with title and two status strips from real statistics
     - Update `apps/web/src/panels/VideoPanel.tsx`: title from `windowTitle` (display name, else peer id, else "CU-SeeMe User", never an IP address), a 160 by 120 canvas with `imageSmoothingEnabled = false` and `image-rendering: pixelated` that scales nearest-neighbour with the window when the window is resized, initial outer size 162 by 186, title strip 18 px, status strip 1 (22 px) and 2 (24 px) from `statusStrips` fed by the real receive and send statistics and the Transmission_Control caps (0 for a missing value), and icon buttons for Picture Adjust and Transmission. In Demo Mode show the test-pattern stream and the demo stats
     - Both video windows are draggable and resizable inside the Desktop_Area
     - Keep the no-signal indicator, the reconnecting indicator, and the bandwidth warning, rendered with the Active_Theme
@@ -691,21 +691,21 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - The Talk button shows the pressed state while held by pointer or Space, and releases on pointer up, pointer cancel, blur, and key up so a lost pointer never leaves the microphone open. When PTT mode is on the microphone transmits only while held (`transmitting`)
     - Apply the output gain to the remote playback gain node and the mic gain to the microphone gain node before the LPC-10 encoder (inspect `apps/web/src/audio` and `apps/web/src/app/App.tsx` wiring for the node names), and enable the mic track only when `transmitting` is true
     - _Requirements: 5.1, 5.2, 5.3, 29.32, 29.33, 29.34, 29.35, 29.36, 29.49, 29.50_
-  - [-] 21.10 Rebuild the Chat Window
+  - [x] 21.10 Rebuild the Chat Window
     - Update `apps/web/src/panels/TalkPanel.tsx`: pinstriped "Chat Window" content, plain "Name: message" transcript lines with the speaker name in bold (no bubbles, avatars, or timestamps) from real `chatStore` messages, `MacScrollbar` 15 px scrollbar, one-line entry at the bottom (Enter sends), Filter menu (All, Public, Private, also selects the send visibility), Reset, disabled Config with `aria-description` "Not available in this version", grow box, 1000 character validation. In Demo Mode the transcript comes from the demo chat lines
     - Add `clearView` to `apps/web/src/stores/chatStore.ts` (clears the local displayed transcript only and sets the filter to All) and a view filter field
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 29.27, 29.28, 29.29, 29.30, 29.31, 30.5_
   - [x] 21.11 Build the Participant List
     - Create `apps/web/src/panels/ParticipantListPanel.tsx` using `participantRows`: Visible Users (N), Hidden Users (0), Lurkers (0) with disclosure triangles, one row per connected participant with video and speaker cells, alternating row colors, and the footer "N participants" ("1 participant" for one). Rows come from real participants only (Hidden Users and Lurkers are 0) and show no IP address. In Demo Mode the rows come from the demo participants
     - _Requirements: 29.24, 29.25, 29.26, 29.39, 29.55, 30.5_
-  - [-] 21.12 Build the Reflector Message dialog and wire it to slot-full and 1008
+  - [x] 21.12 Build the Reflector Message dialog and wire it to slot-full and 1008
     - Create `apps/web/src/dialogs/ReflectorDialog.tsx` (Mac modal titled "Reflector Message", document icon, message, default OK button with `DefaultButtonRing`, focus trap, Enter activates OK) and `apps/web/src/stores/reflectorStore.ts`
     - In `apps/web/src/session/signaling-client.ts` call the store on a close with code 1008 using `reflectorMessage`, and in `apps/web/src/session/session-manager.ts` call it when the slot is full for an incoming offer (and decline that offer)
     - _Requirements: 2.5, 2.6, 2.7, 2.8_
-  - [-] 21.13 Re-skin the Phone Book in Mac chrome
+  - [x] 21.13 Re-skin the Phone Book in Mac chrome
     - Update `apps/web/src/panels/PhoneBookPanel.tsx` to the layout of the Windows reference dialog: disabled Directory Services button, list box, New..., Remove, Edit..., Nickname group (Name, Address, disabled Send Video and Receive Video, disabled Conference ID and Password), Call, Close, disabled Help. Keep validation, IndexedDB persistence, the context menu, and the Phone Book's own Call action. Read and write contacts through the `PhoneBookSource` from `createRuntime`, so Demo Mode lists only the in-memory demo entries and never touches IndexedDB, and the list shows no IP address as a title
     - _Requirements: 19.1, 19.2, 19.3, 19.5, 19.6, 29.40, 29.41, 29.54, 30.5, 30.6_
-  - [-] 21.14 Restyle Picture Adjust, Transmission, Local, and Whiteboard windows
+  - [x] 21.14 Restyle Picture Adjust, Transmission, Local, and Whiteboard windows
     - Update `apps/web/src/panels/PicturePanel.tsx`, `TransmissionPanel.tsx`, `LocalPanel.tsx`, `LabeledSlider.tsx`, `apps/web/src/whiteboard/WhiteboardPanel.tsx`, and `apps/web/src/whiteboard/whiteboard.css` to the Mac controls, with the Whiteboard using the light Excalidraw theme under the Classic_Theme and the dark theme under the Halloween_Theme
     - _Requirements: 8.1, 9.1, 20.2, 20.6, 21.1, 21.2, 21.5_
   - [ ] 21.15 Wire the window host to the default grid layout

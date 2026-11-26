@@ -1,0 +1,81 @@
+/* Video window body. Colours come from theme tokens; sizes are exact pixels. */
+.rvr-video {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background: var(--rvr-surface);
+  color: var(--rvr-text);
+  font-family: var(--rvr-font-geneva);
+  font-size: var(--rvr-geneva-size, 8px);
+  line-height: 11px;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+}
+.rvr-video-image {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  background: var(--rvr-outline);
+}
+.rvr-video-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+.rvr-video-strip {
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  border-top: 1px solid var(--rvr-outline);
+  padding: 0 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  overflow: hidden;
+  background: var(--rvr-surface);
+  color: var(--rvr-text);
+}
+.rvr-video-strip1 {
+  height: 22px;
+}
+.rvr-video-strip2 {
+  height: 24px;
+}
+.rvr-video-tools {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: flex;
+  gap: 2px;
+}
+.rvr-video-tool {
+  width: 13px;
+  height: 13px;
+  padding: 0;
+  border: 1px solid var(--rvr-outline);
+  background: var(--rvr-chrome);
+  color: var(--rvr-chrome-text);
+  font: inherit;
+  line-height: 11px;
+  cursor: default;
+}
+.rvr-video-tool:focus-visible {
+  outline: var(--rvr-focus-ring-width) solid var(--rvr-focus-ring);
+  outline-offset: 0;
+}
+.rvr-video-alert {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0 2px;
+  background: var(--rvr-surface);
+  color: var(--rvr-text);
+  border-top: 1px solid var(--rvr-outline);
+}
+.rvr-video-alert p {
+  margin: 0;
+}

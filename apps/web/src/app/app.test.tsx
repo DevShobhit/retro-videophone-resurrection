@@ -207,7 +207,7 @@ describe('Videophone_App wiring', () => {
     for (const id of ['video', 'audio', 'talk', 'local', 'picture', 'transmission', 'phonebook', 'whiteboard']) {
       expect(screen.getByTestId(`window-${id}`)).toBeTruthy();
     }
-    expect(screen.getByText('bob')).toBeTruthy();
+    expect(screen.getAllByText('bob').length).toBeGreaterThan(0);
   });
 
   it('shows the Caller ID dialog on an incoming OFFER and answers on accept', async () => {

@@ -26,7 +26,10 @@ export interface AppState {
   cameraError: string | null;
   inputLevel: number;
   outputLevel: number;
+  /** Measured send rate. */
   measured: { fps: number; kbps: number } | null;
+  /** Measured receive rate of the remote video, null until measured. */
+  receiveStats: { fps: number; kbps: number } | null;
   availableKbps: number | null;
   panes: readonly PaneSpec[];
   fallback: boolean;
@@ -56,6 +59,7 @@ export function createAppStore(selfId: string, signalingConfigured: boolean): Ap
     inputLevel: 0,
     outputLevel: 0,
     measured: null,
+    receiveStats: null,
     availableKbps: null,
     panes: [],
     fallback: false,
@@ -72,6 +76,7 @@ export const CALL_RESET: Partial<AppState> = {
   inputLevel: 0,
   outputLevel: 0,
   measured: null,
+  receiveStats: null,
   availableKbps: null,
   panes: [],
   fallback: false,

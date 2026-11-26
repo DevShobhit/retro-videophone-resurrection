@@ -1,9 +1,9 @@
+import { windowTitle } from '@rvr/core/desktop';
 import { isSaturationEnabled } from '@rvr/core/picture';
+import { bandwidthWarning } from '@rvr/core/transmission';
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { useStore, type StoreApi } from 'zustand';
 import { Toaster } from './components/ui/sonner';
-import { Label } from './components/ui/label';
-import { Switch } from './components/ui/switch';
 import { Button } from './components/ui/button';
 import type { AppRuntime } from './app/compose';
 import type { AppState } from './app/app-store';
@@ -45,42 +45,73 @@ function useApp<T>(runtime: Pick<AppRuntime, 'store'>, selector: (s: AppState) =
   return useStore(runtime.store, selector);
 }
 
-/** Switch that turns AI restoration on or off (Requirement 13.8, 18.5). */
-function RestorationToggle(): ReactElement {
-  const on = useSettingsStore((s) => s.restorationEnabled);
-  const set = useSettingsStore((s) => s.setRestorationEnabled);
+/** Picture adjust applies as a CSS filter, so a change shows on the next render (Requirement 8.1). */
+function usePictureFilter(): string {
+  const picture = useSettingsStore((s) => s.picture);
+  const colorMode = useSettingsStore((s) => s.colorMode);
+  const saturate = isSaturationEnabled(colorMode) ? ` saturate(${picture.saturation / 50})` : '';
+  return `brightness(${picture.brightness / 50}) contrast(${picture.contrast / 50})${saturate}`;
+}
+
+/** Local video window: the camera (or the demo test pattern) and the send statistics. */
+function LocalVideoWindow({ runtime }: ViewProps): ReactElement {
+  const stream = useApp(runtime, (s) => s.localStream);
+  const cameraOn = useApp(runtime, (s) => s.cameraOn);
+  const measured = useApp(runtime, (s) => s.measured);
+  const availableKbps = useApp(runtime, (s) => s.availableKbps);
+  const reconnecting = useApp(runtime, (s) => s.reconnecting);
+  const fpsCap = useSettingsStore((s) => s.fps);
+  const kbpsCap = useSettingsStore((s) => s.kbps);
+  const filter = usePictureFilter();
+  const { openWindow } = useLayoutStore.getState();
   return (
-    <div className="flex items-center gap-2 px-2 pt-2">
-      <Switch id="rvr-restoration" checked={on} onCheckedChange={set} aria-label="AI restoration" />
-      <Label htmlFor="rvr-restoration">AI restoration</Label>
+    <div style={{ filter, width: '100%', height: '100%' }} data-testid="video-filter">
+      <VideoPanel
+        direction="sending"
+        stream={cameraOn ? stream : null}
+        stats={measured}
+        fpsCap={fpsCap}
+        kbpsCap={kbpsCap}
+        reconnecting={reconnecting}
+        bandwidthWarning={availableKbps !== null && bandwidthWarning(availableKbps, kbpsCap)}
+        onPictureAdjust={() => openWindow('picture')}
+        onTransmission={() => openWindow('transmission')}
+      />
     </div>
   );
 }
 
-function VideoWindow({ runtime }: ViewProps): ReactElement {
+/** Remote video window: the authentic pane (real frames, or the demo test pattern) and the receive statistics. */
+function RemoteVideoWindow({ runtime }: ViewProps): ReactElement {
   const panes = useApp(runtime, (s) => s.panes);
-  const fallback = useApp(runtime, (s) => s.fallback);
-  const rateLimited = useApp(runtime, (s) => s.rateLimited);
-  const unavailable = useApp(runtime, (s) => s.restorationUnavailable);
   const noSignal = useApp(runtime, (s) => s.noSignal);
   const callState = useApp(runtime, (s) => s.callState);
-  const picture = useSettingsStore((s) => s.picture);
-  const colorMode = useSettingsStore((s) => s.colorMode);
-  // Picture adjust applies as a CSS filter, so a change shows on the next render (Requirement 8.1).
-  const saturate = isSaturationEnabled(colorMode) ? ` saturate(${picture.saturation / 50})` : '';
-  const filter = `brightness(${picture.brightness / 50}) contrast(${picture.contrast / 50})${saturate}`;
+  const stats = useApp(runtime, (s) => s.receiveStats);
+  const localStream = useApp(runtime, (s) => s.localStream);
+  const reconnecting = useApp(runtime, (s) => s.reconnecting);
+  const rateLimited = useApp(runtime, (s) => s.rateLimited);
+  const unavailable = useApp(runtime, (s) => s.restorationUnavailable);
+  const demo = useDemoStore((s) => s.enabled);
+  const fpsCap = useSettingsStore((s) => s.fps);
+  const kbpsCap = useSettingsStore((s) => s.kbps);
+  const filter = usePictureFilter();
+  // The authentic pane is the one without restoration lag.
+  const frame = panes.find((p) => p.lagSec === undefined)?.frame ?? null;
   return (
-    <div>
-      <RestorationToggle />
-      <div style={{ filter }} data-testid="video-filter">
-        <VideoPanel
-          panes={panes}
-          fallback={fallback}
-          rateLimited={rateLimited}
-          restorationUnavailable={unavailable}
-          noSignal={noSignal && callState === 'Active'}
-        />
-      </div>
+    <div style={{ filter, width: '100%', height: '100%' }}>
+      <VideoPanel
+        direction="receiving"
+        // Demo Mode shows the test pattern in both video windows.
+        stream={demo ? localStream : null}
+        frame={frame}
+        stats={stats}
+        fpsCap={fpsCap}
+        kbpsCap={kbpsCap}
+        noSignal={noSignal && callState === 'Active'}
+        reconnecting={reconnecting}
+        rateLimited={rateLimited}
+        restorationUnavailable={unavailable}
+      />
     </div>
   );
 }
@@ -153,12 +184,18 @@ function AppView({ runtime, phoneBookStore }: ViewProps): ReactElement {
   const cameras = useApp(runtime, (s) => s.cameras);
   const selectedCameraId = useApp(runtime, (s) => s.selectedCameraId);
   const cameraError = useApp(runtime, (s) => s.cameraError);
+  const peerName = useApp(runtime, (s) => s.peerName);
   return (
     <>
       <StatusBar runtime={runtime} />
       <WindowHost
+        titles={{
+          video: windowTitle('local', { peerId: selfId }),
+          remote: windowTitle('remote', { displayName: peerName, peerId: participants[0] ?? null }),
+        }}
         panels={{
-          video: <VideoWindow runtime={runtime} />,
+          video: <LocalVideoWindow runtime={runtime} />,
+          remote: <RemoteVideoWindow runtime={runtime} />,
           audio: <AudioPanel inputLevel={inputLevel} outputLevel={outputLevel} />,
           talk: (
             <TalkPanel

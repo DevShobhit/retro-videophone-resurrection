@@ -19,7 +19,8 @@ export function createDemoAppRuntime(demo: Runtime): AppRuntime {
     peerName: peer?.displayName ?? null,
     participants: [DEMO_REMOTE_ID],
     localStream: parts.pattern.stream,
-    measured: first ? { fps: first.remote.fps ?? 0, kbps: first.remote.kbps ?? 0 } : null,
+    measured: first ? { fps: first.local.fps ?? 0, kbps: first.local.kbps ?? 0 } : null,
+    receiveStats: first ? { fps: first.remote.fps ?? 0, kbps: first.remote.kbps ?? 0 } : null,
     availableKbps: first?.remote.kbpsCap ?? null,
   });
   return {

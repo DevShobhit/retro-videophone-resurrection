@@ -400,14 +400,14 @@ describe('Requirement 18.3: view-mode switch within 200 ms', () => {
         useSettingsStore.getState().setViewMode('Side_By_Side');
         h.clock.advance(200);
       });
-      expect(screen.getByLabelText('Restored (delayed)')).toBeTruthy();
-      expect(screen.getByLabelText('Authentic (live)')).toBeTruthy();
+      // The restored pane is drawn by the restored window (task 21.8); the panes come from the store.
+      expect(h.runtime.store.getState().panes.map((p) => p.label)).toEqual(['Authentic (live)', 'Restored (delayed)']);
       await act(async () => {
         h.clock.advance(offset);
         useSettingsStore.getState().setViewMode('Authentic_Only');
         h.clock.advance(200);
       });
-      expect(screen.queryByLabelText('Restored (delayed)')).toBeNull();
+      expect(h.runtime.store.getState().panes.map((p) => p.label)).toEqual(['Authentic (live)']);
     }
   });
 });

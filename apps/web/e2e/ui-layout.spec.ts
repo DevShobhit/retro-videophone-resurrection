@@ -1,0 +1,151 @@
+import { expect, test, type Page } from '@playwright/test';
+import { DEFAULT_RECTS, openDemo, rectOf, WINDOW_KEYS, type Box } from './ui-helpers';
+
+/**
+ * Geometry of the Mac interface in Demo Mode, measured with getBoundingClientRect (tolerance 1 px).
+ * Requirements 21.9, 21.15, 21.16, 29.1, 29.2, 29.4, 29.8, 29.12.
+ */
+const TOL = 1;
+const VIEWPORTS = [
+  { width: 1280, height: 800 },
+  { width: 640, height: 400 },
+];
+
+function near(actual: number, expected: number, what: string): void {
+  expect(Math.abs(actual - expected), `${what}: ${actual} vs ${expected}`).toBeLessThanOrEqual(TOL);
+}
+function nearBox(actual: Box, expected: Box, what: string): void {
+  near(actual.x, expected.x, `${what} x`);
+  near(actual.y, expected.y, `${what} y`);
+  near(actual.width, expected.width, `${what} width`);
+  near(actual.height, expected.height, `${what} height`);
+}
+const win = (page: Page, key: string) => page.getByTestId(`window-${key}`);
+
+for (const vp of VIEWPORTS) {
+  test.describe(`${vp.width}x${vp.height}`, () => {
+    test.beforeEach(async ({ page }) => {
+      await openDemo(page, vp);
+    });
+
+    test('the Desktop fills the viewport and the menu bar is 19 px plus a 1 px line', async ({ page }) => {
+      nearBox(await rectOf(page.getByTestId('desktop')), { x: 0, y: 0, ...vp }, 'desktop');
+      const wrap = page.locator('.rvr-menubar-wrap');
+      const r = await rectOf(wrap);
+      near(r.x, 0, 'menu bar x');
+      near(r.y, 0, 'menu bar y');
+      near(r.width, vp.width, 'menu bar width');
+      near(r.height, 20, 'menu bar with its line');
+      const line = await wrap.evaluate((el) => {
+        const s = getComputedStyle(el);
+        return { content: el.clientHeight, border: s.borderBottomWidth, color: s.borderBottomColor };
+      });
+      near(line.content, 19, 'menu bar content height');
+      expect(line.border).toBe('1px');
+      expect(line.color).toBe('rgb(0, 0, 0)');
+      const area = await rectOf(page.getByTestId('desktop-area'));
+      near(area.y, 20, 'Desktop_Area y');
+      near(area.height, vp.height - 20, 'Desktop_Area height');
+    });
+
+    test('default grid rectangles match the design table', async ({ page }) => {
+      for (const key of WINDOW_KEYS) {
+        nearBox(await rectOf(win(page, key)), DEFAULT_RECTS[key], `window ${key}`);
+      }
+    });
+
+    test('every window is inside the Desktop_Area', async ({ page }) => {
+      const area = await rectOf(page.getByTestId('desktop-area'));
+      for (const key of WINDOW_KEYS) {
+        const r = await rectOf(win(page, key));
+        expect(r.x, `${key} left`).toBeGreaterThanOrEqual(area.x - TOL);
+        expect(r.y, `${key} top`).toBeGreaterThanOrEqual(area.y - TOL);
+        expect(r.x + r.width, `${key} right`).toBeLessThanOrEqual(area.x + area.width + TOL);
+        expect(r.y + r.height, `${key} bottom`).toBeLessThanOrEqual(area.y + area.height + TOL);
+      }
+    });
+
+    test('chrome sizes: title bars, video windows, scrollbar and buttons', async ({ page }) => {
+      for (const key of WINDOW_KEYS) {
+        const title = await rectOf(win(page, key).locator('.rvr-titlebar'));
+        near(title.height, 18, `${key} title bar height`);
+      }
+      for (const key of ['video', 'remote'] as const) {
+        const w = win(page, key);
+        nearBox(await rectOf(w.locator('.rvr-video-canvas')), {
+          x: DEFAULT_RECTS[key].x + 1,
+          y: DEFAULT_RECTS[key].y + 19,
+          width: 160,
+          height: 120,
+        }, `${key} video image`);
+        near((await rectOf(w.getByTestId('video-strip-1'))).height, 22, `${key} strip 1`);
+        near((await rectOf(w.getByTestId('video-strip-2'))).height, 24, `${key} strip 2`);
+      }
+      const bar = await rectOf(win(page, 'talk').locator('.rvr-scrollbar'));
+      near(bar.width, 15, 'scrollbar width');
+      const widths = { Filter: 35, Reset: 36, Config: 38 } as const;
+      for (const [label, width] of Object.entries(widths)) {
+        const b = await rectOf(win(page, 'talk').locator('.rvr-button', { hasText: label }));
+        near(b.height, 13, `${label} button height`);
+        near(b.width, width, `${label} button width`);
+      }
+    });
+  });
+}
+
+test('a window that does not fit is moved into view at a small viewport', async ({ page }) => {
+  await openDemo(page, { width: 480, height: 300 });
+  const area = await rectOf(page.getByTestId('desktop-area'));
+  for (const key of WINDOW_KEYS) {
+    const r = await rectOf(win(page, key));
+    expect(r.x, `${key} left`).toBeGreaterThanOrEqual(area.x - TOL);
+    expect(r.y, `${key} top`).toBeGreaterThanOrEqual(area.y - TOL);
+    expect(r.x + r.width, `${key} right`).toBeLessThanOrEqual(area.x + area.width + TOL);
+    expect(r.y + r.height, `${key} bottom`).toBeLessThanOrEqual(area.y + area.height + TOL);
+  }
+});
+
+test('a dragged window ends within 1 px of the pointer', async ({ page }) => {
+  await openDemo(page, VIEWPORTS[0]!);
+  const w = win(page, 'audio');
+  const before = await rectOf(w);
+  const handle = await rectOf(w.locator('.rvr-title-plate'));
+  const sx = handle.x + handle.width / 2;
+  const sy = handle.y + handle.height / 2;
+  const dx = 211;
+  const dy = 97;
+  await page.mouse.move(sx, sy);
+  await page.mouse.down();
+  await page.mouse.move(sx + dx / 2, sy + dy / 2, { steps: 5 });
+  await page.mouse.move(sx + dx, sy + dy, { steps: 5 });
+  await page.mouse.up();
+  const after = await rectOf(w);
+  near(after.x - before.x, dx, 'drag dx');
+  near(after.y - before.y, dy, 'drag dy');
+  near(after.width, before.width, 'width unchanged by drag');
+  near(after.height, before.height, 'height unchanged by drag');
+});
+
+test('a resized window follows the pointer and the video image scales', async ({ page }) => {
+  await openDemo(page, VIEWPORTS[0]!);
+  const w = win(page, 'remote');
+  const before = await rectOf(w);
+  const sx = before.x + before.width - 8;
+  const sy = before.y + before.height - 8;
+  const dx = 79;
+  const dy = 53;
+  await page.mouse.move(sx, sy);
+  await page.mouse.down();
+  await page.mouse.move(sx + dx, sy + dy, { steps: 10 });
+  await page.mouse.up();
+  const after = await rectOf(w);
+  near(after.width - before.width, dx, 'resize dx');
+  near(after.height - before.height, dy, 'resize dy');
+  near(after.x, before.x, 'resize keeps x');
+  near(after.y, before.y, 'resize keeps y');
+  const image = await rectOf(w.locator('.rvr-video-canvas'));
+  expect(image.width).toBeGreaterThan(160 + dx - 4);
+  expect(image.height).toBeGreaterThan(120 + dy - 4);
+  const rendering = await w.locator('.rvr-video-canvas').evaluate((el) => getComputedStyle(el).imageRendering);
+  expect(['pixelated', 'crisp-edges']).toContain(rendering);
+});

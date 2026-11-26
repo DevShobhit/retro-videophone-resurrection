@@ -21,8 +21,11 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   timeout: 60_000,
-  expect: { timeout: 20_000 },
+  expect: { timeout: 20_000, toHaveScreenshot: { maxDiffPixels: 0, animations: 'disabled' } },
   outputDir: './dist/e2e-results',
+  // Baselines of our own UI (never docs/ui-reference/). One folder, no per-platform suffix: the
+  // fonts are bundled bitmap fonts, so Chromium renders them the same on every OS.
+  snapshotPathTemplate: '{testDir}/__screenshots__/{arg}{ext}',
   reporter: [['list']],
   use: {
     baseURL: WEB_ORIGIN,

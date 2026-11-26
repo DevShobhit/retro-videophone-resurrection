@@ -618,19 +618,19 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
 
 - [ ] 21. Rebuild the interface to match the original CU-SeeMe
   - Authoritative visual rules, measured values, and file layout: `.kiro/steering/ui.md`. Design: "Faithful CU-SeeMe interface". Reference images in `docs/ui-reference/` are local only and never committed.
-  - [-] 21.1 Replace the pixel font with open-licensed bitmap fonts and record the licences
+  - [x] 21.1 Replace the pixel font with open-licensed bitmap fonts and record the licences
     - Remove `apps/web/src/assets/fonts/kenpixel.ttf` (Chromium rejects it with a cmap error). Add one Chicago-role font file and one Geneva-role font file under `apps/web/src/assets/fonts/`, and declare `RvrChicago` (12 px) and `RvrGeneva` (9 px) with `@font-face` in `apps/web/src/styles/fonts.css`
     - Rewrite `apps/web/src/assets/fonts/README.md` with the source URL, author, licence, and modification status of every font file
     - STOP AND ASK THE USER if no suitable open-licensed font file is available offline. Do not invent a font and do not download one without the user's approval
     - Add a unit test `apps/web/src/assets/fonts/fonts.test.ts` asserting every font file in the directory has a README entry and every `@font-face` source exists
     - _Requirements: 29.37, 29.38_
-  - [-] 21.2 Add the Classic and Halloween theme tokens, the theme setting, and the generated CSS
+  - [x] 21.2 Add the Classic and Halloween theme tokens, the theme setting, and the generated CSS
     - In `packages/core/src/theme.ts` add `ThemeId`, `THEMES` (classic values measured in the design, halloween from `THEME_COLORS`), per-theme `TEXT_PAIR_TOKENS`, and the focus ring contrast pairs. Keep `contrastRatio`, `TEXT_PAIRS`, and `THEME_COLORS` exports
     - Update `scripts/gen-theme-css.ts` to write both token sets under `:root[data-theme="classic"]` and `:root[data-theme="halloween"]` into `apps/web/src/styles/theme.generated.css`
     - In `apps/web/src/stores/settingsStore.ts` add `theme` (default `classic`, persisted), `outputGainDb`, `micGainDb` (default 0, derive `volume` from `outputGainDb`), and `pttMode`. Apply `data-theme` on `document.documentElement`
     - Update `packages/core/src/theme.test.ts`, `apps/web/test/theme.test.ts`, and `apps/web/src/stores/stores.test.ts` for the two themes and the new settings
     - _Requirements: 21.2, 21.6, 21.7, 21.8, 21.9, 21.10_
-  - [ ] 21.3 Implement the pure desktop, layout, and model functions
+  - [-] 21.3 Implement the pure desktop, layout, and model functions
     - Create `packages/core/src/desktop.ts` with `chooseScale`, `desktopOrigin`, `toDesktop`, `toClient`, `defaultMacLayout`, `cascade`, `saveMacLayout`, `loadMacLayout` (key `rvr.layout.v2`, ignores the old `rvr.layout` value), `toggleZoom`, `windowsForViewMode`, `statusStrips`, `windowTitle`, `participantRows`, `filterChat`, `dbToGain`, `transmitting` (PTT, mute, held), and `reflectorMessage`, using the default table in the design
     - Extend `WindowId` handling with the ids `remote`, `restored`, and `participants` without renaming the existing ids
     - _Requirements: 2.5, 2.6, 17.1, 17.4, 18.1, 18.3, 21.3, 21.4, 29.2, 29.4, 29.10, 29.11, 29.12, 29.13, 29.15, 29.16, 29.17, 29.18, 29.19, 29.20, 29.21, 29.22, 29.24, 29.25, 29.27, 29.28, 29.29, 29.33, 29.34_
@@ -642,6 +642,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Create `apps/web/src/windows/MacWindow.tsx` (outline, 18 px pinstriped title bar, 11 px close box at left, zoom box at right, 15 px grow box, active and inactive states, collapse) and `apps/web/src/styles/mac-chrome.css` and `apps/web/src/styles/mac-controls.css` (13 px buttons, checkbox, radio, slider, 15 px scrollbar, focus ring)
     - Update `apps/web/src/windows/RndWindow.tsx` to clamp windows inside the desktop, keep keyboard move and resize (8 px in desktop pixels), and use the `MacWindow` title bar as the focusable handle with accessible names
     - Update `apps/web/src/windows/layoutStore.ts` for `MacRect`, `open`, `collapsed`, and the close and zoom actions
+    - Replace `'RvrPixel'` in the font family token in `packages/core/src/theme.ts` with `RvrChicago` / `RvrGeneva` roles, regenerate `theme.generated.css`, and remove the stopgap `--rvr-font-family` override in `skin.css`
     - _Requirements: 21.1, 21.5, 21.10, 21.12, 29.8, 29.9, 29.10, 29.11_
   - [ ] 21.6 Build the menu bar and menus
     - Create `apps/web/src/menus/menuModel.ts` (`buildMenus`) and `apps/web/src/menus/MenuBar.tsx` with the 19 px bar, the generic multicolour application icon, File, Edit, Conference, Participants, and the theme toggle item, with the ARIA menu roles and keyboard navigation from the design

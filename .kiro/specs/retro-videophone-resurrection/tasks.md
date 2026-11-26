@@ -251,7 +251,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 43: TURN credential minting**
     - **Validates: Requirements 22.5**
 
-- [ ] 5. Checkpoint - Ensure all tests pass
+- [-] 5. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 - [x] 6. Implement the video pipeline
@@ -616,6 +616,125 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
 - [ ] 20. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
+- [ ] 21. Rebuild the interface to match the original CU-SeeMe
+  - Authoritative visual rules, measured values, and file layout: `.kiro/steering/ui.md`. Design: "Faithful CU-SeeMe interface". Reference images in `docs/ui-reference/` are local only and never committed.
+  - [ ] 21.1 Replace the pixel font with open-licensed bitmap fonts and record the licences
+    - Remove `apps/web/src/assets/fonts/kenpixel.ttf` (Chromium rejects it with a cmap error). Add one Chicago-role font file and one Geneva-role font file under `apps/web/src/assets/fonts/`, and declare `RvrChicago` (12 px) and `RvrGeneva` (9 px) with `@font-face` in `apps/web/src/styles/fonts.css`
+    - Rewrite `apps/web/src/assets/fonts/README.md` with the source URL, author, licence, and modification status of every font file
+    - STOP AND ASK THE USER if no suitable open-licensed font file is available offline. Do not invent a font and do not download one without the user's approval
+    - Add a unit test `apps/web/src/assets/fonts/fonts.test.ts` asserting every font file in the directory has a README entry and every `@font-face` source exists
+    - _Requirements: 29.37, 29.38_
+  - [ ] 21.2 Add the Classic and Halloween theme tokens, the theme setting, and the generated CSS
+    - In `packages/core/src/theme.ts` add `ThemeId`, `THEMES` (classic values measured in the design, halloween from `THEME_COLORS`), per-theme `TEXT_PAIR_TOKENS`, and the focus ring contrast pairs. Keep `contrastRatio`, `TEXT_PAIRS`, and `THEME_COLORS` exports
+    - Update `scripts/gen-theme-css.ts` to write both token sets under `:root[data-theme="classic"]` and `:root[data-theme="halloween"]` into `apps/web/src/styles/theme.generated.css`
+    - In `apps/web/src/stores/settingsStore.ts` add `theme` (default `classic`, persisted), `outputGainDb`, `micGainDb` (default 0, derive `volume` from `outputGainDb`), and `pttMode`. Apply `data-theme` on `document.documentElement`
+    - Update `packages/core/src/theme.test.ts`, `apps/web/test/theme.test.ts`, and `apps/web/src/stores/stores.test.ts` for the two themes and the new settings
+    - _Requirements: 21.2, 21.6, 21.7, 21.8, 21.9, 21.10_
+  - [ ] 21.3 Implement the pure desktop, layout, and model functions
+    - Create `packages/core/src/desktop.ts` with `chooseScale`, `desktopOrigin`, `toDesktop`, `toClient`, `defaultMacLayout`, `cascade`, `saveMacLayout`, `loadMacLayout` (key `rvr.layout.v2`, ignores the old `rvr.layout` value), `toggleZoom`, `windowsForViewMode`, `statusStrips`, `windowTitle`, `participantRows`, `filterChat`, `dbToGain`, `transmitting` (PTT, mute, held), and `reflectorMessage`, using the default table in the design
+    - Extend `WindowId` handling with the ids `remote`, `restored`, and `participants` without renaming the existing ids
+    - _Requirements: 2.5, 2.6, 17.1, 17.4, 18.1, 18.3, 21.3, 21.4, 29.2, 29.4, 29.10, 29.11, 29.12, 29.13, 29.15, 29.16, 29.17, 29.18, 29.19, 29.20, 29.21, 29.22, 29.24, 29.25, 29.27, 29.28, 29.29, 29.33, 29.34_
+  - [ ] 21.4 Build the virtual desktop with integer scaling and pointer mapping
+    - Create `apps/web/src/desktop/scale.ts` (React context, `useDesktopScale`, resize observer calling `chooseScale`) and `apps/web/src/desktop/VirtualDesktop.tsx` (640 by 480 checkerboard desktop, integer `transform: scale`, `image-rendering: pixelated`, centered with the checkerboard around it, `desktop.css`)
+    - Pass the scale to `react-rnd` and map every pointer read through `toDesktop`
+    - _Requirements: 29.1, 29.2, 29.3, 29.4, 29.5_
+  - [ ] 21.5 Build the Mac window chrome on top of react-rnd
+    - Create `apps/web/src/windows/MacWindow.tsx` (outline, 18 px pinstriped title bar, 11 px close box at left, zoom box at right, 15 px grow box, active and inactive states, collapse) and `apps/web/src/styles/mac-chrome.css` and `apps/web/src/styles/mac-controls.css` (13 px buttons, checkbox, radio, slider, 15 px scrollbar, focus ring)
+    - Update `apps/web/src/windows/RndWindow.tsx` to clamp windows inside the desktop, keep keyboard move and resize (8 px in desktop pixels), and use the `MacWindow` title bar as the focusable handle with accessible names
+    - Update `apps/web/src/windows/layoutStore.ts` for `MacRect`, `open`, `collapsed`, and the close and zoom actions
+    - _Requirements: 21.1, 21.5, 21.10, 21.12, 29.8, 29.9, 29.10, 29.11_
+  - [ ] 21.6 Build the menu bar and menus
+    - Create `apps/web/src/menus/menuModel.ts` (`buildMenus`) and `apps/web/src/menus/MenuBar.tsx` with the 19 px bar, the generic multicolour application icon, File, Edit, Conference, Participants, and the theme toggle item, with the ARIA menu roles and keyboard navigation from the design
+    - _Requirements: 21.5, 21.7, 21.11, 21.12, 29.6, 29.7_
+  - [ ] 21.7 Rebuild the video window with title and two status strips from real statistics
+    - Update `apps/web/src/panels/VideoPanel.tsx`: `windowTitle` title, 160 by 120 canvas, status strip 1 and 2 from `statusStrips` fed by the real receive and send statistics and the Transmission_Control caps, and icon buttons for Picture Adjust and Transmission
+    - Keep the no-signal indicator, the reconnecting indicator, and the bandwidth warning, rendered with the Active_Theme
+    - _Requirements: 4.1, 4.2, 29.13, 29.14, 29.15, 29.16, 29.17, 29.39_
+  - [ ] 21.8 Build the restored video window and the view-mode mapping
+    - Create `apps/web/src/panels/RestoredVideoPanel.tsx` (title `windowTitle('restored')`, restored canvas, strip 2 "Lag N.Ns" or "fallback", rate-limited and unavailable indicators in strip 1) and `apps/web/src/stores/viewModeBridge.ts` that subscribes to the view mode and applies `windowsForViewMode` to `layoutStore` in one update
+    - _Requirements: 17.1, 17.3, 17.4, 18.1, 18.2, 18.3, 18.5, 29.18, 29.19, 29.20, 29.21, 29.22, 29.23_
+  - [ ] 21.9 Rebuild the Audio panel
+    - Update `apps/web/src/panels/AudioPanel.tsx`: speaker and microphone toggle buttons, two vertical sliders with ticks +10, 0, -10, -20, -30 mapped through `dbToGain`, Push to Talk button, PTT tab, disabled Lurkers tab and next arrow with the description "Not available in this version", level bars
+    - Apply the output gain to the remote playback gain node and the mic gain to the microphone gain node before the LPC-10 encoder (inspect `apps/web/src/audio` and `apps/web/src/App.tsx` wiring for the node names), and enable the mic track only when `transmitting` is true
+    - _Requirements: 5.1, 5.2, 5.3, 29.32, 29.33, 29.34, 29.35, 29.36_
+  - [ ] 21.10 Rebuild the Chat Window
+    - Update `apps/web/src/panels/TalkPanel.tsx`: pinstriped "Chat Window" content, transcript with bold sender names from real `chatStore` messages, 15 px scrollbar with arrows and dotted thumb, entry area, Filter menu (All, Public, Private), Reset, disabled Config with `aria-describedby`, grow box, 1000 character validation
+    - Add `clearView` to `apps/web/src/stores/chatStore.ts` (clears the local displayed transcript only) and a view filter field
+    - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 29.27, 29.28, 29.29, 29.30, 29.31_
+  - [ ] 21.11 Build the Participant List
+    - Create `apps/web/src/panels/ParticipantListPanel.tsx` using `participantRows`: Visible Users (N), Hidden Users (0), Lurkers (0) with disclosure triangles, one row per connected participant with video and speaker cells, alternating row colors, and the footer "N participants"
+    - _Requirements: 29.24, 29.25, 29.26, 29.39_
+  - [ ] 21.12 Build the Reflector Message dialog and wire it to slot-full and 1008
+    - Create `apps/web/src/panels/ReflectorDialog.tsx` (title "Reflector Message", document icon, message, default OK button with double border, focus trap, Enter activates OK) and `apps/web/src/stores/reflectorStore.ts`
+    - In `apps/web/src/session/signaling-client.ts` call the store on a close with code 1008 using `reflectorMessage`, and in `apps/web/src/session/session-manager.ts` call it when the slot is full for an incoming offer (and decline that offer)
+    - _Requirements: 2.5, 2.6, 2.7, 2.8_
+  - [ ] 21.13 Re-skin the Phone Book in Mac chrome
+    - Update `apps/web/src/panels/PhoneBookPanel.tsx` to the layout of the Windows reference dialog: disabled Directory Services button, list box, New..., Remove, Edit..., Nickname group (Name, Address, disabled Send Video and Receive Video, disabled Conference ID and Password), Call, Close, disabled Help. Keep validation, IndexedDB persistence, and the context menu
+    - _Requirements: 19.1, 19.2, 19.3, 19.5, 19.6, 29.40, 29.41_
+  - [ ] 21.14 Restyle Picture Adjust, Transmission, Local, and Whiteboard windows
+    - Update `apps/web/src/panels/PicturePanel.tsx`, `TransmissionPanel.tsx`, `LocalPanel.tsx`, `LabeledSlider.tsx`, `apps/web/src/whiteboard/WhiteboardPanel.tsx`, and `apps/web/src/whiteboard/whiteboard.css` to the Mac controls, with the Whiteboard using the light Excalidraw theme under the Classic_Theme and the dark theme under the Halloween_Theme
+    - _Requirements: 8.1, 9.1, 20.2, 20.6, 21.1, 21.2, 21.5_
+  - [ ] 21.15 Wire the default layout, window host, and layout migration
+    - Update `apps/web/src/windows/WindowHost.tsx`, `apps/web/src/windows/layoutStore.ts` (persist `rvr.layout.v2`, ignore and replace the old `rvr.layout` value), and `apps/web/src/App.tsx` to render `VirtualDesktop`, `MenuBar`, the open windows from the default table, and `ReflectorDialog`. Only the two video windows, Audio, Chat Window, and Participant List are open on first start
+    - Create `apps/web/src/windows/defaultLayout.ts` re-exporting `defaultMacLayout` and the cascade for secondary windows
+    - _Requirements: 21.1, 21.3, 21.4, 21.11, 21.12, 29.1, 29.12_
+  - [ ] 21.16 Update the existing unit and integration tests to the new interface
+    - Update `apps/web/src/windows/windows.test.tsx`, `apps/web/src/panels/panels.test.tsx`, `apps/web/src/panels/ui-defaults.test.tsx`, and the keyboard reachability, view-mode switch (within 200 ms), and phone book call tests for the new components, accessible names, and default layout
+    - Add `apps/web/src/menus/menus.test.tsx`, `apps/web/src/panels/reflector.test.tsx`, and `apps/web/src/panels/chat-audio.test.tsx` covering menu keyboard navigation, the Reflector dialog (OK default, focus trap, slot-full and 1008 messages), the disabled Config, Lurkers, and Config descriptions, and PTT behavior
+    - _Requirements: 2.5, 2.6, 2.7, 2.8, 18.3, 21.5, 21.11, 21.12, 29.31, 29.34, 29.36_
+  - [ ] 21.17 Update the Playwright call tests to the new interface
+    - Update `apps/web/e2e/call.spec.ts` and `apps/web/e2e/timing.spec.ts` selectors and add a third-party refusal scenario that expects the "Reflector Message" dialog with "Sorry, maximum number of users exceeded."
+    - _Requirements: 1.3, 2.5, 26.4_
+  - [ ] 21.18 Add Playwright screenshot baselines and geometry assertions
+    - Add `apps/web/e2e/ui-layout.spec.ts` asserting, with `getBoundingClientRect`, the default window rectangles (table in the design, within 1 px), menu bar 19 px, title bar 18 px, video image 160 by 120, scrollbar 15 px, button height 13 px, integer scale at viewports 640 by 480 and 1280 by 960, and pointer drag mapping at scale 2
+    - Add `apps/web/e2e/ui-visual.spec.ts` with screenshot baselines of our own UI at 1x and 2x in both themes, with fake media, fonts loaded (`document.fonts.ready`), and animations disabled, stored in `apps/web/e2e/__screenshots__/`. Never compare against files in `docs/ui-reference/`
+    - _Requirements: 21.9, 29.1, 29.2, 29.4, 29.8, 29.12, 29.37_
+  - [ ]* 21.19 Write property test for the integer scale
+    - **Property 48: Integer scale is the largest that fits**
+    - In `packages/core/src/desktop-scale.property.test.ts`
+    - **Validates: Requirements 29.1, 29.2, 29.3**
+  - [ ]* 21.20 Write property test for pointer mapping
+    - **Property 49: Pointer mapping round trip**
+    - In `packages/core/src/desktop-pointer.property.test.ts`
+    - **Validates: Requirements 29.4**
+  - [ ]* 21.21 Write property test for the default layout
+    - **Property 50: Default layout fits the desktop**
+    - In `packages/core/src/desktop-layout.property.test.ts`
+    - **Validates: Requirements 21.3, 21.4, 29.12**
+  - [ ]* 21.22 Write property test for theme contrast and shared geometry
+    - **Property 51: Both themes meet contrast and share geometry**
+    - In `packages/core/src/theme-contrast.property.test.ts`
+    - **Validates: Requirements 21.6, 21.7, 21.9, 21.10**
+  - [ ]* 21.23 Write property test for status strip text
+    - **Property 52: Status strip text is derived from real statistics**
+    - In `packages/core/src/status-strip.property.test.ts`
+    - **Validates: Requirements 29.15, 29.16, 29.17, 29.18, 17.1, 17.4**
+  - [ ]* 21.24 Write property test for the view-mode window set
+    - **Property 53: View mode determines the window set**
+    - In `packages/core/src/view-windows.property.test.ts`
+    - **Validates: Requirements 18.1, 18.3, 29.20, 29.21, 29.22, 29.23**
+  - [ ]* 21.25 Write property test for titles and the participant list
+    - **Property 54: Window titles and participant list come from real participants**
+    - In `packages/core/src/participants.property.test.ts`
+    - **Validates: Requirements 29.13, 29.19, 29.24, 29.25, 29.26, 29.39**
+  - [ ]* 21.26 Write property test for chat filter and send visibility
+    - **Property 55: Chat filter and send visibility**
+    - In `packages/core/src/chat-filter.property.test.ts`
+    - **Validates: Requirements 29.27, 29.28, 29.29, 6.1, 6.2**
+  - [ ]* 21.27 Write property test for the audio gain mapping
+    - **Property 56: Audio gain mapping**
+    - In `packages/core/src/audio-gain.property.test.ts`
+    - **Validates: Requirements 29.33, 29.34, 5.2, 5.3**
+  - [ ]* 21.28 Write property test for the zoom toggle
+    - **Property 57: Zoom toggle round trip**
+    - In `packages/core/src/zoom.property.test.ts`
+    - **Validates: Requirements 29.10, 29.11**
+  - [ ]* 21.29 Write property test for Reflector message selection
+    - **Property 58: Reflector message selection**
+    - In `packages/core/src/reflector-message.property.test.ts`
+    - **Validates: Requirements 2.5, 2.6**
+- [ ] 22. Final checkpoint for the interface rebuild - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for faster MVP. The Playwright smoke test (19.5) and the fallback scenario replay (14.14) are required by Requirements 26.4 and 25.5 and are not optional
@@ -631,6 +750,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
 - CI evaluation runs use replay mode. Live provider runs are manual and honor the Rate_Limit
 - Each task references specific requirements for traceability
 - Network access is allowed only for task 16.13 (dataset curation). Every other task and all tests run offline
+- Task group 21 rebuilds the interface. Read `.kiro/steering/ui.md` first. Reference screenshots in `docs/ui-reference/` are local only. Task 21.1 stops and asks the user when no suitable open-licensed font is available offline. Tasks 21.3 to 21.15 replace the layout and chrome of tasks 11.3, 11.4, 19.2, and 19.6 in place and do not renumber them
 - This workflow produces planning artifacts only. Implementation starts from these tasks
 
 ## Task Dependency Graph
@@ -650,7 +770,15 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     { "id": 9, "tasks": ["14.9", "14.11", "14.12", "14.13", "19.2"]},
     { "id": 10, "tasks": ["19.3", "19.4", "19.5"]},
     { "id": 11, "tasks": ["6.9"]},
-    { "id": 12, "tasks": ["16.13"]}
+    { "id": 12, "tasks": ["16.13"]},
+    { "id": 13, "tasks": ["21.1", "21.2"]},
+    { "id": 14, "tasks": ["21.3"]},
+    { "id": 15, "tasks": ["21.4", "21.5", "21.6", "21.19", "21.20", "21.21", "21.22", "21.23", "21.24", "21.25", "21.26", "21.27", "21.28", "21.29"]},
+    { "id": 16, "tasks": ["21.7", "21.9", "21.10", "21.11", "21.12", "21.13", "21.14"]},
+    { "id": 17, "tasks": ["21.8"]},
+    { "id": 18, "tasks": ["21.15"]},
+    { "id": 19, "tasks": ["21.16", "21.17"]},
+    { "id": 20, "tasks": ["21.18"]}
   ]
 }
 ```

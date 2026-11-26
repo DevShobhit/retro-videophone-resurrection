@@ -650,7 +650,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
   - [x] 21.30 Rework: replace the 640 by 480 virtual desktop with the full-viewport Desktop and the new layout functions
     - Delete `apps/web/src/desktop/scale.ts`, the scale context, and `VirtualDesktop.tsx`. Create `apps/web/src/desktop/Desktop.tsx` (1 px checkerboard filling the viewport in CSS pixels, origin at the viewport top left, no transform, no integer scaling, `image-rendering: pixelated`) and `apps/web/src/desktop/desktopStore.ts` (Desktop_Area size from a resize observer, `MENU_BAR_HEIGHT` 20, `MIN_VIEWPORT`)
     - Remove the `scale` prop and every `toDesktop` pointer mapping from `apps/web/src/windows/RndWindow.tsx`, and use `bounds="parent"` with the desktop area. Keep the 8 px keyboard move and resize clamped to the Desktop_Area
-    - In `packages/core/src/desktop.ts` drop `chooseScale`, `desktopOrigin`, `toDesktop`, `toClient`, and the `DESKTOP` constant. Add `desktopArea(viewport)`, `fitIntoView(rect, area)`, `fitLayout(layout, area)`, `MIN_VIEWPORT`, `LAYOUT_VERSION` 3, `VU_SEGMENTS`, `levelToSegments`, and the viewport-aware `cascade(n, size, area)` starting at (40, 40) with 16 px steps. Revise `defaultMacLayout` to the new grid table (local video 16,36,162,186; remote video 194,36,162,186; Audio 372,36,96,222; Chat Window 16,238,402,149; Participant List 434,238,204,82) and `windowTitle` to the fallback display name, peer id, "CU-SeeMe User" with the IP-address check `looksLikeIp`
+    - In `packages/core/src/desktop.ts` drop `chooseScale`, `desktopOrigin`, `toDesktop`, `toClient`, and the `DESKTOP` constant. Add `desktopArea(viewport)`, `fitIntoView(rect, area)`, `fitLayout(layout, area)`, `MIN_VIEWPORT`, `LAYOUT_VERSION` 3, `VU_SEGMENTS`, `levelToSegments`, and the viewport-aware `cascade(n, size, area)` starting at (40, 40) with 16 px steps. Revise `defaultMacLayout` to the new grid table (Audio 16,36,96,222; local video 128,36,162,186; remote video 306,36,162,186; Chat Window 128,238,402,149; Participant List 546,238,204,82) and `windowTitle` to the fallback display name, peer id, "CU-SeeMe User" with the IP-address check `looksLikeIp`
     - Move `saveMacLayout` and `loadMacLayout` to key `rvr.layout.v3` with `LAYOUT_VERSION` 3: any stored value of another version (the earlier `rvr.layout` and `rvr.layout.v2`) is dropped and the defaults are used. Update `apps/web/src/windows/layoutStore.ts` and create `apps/web/src/windows/defaultLayout.ts` so the store applies `fitLayout` on load and on viewport resize
     - Update `apps/web/src/windows/windows.test.tsx` and `packages/core/src/desktop.test.ts` for the removed functions and the new ones
     - _Requirements: 21.3, 21.13, 21.14, 21.15, 21.16, 21.17, 21.18, 29.1, 29.2, 29.3, 29.4, 29.12, 29.13, 29.55_
@@ -708,7 +708,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
   - [x] 21.14 Restyle Picture Adjust, Transmission, Local, and Whiteboard windows
     - Update `apps/web/src/panels/PicturePanel.tsx`, `TransmissionPanel.tsx`, `LocalPanel.tsx`, `LabeledSlider.tsx`, `apps/web/src/whiteboard/WhiteboardPanel.tsx`, and `apps/web/src/whiteboard/whiteboard.css` to the Mac controls, with the Whiteboard using the light Excalidraw theme under the Classic_Theme and the dark theme under the Halloween_Theme
     - _Requirements: 8.1, 9.1, 20.2, 20.6, 21.1, 21.2, 21.5_
-  - [x] 21.15 Wire the window host to the default grid layout
+  - [x] 21.15 Wire the window host to the default layout
     - Update `apps/web/src/windows/WindowHost.tsx` to render the open windows from the layout store (persisted under `rvr.layout.v3`, older layouts dropped by task 21.30), with secondary windows cascaded from (40, 40) in the viewport, and update `apps/web/src/app/App.tsx` to render `ReflectorDialog` and `ConnectDialog` next to `Desktop`, `MenuBar`, and `WindowHost`. Only the two video windows, Audio, Chat Window, and Participant List are open on first start, and every window is inside the Desktop_Area after a viewport resize
     - _Requirements: 21.1, 21.3, 21.11, 21.12, 21.13, 21.15, 21.16, 21.17, 21.18, 29.1, 29.12_
   - [x] 21.16 Update the existing unit and integration tests to the new interface
@@ -721,13 +721,23 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Add a Playwright request-log check that `?demo=1` issues no network request beyond the static page assets
     - _Requirements: 1.3, 2.5, 26.4, 29.51, 30.2, 30.7_
   - [-] 21.18 Add Playwright screenshot baselines and geometry assertions
-    - Add `apps/web/e2e/ui-layout.spec.ts` (Demo Mode, `?demo=1`) asserting, with `getBoundingClientRect`, the default grid window rectangles (table in the design, within 1 px) at viewports 1280 by 800 and 640 by 400, menu bar 19 px, title bar 18 px, video image 160 by 120, scrollbar 15 px, button height 13 px, the Desktop filling the viewport, every window inside the Desktop_Area, a window dragged or resized by the pointer ending within 1 px of the pointer, and a resized video window scaling its image
+    - Add `apps/web/e2e/ui-layout.spec.ts` (Demo Mode, `?demo=1`) asserting, with `getBoundingClientRect`, the default window rectangles (table in the design, within 1 px) at viewports 1280 by 800 and 640 by 400, menu bar 19 px, title bar 18 px, video image 160 by 120, scrollbar 15 px, button height 13 px, the Desktop filling the viewport, every window inside the Desktop_Area, a window dragged or resized by the pointer ending within 1 px of the pointer, and a resized video window scaling its image
     - Add `apps/web/e2e/ui-visual.spec.ts` with screenshot baselines of our own UI in Demo Mode (same Demo_Data and test pattern) at 1280 by 800 and 640 by 400 in both themes, with fonts loaded (`document.fonts.ready`) and animations disabled, stored in `apps/web/e2e/__screenshots__/`. Never compare against files in `docs/ui-reference/`
     - _Requirements: 21.9, 21.15, 21.16, 29.1, 29.2, 29.4, 29.8, 29.12, 29.37, 30.9_
+  - [ ] 21.39 Fix visual fidelity issues found in the baseline review
+    - Apply the new default layout (Audio 16,36,96,222; local video 128,36,162,186; remote video 306,36,162,186; Chat Window 128,238,402,149; Participant List 546,238,204,82; no default window overlaps another at viewports of 766 by 403 or more) in `packages/core/src/desktop.ts` and in all tests: the unit tests, the table in `apps/web/e2e/ui-helpers.ts`, and `apps/web/e2e/ui-layout.spec.ts` (including a no-overlap assertion at 1280 by 800)
+    - Video windows: the grow box must not cover status strip 2. Status strip 2 shows its full text like the reference ("Receiving:  0 Kbps(105 cap)" form) and the text is never clipped. Reserve the strip width so the text ends before the grow box, and keep the 15 by 15 grow box inside the strip at the right and always visible. A grow box drawn only on hover and an invisible handle over the strip corner are not allowed
+    - Video windows: status strip 1 shows pixel-sprite icons like the reference. The left icon is the picture icon and opens Picture Adjust. The right side has two icons, transmission/stop and settings, which open Transmission Control. These replace the "P" and "T" buttons drawn on the image
+    - Audio panel: match the order in `cortland-cu-bj.JPG` and `umich-screen.gif`. Large speaker and microphone pixel-sprite icon buttons (mute toggles) at the top, then the two dB sliders with the +10 to -30 scale between or beside them and the VU meter, then a large full-width "Push to Talk" button, then the PTT, Lurkers and ">" tabs along the bottom edge. No label is clipped ("Lurkers" is fully visible) and the panel has no empty space
+    - Chat Window: match `umich-chatwin.gif` order. Transcript with its scrollbar, then the one-line entry, then the Filter, Reset and Config button bar as the bottom row
+    - Participant List: the group rows (Visible Users, Hidden Users, Lurkers) are `#cccccc` panel-face bars with disclosure triangles like the reference, the participant rows sit under Visible Users, and a footer row shows the total
+    - Demo Mode data does not trigger the low-bandwidth warning: the demo available bandwidth is above the demo send rate
+    - Regenerate the Playwright screenshot baselines of task 21.18 after these fixes
+    - _Requirements: 21.1, 21.15, 21.16, 21.20, 29.1, 29.2, 29.4, 29.8, 29.12, 29.37, 30.2, 30.9_
   - [ ]* 21.19 Write property test for fitting the default layout into any viewport
     - **Property 48: Default layout fits or is moved into any viewport**
     - In `packages/core/src/desktop-layout.property.test.ts`
-    - **Validates: Requirements 21.15, 21.16, 29.1, 29.12**
+    - **Validates: Requirements 21.15, 21.16, 21.20, 29.1, 29.12**
   - [ ]* 21.20 Write property test for fit-into-view, cascade, and keyboard moves
     - **Property 49: Fit-into-view and cascade stay inside the Desktop_Area**
     - In `packages/core/src/desktop-fit.property.test.ts`
@@ -830,7 +840,8 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     { "id": 18, "tasks": ["21.33", "21.8"]},
     { "id": 19, "tasks": ["21.15"]},
     { "id": 20, "tasks": ["21.16", "21.17"]},
-    { "id": 21, "tasks": ["21.18"]}
+    { "id": 21, "tasks": ["21.39"]},
+    { "id": 22, "tasks": ["21.18"]}
   ]
 }
 ```

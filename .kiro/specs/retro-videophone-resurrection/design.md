@@ -1524,7 +1524,7 @@ This section supersedes the "Skin" and "Windows" bullets and the eight-window de
 2. Platform: Macintosh System 7-era look (checkerboard desktop, top menu bar, pinstriped title bars, close box at left, zoom box at right, grow box at lower right). Not Windows.
 3. Layout: two video windows like cortland-cu-bj.JPG (v1 is two-party). The local and remote windows are titled with the participant display name, falling back to the peer identifier and then to "CU-SeeMe User" (never an IP address). When a third party is refused (slot full, Requirement 2) or the signaling server refuses the connection (1008 duplicate id / origin), show a Mac modal dialog titled "Reflector Message" with a document icon, the message "Sorry, maximum number of users exceeded." (or the specific refusal reason for 1008), and a default "OK" button with a double border.
 4. Content: REAL DATA ONLY outside Demo Mode (Requirement 30). No canned names, chat lines, desktop icons or historic directory entries anywhere. Status strips show real fps/kbps/cap values; the Participant List shows real participants (Visible Users = connected participants, Hidden Users and Lurkers counts are 0 in v1) and the real total in the footer; the Chat Window shows real messages. The Finder "Hard Disk" window and desktop icons in the umich screenshot are part of the OS, not CU-SeeMe: omit them. Do not use the Apple logo in the menu bar; use a small generic multicolour application icon instead.
-5. Sizing: the Desktop fills the browser viewport in normal CSS pixels. There is no fixed virtual desktop, no integer scale selection, no `transform` zoom, and no pointer mapping through a scale. Browser zoom and `devicePixelRatio` apply as usual. Canvases, icons, and sprites use `image-rendering: pixelated` / `crisp-edges`, and canvases set `imageSmoothingEnabled = false`. Default windows sit on a 16 px grid below the 20 px menu bar, windows stay draggable and resizable (react-rnd, bounds = the Desktop_Area), keyboard-movable, and the layout persists under a layout version (Requirement 21). Approved by the user on 2026-11-17, replacing the earlier 640x480 scaled desktop.
+5. Sizing: the Desktop fills the browser viewport in normal CSS pixels. There is no fixed virtual desktop, no integer scale selection, no `transform` zoom, and no pointer mapping through a scale. Browser zoom and `devicePixelRatio` apply as usual. Canvases, icons, and sprites use `image-rendering: pixelated` / `crisp-edges`, and canvases set `imageSmoothingEnabled = false`. Default windows sit in the Cortland order below the 20 px menu bar, without overlap, windows stay draggable and resizable (react-rnd, bounds = the Desktop_Area), keyboard-movable, and the layout persists under a layout version (Requirement 21). Approved by the user on 2026-11-17, replacing the earlier 640x480 scaled desktop.
 6. Reference images may be used locally for measurement and visual comparison but are never committed (docs/ui-reference/ is git-ignored). Fonts must be open-licensed bitmap look-alikes of Chicago (titles, menus, buttons) and Geneva 9 (body), at CSS sizes whose cap and x-heights match the references (see "Font plan"); the former Kenney Pixel font is rejected by Chromium (cmap error) and must be replaced. Font files must have their licence recorded; if no suitable open-licensed font file is available offline, the implementer must stop and ask the user rather than invent or download without approval.
 7. Features the originals do not show (restored-view comparison and lag readout, whiteboard, Picture Adjust, Transmission control, Local window controls, Phone Book) become separate classic windows with the same chrome, opened from the menus (File, Edit, Conference, Participants, plus the theme toggle). Only the reference windows open by default (two video windows, Audio, Chat Window, Participant List). The restored view appears as an additional video window titled with the participant name plus " (Restored)", showing its lag ("Lag 2.4s" / "fallback") in its status strip. Keep Requirement 18 semantics: Authentic_Only = restored window closed; Side_By_Side = remote authentic and restored windows both open; Restored_Only = restored window open and the remote authentic window collapsed. The view-mode switch must still complete within 200 ms.
 
@@ -1622,16 +1622,16 @@ FUNCTION statusStrips(s) -> (strip1, strip2):
 
 | Window | x | y | width | height | Open by default |
 | --- | --- | --- | --- | --- | --- |
-| video (local) | 16 | 36 | 162 | 186 | yes |
-| remote video | 194 | 36 | 162 | 186 | yes |
-| audio | 372 | 36 | 96 | 222 | yes |
-| talk (Chat Window) | 16 | 238 | 402 | 149 | yes |
-| participants | 434 | 238 | 204 | 82 | yes |
+| audio | 16 | 36 | 96 | 222 | yes |
+| video (local) | 128 | 36 | 162 | 186 | yes |
+| remote video | 306 | 36 | 162 | 186 | yes |
+| talk (Chat Window) | 128 | 238 | 402 | 149 | yes |
+| participants | 546 | 238 | 204 | 82 | yes |
 | restored | cascade | cascade | 162 | 186 | no |
 | phonebook | cascade | cascade | 260 | 300 | no |
 | picture, transmission, local, whiteboard | cascade | cascade | per window | per window | no |
 
-These are 16 px margins below the 20 px bar. The five default windows reach x = 638 and y = 387, so they fit any viewport of 639 by 387 or more unchanged.
+This is the Cortland order (Audio, local video, remote video on the top row, Chat Window and Participant List below) with 16 px margins and 16 px gaps below the 20 px bar. No default window overlaps another. The five default windows reach x = 750 and y = 387, so with the 16 px margin they fit any viewport of 766 by 403 or more unchanged. Smaller viewports use `fitLayout`.
 
 - *Migration.* `loadMacLayout` returns `null` for a missing key, bad JSON, or a `version` other than 3, and the store then uses the defaults. The old `rvr.layout` and `rvr.layout.v2` values (coordinates in the earlier fixed desktop) are not converted. The store deletes both keys on first load (21.18).
 - *Fit into view.* On load, after every viewport resize (including browser zoom), and when a secondary window opens, the store applies `fitLayout(layout, area)`. A window that does not fit is moved into the Desktop_Area and is shrunk only when it is larger than the Desktop_Area (21.16). Only a user drag, resize, or zoom writes a new rect to localStorage, so a temporarily small viewport does not permanently shrink the saved layout.
@@ -1741,7 +1741,7 @@ stores/demoStore.ts       enabled flag, toggle(), initial value from the URL
 
 This document changes no code. The tasks that follow from it change the merged UI as listed here.
 
-- `packages/core/src/desktop.ts` keeps the pure helpers that still apply: `cascade` (gains an `area` argument), `toggleZoom`, `visibleHeight`, `windowTitle` (gains the peer id fallback and the IP filter), `participantRows`, `filterChat`, `statusStrips`, `clampDb`, `dbToGain`, `transmitting`, `reflectorMessage`, `windowsForViewMode`, and layout save and load (now version 3 through `saveMacLayout` and `loadMacLayout`). It drops `chooseScale`, `desktopOrigin`, `toDesktop`, `toClient`, and the 640 by 480 `DESKTOP` constant, and gains `desktopArea`, `fitIntoView`, `fitLayout`, `looksLikeIp`, `levelToSegments`, `parsePeerId`, `MIN_VIEWPORT`, and `VU_SEGMENTS`. `defaultMacLayout()` returns the 16 px grid in the table above in place of the cortland-offset positions.
+- `packages/core/src/desktop.ts` keeps the pure helpers that still apply: `cascade` (gains an `area` argument), `toggleZoom`, `visibleHeight`, `windowTitle` (gains the peer id fallback and the IP filter), `participantRows`, `filterChat`, `statusStrips`, `clampDb`, `dbToGain`, `transmitting`, `reflectorMessage`, `windowsForViewMode`, and layout save and load (now version 3 through `saveMacLayout` and `loadMacLayout`). It drops `chooseScale`, `desktopOrigin`, `toDesktop`, `toClient`, and the 640 by 480 `DESKTOP` constant, and gains `desktopArea`, `fitIntoView`, `fitLayout`, `looksLikeIp`, `levelToSegments`, `parsePeerId`, `MIN_VIEWPORT`, and `VU_SEGMENTS`. `defaultMacLayout()` returns the non-overlapping Cortland-order layout in the table above in place of the cortland-offset positions.
 - `apps/web/src/desktop/scale.ts` and the scale context are removed. `VirtualDesktop.tsx` becomes the full-viewport `Desktop.tsx`.
 - `RndWindow` drops the `scale` prop, uses `bounds="parent"` inside the Desktop_Area, and converts between Desktop coordinates and the 20 px offset.
 - `layoutStore` bumps to version 3 (`rvr.layout.v3`), drops older layouts, and applies `fitLayout` on load and on viewport changes.
@@ -2373,9 +2373,9 @@ For any set of environment variables, `tracing_issues` reports exactly the varia
 
 ### Property 48: Default layout fits or is moved into any viewport
 
-For any viewport of at least `MIN_VIEWPORT`, every window in `fitLayout(defaultMacLayout(), desktopArea(viewport))` lies fully inside the Desktop_Area (x at least 0, y at least 20, x+width at most the viewport width, y+height at most the viewport height). When the viewport is at least 639 by 387, the five default windows keep exactly the default table rectangles (local video 16,36,162,186; remote video 194,36,162,186; Audio 372,36,96,222; Chat Window 16,238,402,149; Participant List 434,238,204,82). A window is shrunk only when it is larger than the Desktop_Area, and otherwise keeps its size.
+For any viewport of at least `MIN_VIEWPORT`, every window in `fitLayout(defaultMacLayout(), desktopArea(viewport))` lies fully inside the Desktop_Area (x at least 0, y at least 20, x+width at most the viewport width, y+height at most the viewport height). When the viewport is at least 766 by 403, the five default windows keep exactly the default table rectangles (Audio 16,36,96,222; local video 128,36,162,186; remote video 306,36,162,186; Chat Window 128,238,402,149; Participant List 546,238,204,82). A window is shrunk only when it is larger than the Desktop_Area, and otherwise keeps its size. At those viewports no two default windows overlap.
 
-**Validates: Requirements 21.15, 21.16, 29.1, 29.12**
+**Validates: Requirements 21.15, 21.16, 21.20, 29.1, 29.12**
 
 **Test location:** TypeScript, fast-check, `packages/core`
 

@@ -1,0 +1,29 @@
+/* 1 px checkerboard of the desktop tokens, first pixel (0,0) is the light colour. */
+.rvr-viewport,
+.rvr-desktop {
+  background-color: var(--rvr-desktop-light);
+  background-image: conic-gradient(
+    var(--rvr-desktop-light) 25%,
+    var(--rvr-desktop-dark) 0 50%,
+    var(--rvr-desktop-light) 0 75%,
+    var(--rvr-desktop-dark) 0
+  );
+  background-size: 2px 2px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.rvr-viewport {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+.rvr-desktop {
+  position: absolute;
+  transform-origin: 0 0;
+  overflow: hidden;
+  background-position: 0 0;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+}

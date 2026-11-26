@@ -185,7 +185,9 @@ describe('every interactive control has an accessible name and is keyboard reach
       // tabindex -1 is allowed only for roving-tabindex tabs and for disabled controls
       const disabled = el.hasAttribute('disabled') || el.hasAttribute('data-disabled');
       const rovingTab = el.getAttribute('role') === 'tab';
-      if (!disabled && !rovingTab) {
+      // Scrollbar arrow buttons are pointer targets: the focusable scrollbar handles the keys.
+      const scrollArrow = el.closest('[role="scrollbar"]') !== null;
+      if (!disabled && !rovingTab && !scrollArrow) {
         expect(el.tabIndex, `${el.outerHTML.slice(0, 120)} is not keyboard reachable`).toBeGreaterThanOrEqual(0);
       }
     }

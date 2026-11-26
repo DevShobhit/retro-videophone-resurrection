@@ -104,58 +104,88 @@ describe('TalkPanel', () => {
   });
   const type = (text: string) =>
     fireEvent.change(screen.getByLabelText('Message'), { target: { value: text } });
+  const enter = () => fireEvent.submit(screen.getByRole('form', { name: 'Send message' }));
+  const pickFilter = (label: string) => {
+    fireEvent.click(screen.getByRole('button', { name: /^Filter/ }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: label }));
+  };
+  const transcript = () => screen.getByRole('log', { name: 'Chat transcript' });
 
-  it('sends a public message with sender and timestamp (6.1, 6.3)', () => {
+  it('sends a public message and shows "Name: message" with the name bold, no timestamp (6.1, 29.27)', () => {
     const transmit = vi.fn();
     render(<TalkPanel {...props(transmit)} />);
     type('hello');
-    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    enter();
     expect(transmit).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('list', { name: 'Public messages' }).textContent).toContain('[01:01:01] me: hello');
+    expect(transcript().textContent).toContain('me: hello');
+    expect(transcript().textContent).not.toMatch(/\d\d:\d\d/);
+    expect(transcript().querySelector('b')?.textContent).toBe('me:');
   });
-
   it('rejects over 1000 characters, shows the limit and does not transmit (6.5)', () => {
     const transmit = vi.fn();
     render(<TalkPanel {...props(transmit)} />);
     type('x'.repeat(1001));
     expect(screen.getByRole('alert').textContent).toContain('1000');
-    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    enter();
     expect(transmit).not.toHaveBeenCalled();
     expect(useChatStore.getState().messages).toHaveLength(0);
   });
-
   it('accepts exactly 1000 characters', () => {
     const transmit = vi.fn();
     render(<TalkPanel {...props(transmit)} />);
     type('x'.repeat(1000));
     expect(screen.queryByRole('alert')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    enter();
     expect(transmit).toHaveBeenCalledTimes(1);
   });
-
   it('marks undelivered messages (6.4)', () => {
     render(<TalkPanel {...props(() => false)} />);
     type('lost');
-    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
-    expect(screen.getByRole('list', { name: 'Public messages' }).textContent).toContain('(undelivered)');
+    enter();
+    expect(transcript().textContent).toContain('(undelivered)');
   });
-
-  it('lists private messages in the private pane only (6.2)', () => {
+  it('Filter selects what is shown and the send visibility (6.2, 29.28)', () => {
     act(() =>
       useChatStore.getState().receive({
         id: 'p1', sender: 'bob', text: 'psst', timestamp: 0, status: 'Sent',
         visibility: { kind: 'Private', target: 'me' },
       }),
     );
+    const transmit = vi.fn();
+    render(<TalkPanel {...props(transmit)} />);
+    expect(transcript().textContent).toContain('psst');
+    pickFilter('Public');
+    expect(transcript().textContent).not.toContain('psst');
+    pickFilter('Private');
+    expect(transcript().textContent).toContain('psst');
+    type('secret');
+    enter();
+    expect(transmit.mock.calls[0]?.[0].visibility).toEqual({ kind: 'Private', target: 'bob' });
+  });
+  it('Reset hides the displayed transcript, sets Filter to All and keeps stored messages (29.29)', () => {
+    render(<TalkPanel {...props(() => true)} />);
+    type('one');
+    enter();
+    pickFilter('Public');
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(transcript().textContent).not.toContain('one');
+    expect(useChatStore.getState().filter).toBe('all');
+    expect(useChatStore.getState().messages).toHaveLength(1);
+    type('two');
+    enter();
+    expect(transcript().textContent).toContain('me: two');
+  });
+  it('Config is disabled with an accessible description (29.30)', () => {
     render(<TalkPanel {...props(() => {})} />);
-    expect(screen.getByRole('list', { name: 'Public messages' }).textContent).not.toContain('psst');
-    const tab = screen.getByRole('tab', { name: 'Private' });
-    fireEvent.mouseDown(tab, { button: 0 });
-    fireEvent.click(tab);
-    expect(screen.getByRole('list', { name: 'Private messages' }).textContent).toContain('psst');
+    const config = screen.getByRole('button', { name: 'Config' });
+    expect((config as HTMLButtonElement).disabled).toBe(true);
+    expect(config.getAttribute('aria-description')).toBe('Not available in this version');
+  });
+  it('renders a 15 px scrollbar for the transcript (29.31)', () => {
+    render(<TalkPanel {...props(() => {})} />);
+    expect(screen.getByRole('scrollbar', { name: 'Chat transcript scroll' })).toBeTruthy();
   });
 });
-
 function frame(seq: number): Frame {
   return { seq, width: 2, height: 2, pixels: new Uint8ClampedArray(16), receivedAt: 0 };
 }

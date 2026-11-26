@@ -66,7 +66,7 @@ test('two participants complete a call, see video, chat, and hang up', async ({ 
     const input = caller.page.getByLabel('Message', { exact: true });
     await input.fill('hello over the wire');
     await input.press('Enter');
-    await expect(callee.page.getByRole('list', { name: 'Public messages' })).toContainText(
+    await expect(callee.page.getByRole('log', { name: 'Chat transcript' })).toContainText(
       'hello over the wire',
     );
 

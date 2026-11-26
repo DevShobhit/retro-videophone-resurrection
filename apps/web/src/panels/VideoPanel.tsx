@@ -6,6 +6,7 @@ import {
   PICTURE_ICON_SPRITE,
   SETTINGS_ICON_SPRITE,
   TRANSMISSION_ICON_SPRITE,
+  type Sprite,
 } from '../ui/sprites';
 import './video-panel.css';
 
@@ -172,24 +173,25 @@ export function VideoPanel({
       )}
       <div className="rvr-video-strip rvr-video-strip1" data-testid="video-strip-1">
         <div className="rvr-video-icons">
-          {onPictureAdjust ? (
-            <button type="button" className="rvr-video-icon" aria-label="Picture Adjust" onClick={onPictureAdjust}>
-              <PixelSprite sprite={PICTURE_ICON_SPRITE} />
-            </button>
-          ) : (
-            <span className="rvr-video-icon-gap" />
-          )}
+          <StripIcon
+            label="Picture Adjust"
+            sprite={PICTURE_ICON_SPRITE}
+            onClick={onPictureAdjust}
+            unavailable="Picture Adjust is not available here"
+          />
           <span className="rvr-video-icon-gap" />
-          {onTransmission ? (
-            <>
-              <button type="button" className="rvr-video-icon" aria-label="Transmission" onClick={onTransmission}>
-                <PixelSprite sprite={TRANSMISSION_ICON_SPRITE} />
-              </button>
-              <button type="button" className="rvr-video-icon" aria-label="Settings" onClick={onTransmission}>
-                <PixelSprite sprite={SETTINGS_ICON_SPRITE} />
-              </button>
-            </>
-          ) : null}
+          <StripIcon
+            label="Transmission"
+            sprite={TRANSMISSION_ICON_SPRITE}
+            onClick={onTransmission}
+            unavailable="Transmission applies to the video you send, not to the video you receive"
+          />
+          <StripIcon
+            label="Settings"
+            sprite={SETTINGS_ICON_SPRITE}
+            onClick={onTransmission}
+            unavailable="Transmission settings apply to the video you send, not to the video you receive"
+          />
         </div>
         <div className="rvr-video-strip-text">{strips.strip1}</div>
       </div>
@@ -203,5 +205,26 @@ export function VideoPanel({
         </span>
       </div>
     </div>
+  );
+}
+
+interface StripIconProps {
+  label: string;
+  sprite: Sprite;
+  onClick: (() => void) | undefined;
+  unavailable: string;
+}
+
+/** Strip 1 icon button. Without a handler it stays in place, disabled, with a description of why. */
+function StripIcon({ label, sprite, onClick, unavailable }: StripIconProps): ReactElement {
+  return (
+    <button
+      type="button"
+      className="rvr-video-icon"
+      aria-label={label}
+      {...(onClick ? { onClick } : { disabled: true, 'aria-description': unavailable })}
+    >
+      <PixelSprite sprite={sprite} />
+    </button>
   );
 }

@@ -214,7 +214,7 @@ export const MIC_SPRITE: Sprite = make(
   ICON_PALETTE,
 );
 
-/** Picture icon (monitor with a picture), 12x12. Opens Picture Adjust. */
+/** Picture icon (monitor with a picture), 12x11. Opens Picture Adjust. */
 export const PICTURE_ICON_SPRITE: Sprite = make(
   [
     'kkkkkkkkkkkk',
@@ -233,7 +233,7 @@ export const PICTURE_ICON_SPRITE: Sprite = make(
   ICON_PALETTE,
 );
 
-/** Round stop sign with a bar, 12x12. Transmission Control. */
+/** Round stop sign with a bar, 12x10. Transmission Control. */
 export const TRANSMISSION_ICON_SPRITE: Sprite = make(
   [
     '...kkkkkk...',
@@ -246,16 +246,13 @@ export const TRANSMISSION_ICON_SPRITE: Sprite = make(
     '.kooooooook.',
     '..kooooook..',
     '...kkkkkk...',
-    '............',
-    '............',
   ],
   ICON_PALETTE,
 );
 
-/** Two sliders, 12x12. Settings, opens Transmission Control. */
+/** Two sliders, 12x11. Settings, opens Transmission Control. */
 export const SETTINGS_ICON_SPRITE: Sprite = make(
   [
-    '............',
     '....kk......',
     'kkkkkkkkkkkk',
     '....kk......',

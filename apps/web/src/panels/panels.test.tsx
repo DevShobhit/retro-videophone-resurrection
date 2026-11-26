@@ -137,10 +137,14 @@ describe('VideoPanel', () => {
     expect(screen.getByRole('status', { name: 'Video status' }).textContent).toContain('Reconnecting');
     expect(screen.getByTestId('video-strip-1').textContent).toContain('*RECONNECTING*');
   });
-  it('draws the icon buttons only when handlers are given', () => {
+  it('draws the icon buttons always and enables them when handlers are given', () => {
     const onPicture = vi.fn();
-    const { rerender } = render(<VideoPanel direction="sending" />);
-    expect(screen.queryByRole('button', { name: 'Picture Adjust' })).toBeNull();
+    const { rerender } = render(<VideoPanel direction="receiving" />);
+    for (const name of ['Picture Adjust', 'Transmission', 'Settings']) {
+      const b = screen.getByRole('button', { name });
+      expect((b as HTMLButtonElement).disabled).toBe(true);
+      expect(b.getAttribute('aria-description')).toBeTruthy();
+    }
     rerender(<VideoPanel direction="sending" onPictureAdjust={onPicture} onTransmission={() => undefined} />);
     fireEvent.click(screen.getByRole('button', { name: 'Picture Adjust' }));
     expect(onPicture).toHaveBeenCalledOnce();

@@ -53,7 +53,9 @@
 .rvr-video-icons {
   display: flex;
   align-items: center;
-  height: 12px;
+  height: 11px;
+  flex: none;
+  overflow: hidden;
 }
 .rvr-video-icons > :nth-child(2) {
   flex: 1 1 auto;
@@ -62,8 +64,9 @@
 .rvr-video-icon-gap {
   flex: none;
   width: 12px;
-  height: 12px;
+  height: 11px;
   margin: 0 1px;
+  overflow: hidden;
   padding: 0;
   border: 0;
   background: transparent;
@@ -84,7 +87,9 @@
   text-align: center;
 }
 .rvr-video-strip1 .rvr-video-strip-text {
-  line-height: 9px;
+  height: 10px;
+  line-height: 10px;
+  flex: none;
 }
 /* Strip 2: the text sits in the top 9 px, above the 15 px grow box that fills the lower right
    corner of the strip, so the box never covers the text and the text is never clipped. */

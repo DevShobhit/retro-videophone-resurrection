@@ -1,5 +1,6 @@
 import type { ChatMessage } from '@rvr/core/chat';
 import type { Clock } from '@rvr/core/clock';
+import { dbToGain, transmitting } from '@rvr/core/desktop';
 import { FRAME_BYTES, decode as decodeLpc, type LpcInput } from '@rvr/core/lpc10';
 import type { Frame } from '@rvr/core/types';
 import { isNoSignal, type PaneSpec } from '@rvr/core/view';
@@ -12,6 +13,7 @@ import {
 import { createAudioRouter } from '../restoration/audio-router';
 import type { SettingsState } from '../stores/settingsStore';
 import { useChatStore } from '../stores/chatStore';
+import { useTalkStore } from '../stores/talkStore';
 import type { StoreApi } from 'zustand/vanilla';
 import { CALL_RESET, type AppStore } from './app-store';
 import type { AudioHandle, CallChannels, MediaPlatform } from './types';
@@ -215,6 +217,24 @@ export function createCallMedia(deps: CallMediaDeps): CallMedia {
     audio?.pushFrame(frame);
     feedAudio(frame);
   };
+  // The speaker button silences playback without touching the stored volume.
+  const applyOutput = (s: SettingsState): void => {
+    audio?.setVolume(useTalkStore.getState().speakerMuted ? 0 : s.volume);
+  };
+  // The microphone track is live only while transmitting (not muted, and held when PTT is on).
+  const applyTransmitting = (s: SettingsState): void => {
+    const on = transmitting({
+      muted: s.muted,
+      ptt: s.pttMode,
+      held: useTalkStore.getState().held,
+    });
+    for (const t of stream?.getAudioTracks() ?? []) t.enabled = on;
+  };
+  applyTransmitting(settings.getState());
+  const unsubscribeTalk = useTalkStore.subscribe((t, prev) => {
+    if (t.held !== prev.held) applyTransmitting(settings.getState());
+    if (t.speakerMuted !== prev.speakerMuted) applyOutput(settings.getState());
+  });
   if (stream !== null && stream.getAudioTracks().length > 0) {
     void platform
       .startAudio(stream, {
@@ -230,7 +250,8 @@ export function createCallMedia(deps: CallMediaDeps): CallMedia {
         audio = handle;
         const s = settings.getState();
         handle.setMuted(s.muted);
-        handle.setVolume(s.volume);
+        applyOutput(s);
+        handle.setMicGain(dbToGain(s.micGainDb));
       })
       .catch(() => undefined); // no AudioWorklet: the call continues without audio
   }
@@ -307,7 +328,9 @@ export function createCallMedia(deps: CallMediaDeps): CallMedia {
       configureCodec(s);
     }
     if (s.muted !== prev.muted) audio?.setMuted(s.muted);
-    if (s.volume !== prev.volume) audio?.setVolume(s.volume);
+    if (s.volume !== prev.volume) applyOutput(s);
+    if (s.micGainDb !== prev.micGainDb) audio?.setMicGain(dbToGain(s.micGainDb));
+    if (s.muted !== prev.muted || s.pttMode !== prev.pttMode) applyTransmitting(s);
     if (s.restorationEnabled !== prev.restorationEnabled) {
       pipeline?.setEnabled(s.restorationEnabled);
     }
@@ -394,6 +417,7 @@ export function createCallMedia(deps: CallMediaDeps): CallMedia {
       for (const t of timers) clock.cancel(t);
       timers.clear();
       unsubscribe();
+      unsubscribeTalk();
       abort.abort();
       pipeline?.stop();
       audio?.close();

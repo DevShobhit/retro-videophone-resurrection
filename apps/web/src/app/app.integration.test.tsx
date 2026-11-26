@@ -4,6 +4,7 @@
  * Covers Requirements 1.3, 5.1, 8.1, 9.3, 10.4, 11.4, 18.3, 20.1. Server-side offer forwarding
  * (1.2) and the real-browser call (26.4) are covered by test_live_server.py and e2e/call.spec.ts.
  */
+import { levelToSegments } from '@rvr/core/desktop';
 import '../panels/jsdom-polyfills';
 import type { SignalMessage } from '@rvr/contracts/signaling';
 import { FakeClock } from '@rvr/core/clock';
@@ -154,6 +155,7 @@ function harness(): Harness {
         pushFrame: () => undefined,
         setMuted: () => undefined,
         setVolume: () => undefined,
+        setMicGain: () => undefined,
         playRestored: () => undefined,
         close: () => undefined,
       });
@@ -309,8 +311,8 @@ describe('Requirement 5.1: level meter refresh', () => {
         handlers.onLevel(input, output);
         h.clock.advance(100);
       });
-      expect(meter('Input level')).toBe(Math.round(input * 100));
-      expect(meter('Output level')).toBe(Math.round(output * 100));
+      expect(meter('Input level')).toBe(levelToSegments(input));
+      expect(meter('Output level')).toBe(levelToSegments(output));
     }
   });
 });

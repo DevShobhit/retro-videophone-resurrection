@@ -251,7 +251,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 43: TURN credential minting**
     - **Validates: Requirements 22.5**
 
-- [ ] 5. Checkpoint - Ensure all tests pass
+- [-] 5. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 - [x] 6. Implement the video pipeline
@@ -616,7 +616,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
 - [ ] 20. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 21. Rebuild the interface to match the original CU-SeeMe
+- [x] 21. Rebuild the interface to match the original CU-SeeMe
   - Authoritative visual rules, measured values, and file layout: `.kiro/steering/ui.md`. Design: "Faithful CU-SeeMe interface". Reference images in `docs/ui-reference/` are local only and never committed.
   - [x] 21.1 Replace the pixel font with open-licensed bitmap fonts and record the licences
     - Remove `apps/web/src/assets/fonts/kenpixel.ttf` (Chromium rejects it with a cmap error). Add one Chicago-role font file and one Geneva-role font file under `apps/web/src/assets/fonts/`, and declare `RvrChicago` (12 px) and `RvrGeneva` (9 px) with `@font-face` in `apps/web/src/styles/fonts.css`
@@ -720,11 +720,11 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Update `apps/web/e2e/call.spec.ts` and `apps/web/e2e/timing.spec.ts` selectors to the full-viewport Desktop, the menus, and File > Connect... (no virtual desktop, no scale), and add a third-party refusal scenario that expects the "Reflector Message" dialog with "Sorry, maximum number of users exceeded."
     - Add a Playwright request-log check that `?demo=1` issues no network request beyond the static page assets
     - _Requirements: 1.3, 2.5, 26.4, 29.51, 30.2, 30.7_
-  - [-] 21.18 Add Playwright screenshot baselines and geometry assertions
+  - [x] 21.18 Add Playwright screenshot baselines and geometry assertions
     - Add `apps/web/e2e/ui-layout.spec.ts` (Demo Mode, `?demo=1`) asserting, with `getBoundingClientRect`, the default window rectangles (table in the design, within 1 px) at viewports 1280 by 800 and 640 by 400, menu bar 19 px, title bar 18 px, video image 160 by 120, scrollbar 15 px, button height 13 px, the Desktop filling the viewport, every window inside the Desktop_Area, a window dragged or resized by the pointer ending within 1 px of the pointer, and a resized video window scaling its image
     - Add `apps/web/e2e/ui-visual.spec.ts` with screenshot baselines of our own UI in Demo Mode (same Demo_Data and test pattern) at 1280 by 800 and 640 by 400 in both themes, with fonts loaded (`document.fonts.ready`) and animations disabled, stored in `apps/web/e2e/__screenshots__/`. Never compare against files in `docs/ui-reference/`
     - _Requirements: 21.9, 21.15, 21.16, 29.1, 29.2, 29.4, 29.8, 29.12, 29.37, 30.9_
-  - [ ] 21.39 Fix visual fidelity issues found in the baseline review
+  - [x] 21.39 Fix visual fidelity issues found in the baseline review
     - Apply the new default layout (Audio 16,36,96,222; local video 128,36,162,186; remote video 306,36,162,186; Chat Window 128,238,402,149; Participant List 546,238,204,82; no default window overlaps another at viewports of 766 by 403 or more) in `packages/core/src/desktop.ts` and in all tests: the unit tests, the table in `apps/web/e2e/ui-helpers.ts`, and `apps/web/e2e/ui-layout.spec.ts` (including a no-overlap assertion at 1280 by 800)
     - Video windows: the grow box must not cover status strip 2. Status strip 2 shows its full text like the reference ("Receiving:  0 Kbps(105 cap)" form) and the text is never clipped. Reserve the strip width so the text ends before the grow box, and keep the 15 by 15 grow box inside the strip at the right and always visible. A grow box drawn only on hover and an invisible handle over the strip corner are not allowed
     - Video windows: status strip 1 shows pixel-sprite icons like the reference. The left icon is the picture icon and opens Picture Adjust. The right side has two icons, transmission/stop and settings, which open Transmission Control. These replace the "P" and "T" buttons drawn on the image

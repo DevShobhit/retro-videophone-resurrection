@@ -5,8 +5,9 @@ import {
 } from '@excalidraw/excalidraw';
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
 import '@excalidraw/excalidraw/index.css';
-import { THEME_COLORS } from '@rvr/core/theme';
-import { useCallback, type ReactElement } from 'react';
+import { THEMES, THEME_COLORS, type ThemeId } from '@rvr/core/theme';
+import { useCallback, useEffect, useRef, type ReactElement } from 'react';
+import { useSettingsStore } from '../stores/settingsStore';
 import type { WbElement, WhiteboardSync } from './sync';
 import './whiteboard.css';
 
@@ -25,6 +26,23 @@ export const INITIAL_DATA = {
   },
 };
 
+/** Excalidraw theme and canvas defaults per app theme: light under Classic, dark under Halloween. */
+export function initialDataFor(theme: ThemeId): { appState: typeof INITIAL_DATA.appState | LightAppState } {
+  if (theme === 'halloween') return INITIAL_DATA;
+  return {
+    appState: {
+      theme: 'light',
+      viewBackgroundColor: '#ffffff',
+      currentItemStrokeColor: THEMES.classic.text,
+    },
+  };
+}
+interface LightAppState {
+  theme: 'light';
+  viewBackgroundColor: string;
+  currentItemStrokeColor: string;
+}
+
 /** Hides image insertion and Excalidraw's reset canvas, which does not bump element versions. */
 export const UI_OPTIONS = {
   tools: { image: false },
@@ -33,8 +51,16 @@ export const UI_OPTIONS = {
 
 /** Lazy-loaded entry. Everything that imports `@excalidraw/excalidraw` lives behind this module. */
 export default function ExcalidrawBoard({ sync, onAttached }: ExcalidrawBoardProps): ReactElement {
+  const themeId = useSettingsStore((st) => st.theme);
+  const initial = useRef(initialDataFor(themeId));
+  const apiRef = useRef<ExcalidrawImperativeAPI | null>(null);
+  useEffect(() => {
+    const { viewBackgroundColor } = initialDataFor(themeId).appState;
+    apiRef.current?.updateScene({ appState: { viewBackgroundColor } as never });
+  }, [themeId]);
   const onApi = useCallback(
     (api: ExcalidrawImperativeAPI) => {
+      apiRef.current = api;
       sync.attachScene({
         reconcile: (local, remote, appState) =>
           reconcileElements(local as never, remote as never, appState as never) as never,
@@ -57,13 +83,13 @@ export default function ExcalidrawBoard({ sync, onAttached }: ExcalidrawBoardPro
   return (
     <div className="rvr-whiteboard">
       <Excalidraw
-        theme="dark"
-        initialData={INITIAL_DATA}
+        theme={themeId === 'halloween' ? 'dark' : 'light'}
+        initialData={initial.current}
         UIOptions={UI_OPTIONS}
         excalidrawAPI={onApi}
         onChange={(elements) => sync.onLocalChange(elements as unknown as readonly WbElement[])}
         renderTopRightUI={() => (
-          <button type="button" className="rvr-wb-clear" onClick={() => sync.clear()}>
+          <button type="button" className="rvr-button rvr-wb-clear" onClick={() => sync.clear()}>
             Clear
           </button>
         )}

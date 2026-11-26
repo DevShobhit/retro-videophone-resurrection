@@ -5,6 +5,8 @@ import {
   type SignalMessage,
 } from '@rvr/contracts/signaling';
 import type { Clock } from '@rvr/core/clock';
+import { reflectorMessage } from '@rvr/core/desktop';
+import { reflectorStore } from '../stores/reflectorStore';
 import type { SessionSignaling } from './session-manager';
 
 /** Close codes sent by the Signaling_Server. */
@@ -26,7 +28,7 @@ export type SignalingStatus = 'connecting' | 'open' | 'reconnecting' | 'closed' 
 export interface WebSocketLike {
   onopen: (() => void) | null;
   onmessage: ((ev: { data: unknown }) => void) | null;
-  onclose: ((ev: { code: number }) => void) | null;
+  onclose: ((ev: { code: number; reason?: string }) => void) | null;
   onerror: (() => void) | null;
   send(data: string): void;
   close(code?: number): void;
@@ -45,6 +47,8 @@ export interface SignalingClientOptions {
    * client fails. Defaults to {@link DEFAULT_MAX_POLICY_RETRIES}. Other closes are never capped.
    */
   maxPolicyRetries?: number;
+  /** Receives the text for the Reflector Message dialog on a 1008 close. Defaults to the reflector store. */
+  onRefusal?: (message: string) => void;
 }
 
 export interface SignalingClient extends SessionSignaling {
@@ -166,6 +170,8 @@ export function createSignalingClient(opts: SignalingClientOptions): SignalingCl
       detach(ws);
       socket = null;
       lastCloseCode = ev.code;
+      const refusal = reflectorMessage({ kind: 'closed', code: ev.code, reason: ev.reason ?? '' });
+      if (refusal !== null && !stopped) (opts.onRefusal ?? reflectorStore.getState().show)(refusal);
       policyCloses = ev.code === WS_POLICY_VIOLATION ? policyCloses + 1 : 0;
       if (stopped) {
         setStatus('closed');

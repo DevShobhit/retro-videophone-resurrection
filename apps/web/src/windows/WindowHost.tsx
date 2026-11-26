@@ -4,9 +4,9 @@ import { RndWindow } from './RndWindow';
 
 /** Window titles. Video titles use the participant name once task 21.7 passes it in. */
 export const WINDOW_TITLES: Record<MacWindowId, string> = {
-  video: windowTitle('local', null),
-  remote: windowTitle('remote', null),
-  restored: windowTitle('restored', null),
+  video: windowTitle('local'),
+  remote: windowTitle('remote'),
+  restored: windowTitle('restored'),
   audio: 'Audio',
   talk: 'Chat Window',
   participants: 'Participant List',

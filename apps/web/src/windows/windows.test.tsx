@@ -1,15 +1,24 @@
-import { DESKTOP, MAC_LAYOUT_STORAGE_KEY, MENU_BAR_HEIGHT, defaultMacLayout, saveMacLayout } from '@rvr/core/desktop';
+import {
+  LEGACY_LAYOUT_KEYS,
+  MAC_LAYOUT_STORAGE_KEY,
+  MENU_BAR_HEIGHT,
+  defaultMacLayout,
+  desktopArea,
+  saveMacLayout,
+} from '@rvr/core/desktop';
 import { LAYOUT_STORAGE_KEY, saveLayout, DEFAULT_LAYOUT } from '@rvr/core/theme';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import fc from 'fast-check';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { useDesktopStore } from '../desktop/desktopStore';
 import { KEY_STEP, MIN_WINDOW_SIZE, applyArrowKey, clampRect, useLayoutStore } from './layoutStore';
 import { WindowHost } from './WindowHost';
 
 beforeEach(() => {
   localStorage.clear();
+  useDesktopStore.getState().setViewport({ width: 1024, height: 768 });
   useLayoutStore.getState().reset();
 });
 afterEach(cleanup);
@@ -28,7 +37,8 @@ describe('applyArrowKey', () => {
 });
 
 describe('clampRect', () => {
-  it('keeps every resizable window inside the desktop below the menu bar', () => {
+  it('keeps every window inside the Desktop_Area below the menu bar', () => {
+    const area = desktopArea({ width: 800, height: 600 });
     fc.assert(
       fc.property(
         fc.record({
@@ -39,12 +49,12 @@ describe('clampRect', () => {
           collapsed: fc.constant(false),
         }),
         (r) => {
-          const n = clampRect('talk', r);
+          const n = clampRect('talk', r, area);
           return (
             n.x >= 0 &&
             n.y >= MENU_BAR_HEIGHT &&
-            n.x + n.width <= DESKTOP.width &&
-            n.y + n.height <= DESKTOP.height &&
+            n.x + n.width <= area.width &&
+            n.y + n.height <= area.y + area.height &&
             n.width >= MIN_WINDOW_SIZE.width &&
             n.height >= MIN_WINDOW_SIZE.height
           );
@@ -83,11 +93,24 @@ describe('WindowHost', () => {
     expect(rectOf('talk')).toEqual({ ...d, x: d.x + 8, y: d.y - 8, width: d.width + 8 });
   });
 
-  it('does not resize a fixed-size window with shift', () => {
+  it('resizes every window with shift, video windows included', () => {
     render(<WindowHost />);
-    const d = defaultMacLayout().audio;
-    fireEvent.keyDown(titlebar(/^Audio window/), { key: 'ArrowRight', shiftKey: true });
-    expect(rectOf('audio')).toEqual(d);
+    const d = defaultMacLayout().video;
+    fireEvent.keyDown(screen.getAllByRole('group', { name: /^CU-SeeMe User window/ })[0]!, { key: 'ArrowRight', shiftKey: true });
+    expect(rectOf('video')).toEqual({ ...d, width: d.width + 8 });
+  });
+  it('fits the layout into the viewport on resize without changing the stored layout', () => {
+    render(<WindowHost />);
+    act(() => useDesktopStore.getState().setViewport({ width: 400, height: 300 }));
+    const area = desktopArea({ width: 400, height: 300 });
+    for (const id of ['video', 'remote', 'audio', 'talk', 'participants'] as const) {
+      const r = rectOf(id);
+      expect(r.x + r.width).toBeLessThanOrEqual(area.width);
+      expect(r.y + r.height).toBeLessThanOrEqual(area.y + area.height);
+    }
+    expect(useLayoutStore.getState().stored).toEqual(defaultMacLayout());
+    act(() => useDesktopStore.getState().setViewport({ width: 1024, height: 768 }));
+    expect(rectOf('talk')).toEqual(defaultMacLayout().talk);
   });
 
   it('ignores arrow keys pressed on the close box', () => {
@@ -108,13 +131,12 @@ describe('WindowHost', () => {
     expect(useLayoutStore.getState().open).toContain('audio');
   });
 
-  it('zoom collapses a fixed window to its title bar and restores it', () => {
+  it('collapses a window to its title bar and restores it', () => {
     render(<WindowHost />);
-    const zoom = screen.getByRole('button', { name: 'Zoom Audio' });
-    fireEvent.click(zoom);
+    act(() => useLayoutStore.getState().setCollapsed('audio', true));
     expect(rectOf('audio').collapsed).toBe(true);
     expect(screen.getByTestId('window-audio').style.height).toBe('20px');
-    fireEvent.click(zoom);
+    act(() => useLayoutStore.getState().setCollapsed('audio', false));
     expect(rectOf('audio')).toEqual(defaultMacLayout().audio);
   });
 
@@ -128,11 +150,12 @@ describe('WindowHost', () => {
     expect(rectOf('talk')).toMatchObject({ width: 300, height: 200 });
   });
 
-  it('draws the grow box only on resizable, expanded windows', () => {
+  it('draws the grow box on every expanded window', () => {
     render(<WindowHost />);
     const grow = (id: string) => screen.getByTestId(`window-${id}`).querySelector('.rvr-grow-box');
     expect(grow('talk')).not.toBeNull();
-    expect(grow('audio')).toBeNull();
+    expect(grow('audio')).not.toBeNull();
+    expect(grow('video')).not.toBeNull();
     act(() => useLayoutStore.getState().setCollapsed('talk', true));
     expect(grow('talk')).toBeNull();
   });
@@ -179,17 +202,17 @@ describe('chrome geometry in mac-chrome.css', () => {
 });
 
 describe('layout persistence and migration', () => {
-  it('writes version 2 JSON under rvr.layout.v2', () => {
+  it('writes version 3 JSON under rvr.layout.v3', () => {
     useLayoutStore.getState().setRect('video', { x: 40, y: 50 });
     const raw = localStorage.getItem(MAC_LAYOUT_STORAGE_KEY);
     const s = useLayoutStore.getState();
-    expect(raw).toBe(saveMacLayout({ layout: s.layout, open: s.open }));
+    expect(raw).toBe(saveMacLayout({ layout: s.stored, open: s.open }));
     expect(s.layout.video).toMatchObject({ x: 40, y: 50 });
   });
 
-  it('persists close and zoom', () => {
+  it('persists close and collapse', () => {
     useLayoutStore.getState().close('audio');
-    useLayoutStore.getState().zoom('video');
+    useLayoutStore.getState().setCollapsed('video', true);
     const saved = JSON.parse(localStorage.getItem(MAC_LAYOUT_STORAGE_KEY)!);
     expect(saved.open).not.toContain('audio');
     expect(saved.layout.video.collapsed).toBe(true);
@@ -206,10 +229,12 @@ describe('layout persistence and migration', () => {
     expect(s.order.slice(-2)).toEqual(['local', 'video']);
   });
 
-  it('drops the old rvr.layout key and uses defaults', async () => {
+  it('drops the older layout keys and versions and uses defaults', async () => {
+    expect(MAC_LAYOUT_STORAGE_KEY).toBe('rvr.layout.v3');
     localStorage.setItem(LAYOUT_STORAGE_KEY, saveLayout({ ...DEFAULT_LAYOUT }));
+    localStorage.setItem('rvr.layout.v2', JSON.stringify({ version: 2, layout: {}, open: ['audio'] }));
     await useLayoutStore.persist.rehydrate();
-    expect(localStorage.getItem(LAYOUT_STORAGE_KEY)).toBeNull();
+    for (const k of LEGACY_LAYOUT_KEYS) expect(localStorage.getItem(k)).toBeNull();
     expect(useLayoutStore.getState().layout).toEqual(defaultMacLayout());
   });
 

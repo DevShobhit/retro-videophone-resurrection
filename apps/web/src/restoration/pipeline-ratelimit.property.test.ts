@@ -172,9 +172,9 @@ describe('rate-limited fallback and resume properties', () => {
           events = events.filter((e) => e.due > now);
           for (const e of due) {
             if (e.outcome === 'rl') {
-              // Overlay only: state and the late counter stay as they are. Each 429 sets the window to
-              // now + retryAfterSec (the newest proxy answer wins, as in onRateLimited).
-              until = e.due + 1000 * e.retryAfterSec;
+              // Overlay only: state and the late counter stay as they are. Overlapping 429s keep the
+              // longest window (as in onRateLimited).
+              until = Math.max(until ?? 0, e.due + 1000 * e.retryAfterSec);
               audioPaused = true;
               continue;
             }

@@ -630,7 +630,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - In `apps/web/src/stores/settingsStore.ts` add `theme` (default `classic`, persisted), `outputGainDb`, `micGainDb` (default 0, derive `volume` from `outputGainDb`), and `pttMode`. Apply `data-theme` on `document.documentElement`
     - Update `packages/core/src/theme.test.ts`, `apps/web/test/theme.test.ts`, and `apps/web/src/stores/stores.test.ts` for the two themes and the new settings
     - _Requirements: 21.2, 21.6, 21.7, 21.8, 21.9, 21.10_
-  - [-] 21.3 Implement the pure desktop, layout, and model functions
+  - [x] 21.3 Implement the pure desktop, layout, and model functions
     - Create `packages/core/src/desktop.ts` with `chooseScale`, `desktopOrigin`, `toDesktop`, `toClient`, `defaultMacLayout`, `cascade`, `saveMacLayout`, `loadMacLayout` (key `rvr.layout.v2`, ignores the old `rvr.layout` value), `toggleZoom`, `windowsForViewMode`, `statusStrips`, `windowTitle`, `participantRows`, `filterChat`, `dbToGain`, `transmitting` (PTT, mute, held), and `reflectorMessage`, using the default table in the design
     - Extend `WindowId` handling with the ids `remote`, `restored`, and `participants` without renaming the existing ids
     - _Requirements: 2.5, 2.6, 17.1, 17.4, 18.1, 18.3, 21.3, 21.4, 29.2, 29.4, 29.10, 29.11, 29.12, 29.13, 29.15, 29.16, 29.17, 29.18, 29.19, 29.20, 29.21, 29.22, 29.24, 29.25, 29.27, 29.28, 29.29, 29.33, 29.34_

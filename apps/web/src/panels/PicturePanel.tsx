@@ -1,8 +1,8 @@
 import { isSaturationEnabled, type PictureSettings } from '@rvr/core/picture';
 import type { ReactElement } from 'react';
-import { Button } from '../components/ui/button';
 import { useSettingsStore } from '../stores/settingsStore';
 import { LabeledSlider } from './LabeledSlider';
+import './secondary-panels.css';
 
 const FIELDS: ReadonlyArray<readonly [keyof PictureSettings, string]> = [
   ['brightness', 'Brightness'],
@@ -17,7 +17,7 @@ export function PicturePanel(): ReactElement {
   const setField = useSettingsStore((s) => s.setPictureField);
   const reset = useSettingsStore((s) => s.resetPicture);
   return (
-    <div className="grid gap-3 p-2" role="group" aria-label="Picture adjustment">
+    <div className="rvr-panel" role="group" aria-label="Picture adjustment">
       {FIELDS.map(([field, label]) => (
         <LabeledSlider
           key={field}
@@ -30,11 +30,13 @@ export function PicturePanel(): ReactElement {
         />
       ))}
       {!isSaturationEnabled(colorMode) && (
-        <p className="text-xs">Color saturation needs 24-bit color mode.</p>
+        <p className="rvr-panel-note">Color saturation needs 24-bit color mode.</p>
       )}
-      <Button type="button" variant="outline" onClick={reset}>
-        Reset picture
-      </Button>
+      <div className="rvr-panel-actions">
+        <button type="button" className="rvr-button" onClick={reset} style={{ padding: '0 8px' }}>
+          Reset picture
+        </button>
+      </div>
     </div>
   );
 }

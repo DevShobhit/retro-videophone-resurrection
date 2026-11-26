@@ -59,7 +59,21 @@ Version 1 supports two-party calls. Reflector-style group conferencing (up to 8 
 - **Rate_Limit**: The configurable maximum number of restoration requests per minute that the Restoration_Proxy accepts per Session. The Rate_Limit defaults to 120 requests per minute.
 - **Restoration_Lag**: The elapsed time between the capture time of the source frame of the currently displayed Restored_Signal frame and the current time.
 - **View_Mode**: The display selection among Authentic_Only, Restored_Only, and Side_By_Side.
-- **Halloween_Theme**: The visual style of the CU-SeeMe-era window chrome combined with Halloween imagery and colors.
+- **Halloween_Theme**: The optional color palette of orange, purple, and green on near-black that the caller selects with the theme toggle. The Halloween_Theme uses the same layout, window chrome, and fonts as the Classic_Theme and changes color tokens only.
+- **Classic_Theme**: The default color palette, a gray 1990s Macintosh System 7 look measured from the UI_Reference_Images.
+- **Active_Theme**: The theme, Classic_Theme or Halloween_Theme, that the caller has selected. The Classic_Theme is the default.
+- **UI_Reference_Images**: The local, uncommitted screenshots of the original Macintosh and Windows CU-SeeMe in `docs/ui-reference/`, used to measure layout and chrome.
+- **Virtual_Desktop**: The fixed 640 by 480 pixel logical screen on which every window, the Menu_Bar, and the checkerboard are laid out at 1x pixel sizes.
+- **Integer_Scale**: The whole-number factor, at least 1, by which the Virtual_Desktop is enlarged with nearest-neighbour scaling to fit the browser viewport.
+- **Mac_Window**: A window with System 7-style chrome: a 1 px outline, a pinstriped title bar, a close box at the left, a zoom box at the right, and a grow box at the lower right for resizable windows.
+- **Menu_Bar**: The 19 px high bar at the top of the Virtual_Desktop with the application icon, the menus File, Edit, Conference, and Participants, and the theme toggle.
+- **Status_Strip**: One of the two gray strips under the video image of a video Mac_Window, showing measured frame rate and bitrate values.
+- **Participant_List**: The Mac_Window that lists the connected participants in groups Visible Users, Hidden Users, and Lurkers with a total in its footer.
+- **Chat_Window**: The Mac_Window presentation of the Talk_Window, with transcript, scrollbar, entry area, and the buttons Filter, Reset, and Config.
+- **Audio_Panel**: The Mac_Window presentation of the Audio_Window, with speaker and microphone buttons and sliders, Push to Talk, and the PTT and Lurkers tabs.
+- **Reflector_Message_Dialog**: The modal Mac dialog titled "Reflector Message" that reports a refused participant or a refused signaling connection.
+- **Restored_Window**: The video Mac_Window titled with the participant display name followed by " (Restored)" that shows the Restored_Signal.
+- **Bitmap_Font**: An open-licensed bitmap-style font file, used in the Chicago role (menus, titles, buttons) or the Geneva role (body text).
 - **Evaluation_Dataset**: The curated collection of NASA-era and similar-era public-domain video and audio samples used to test restoration.
 - **Evaluation_Harness**: The Python tooling that runs the Restoration_Adapter against the Evaluation_Dataset and reports metrics.
 - **Attribution_Record**: The per-clip metadata that records the source, source URL, license, and attribution text of a sample.
@@ -96,6 +110,10 @@ Version 1 supports two-party calls. Reflector-style group conferencing (up to 8 
 2. THE Signaling_Server SHALL address signaling messages by Session identifier and participant identifier.
 3. THE Videophone_App SHALL provide exactly one Participant_Slot per Session in v1.
 4. WHEN a signaling message carries an unknown participant identifier, THE Signaling_Server SHALL reject the message with an error code.
+5. IF a third participant is refused because the Participant_Slot capacity is full, THEN THE Videophone_App SHALL display the Reflector_Message_Dialog with the message "Sorry, maximum number of users exceeded."
+6. IF the Signaling_Server closes the connection with code 1008 because of a duplicate participant identifier or a disallowed origin, THEN THE Videophone_App SHALL display the Reflector_Message_Dialog with the refusal reason received from the Signaling_Server.
+7. THE Reflector_Message_Dialog SHALL be titled "Reflector Message", show a document icon, and provide a default "OK" button with a double border that closes the dialog when activated.
+8. WHILE the Reflector_Message_Dialog is displayed, THE Videophone_App SHALL keep keyboard focus inside the Reflector_Message_Dialog and SHALL activate the "OK" button on the Enter key.
 
 ### Requirement 3: Caller ID Alert
 
@@ -104,7 +122,7 @@ Version 1 supports two-party calls. Reflector-style group conferencing (up to 8 
 #### Acceptance Criteria
 
 1. WHEN an incoming session offer arrives, THE Videophone_App SHALL display the Caller_ID_Alert containing the caller's display name within 500 ms.
-2. WHEN an incoming session offer arrives, THE Videophone_App SHALL play an alert sound in the Halloween_Theme.
+2. WHEN an incoming session offer arrives, THE Videophone_App SHALL play an alert sound.
 3. WHEN the caller accepts the Caller_ID_Alert, THE Videophone_App SHALL answer the offer and begin Peer_Connection setup.
 4. WHEN the caller declines the Caller_ID_Alert, THE Videophone_App SHALL send a decline message to the Signaling_Server.
 5. IF the Caller_ID_Alert receives no response within 30 seconds, THEN THE Videophone_App SHALL decline the call and record a missed-call entry.
@@ -117,7 +135,7 @@ Version 1 supports two-party calls. Reflector-style group conferencing (up to 8 
 #### Acceptance Criteria
 
 1. WHILE a Session is active, THE Video_Window SHALL display the remote video on a canvas according to the current View_Mode.
-2. WHEN no video frame arrives for 3 seconds, THE Video_Window SHALL display a no-signal indicator in the Halloween_Theme.
+2. WHEN no video frame arrives for 3 seconds, THE Video_Window SHALL display a no-signal indicator rendered with the Active_Theme.
 3. WHEN the caller resizes the Video_Window, THE Video_Window SHALL scale the displayed video while preserving aspect ratio.
 4. WHERE the browser supports WebCodecs, THE Videophone_App SHALL use WebCodecs for video frame encoding and decoding.
 5. WHERE the browser does not support WebCodecs, THE Videophone_App SHALL use a non-WebCodecs frame pipeline that provides the same Color_Mode and Compression_Profile behavior.
@@ -331,23 +349,29 @@ Version 1 supports two-party calls. Reflector-style group conferencing (up to 8 
 3. WHEN either caller activates clear, THE Whiteboard SHALL remove every Whiteboard_Element present on that caller's Whiteboard from the display of both callers.
 4. WHEN Whiteboard_Element updates from both callers arrive concurrently or in different orders, THE Whiteboard SHALL converge to the same set of Whiteboard_Elements, with identical identifiers, versions, and contents, on both sides.
 5. WHEN the whiteboard channel of the Peer_Connection opens, THE Whiteboard SHALL send the complete current set of Whiteboard_Elements to the other caller.
-6. THE Whiteboard SHALL render with a dark color palette consistent with the Halloween_Theme.
+6. WHILE the Halloween_Theme is the Active_Theme, THE Whiteboard SHALL render with a dark color palette consistent with the Halloween_Theme.
 7. THE Videophone_App SHALL exclude the Whiteboard library from the initial application bundle.
 8. WHEN the caller opens the Whiteboard window for the first time, THE Videophone_App SHALL load the Whiteboard library on demand.
 9. IF Whiteboard_Element updates arrive before the Whiteboard library has loaded, THEN THE Videophone_App SHALL retain the updates and apply them when loading completes.
 
-### Requirement 21: Halloween CU-SeeMe Interface
+### Requirement 21: CU-SeeMe Interface and Theme
 
-**User Story:** As a caller, I want a CU-SeeMe-style interface with a Halloween theme, so that the application feels like the original with a seasonal twist.
+**User Story:** As a caller, I want a CU-SeeMe-style interface with a faithful gray default look and an optional Halloween theme, so that the application feels like the original with a seasonal twist when I want it.
 
 #### Acceptance Criteria
 
-1. THE Videophone_App SHALL present Video_Window, Audio_Window, Talk_Window, Local_Window, Picture_Adjust_Panel, Transmission_Control, Phone_Book, and Whiteboard as separate movable windows.
-2. THE Videophone_App SHALL render window chrome, buttons, and fonts in the Halloween_Theme.
+1. THE Videophone_App SHALL present Video_Window, Audio_Window, Talk_Window, Local_Window, Picture_Adjust_Panel, Transmission_Control, Phone_Book, and Whiteboard as separate movable Mac_Windows on the Virtual_Desktop, together with the Restored_Window and the Participant_List.
+2. THE Videophone_App SHALL render window chrome, buttons, and fonts in the Active_Theme, using the Classic_Theme by default.
 3. WHEN the caller closes and reopens the application, THE Videophone_App SHALL restore each window's position and size from localStorage.
 4. THE Videophone_App SHALL store window layout and caller preferences in localStorage.
 5. THE Videophone_App SHALL provide a keyboard-accessible control for every button and setting.
-6. THE Videophone_App SHALL provide text contrast of at least 4.5:1 against its background in the Halloween_Theme.
+6. THE Videophone_App SHALL provide text contrast of at least 4.5:1 against its background in both the Classic_Theme and the Halloween_Theme.
+7. THE Videophone_App SHALL provide a theme toggle menu item that switches the Active_Theme between the Classic_Theme and the Halloween_Theme without changing any window position, size, or layout.
+8. WHEN the caller selects a theme, THE Videophone_App SHALL store the selection in localStorage and restore it when the application restarts.
+9. THE Videophone_App SHALL render the Classic_Theme and the Halloween_Theme with the same layout and window chrome.
+10. THE Videophone_App SHALL show a visible focus indicator on every keyboard-focusable control in both themes.
+11. THE Videophone_App SHALL open a secondary window (Restored_Window, Phone_Book, Picture_Adjust_Panel, Transmission_Control, Local_Window, Whiteboard) from a menu item in the Menu_Bar, and SHALL open only the two video windows, the Audio_Panel, the Chat_Window, and the Participant_List on first start.
+12. WHEN the caller activates the close box of a Mac_Window, THE Videophone_App SHALL hide that window without ending the Session and SHALL offer a menu item that shows the window again.
 
 ### Requirement 22: WebRTC Connectivity Configuration
 
@@ -446,3 +470,51 @@ Version 1 supports two-party calls. Reflector-style group conferencing (up to 8 
 3. WHEN the Videophone_App receives a signaling message, THE Videophone_App SHALL validate the message with a validator whose type is checked against the generated signaling types.
 4. IF a Contract_Artifact committed to the Project_Repository differs from the artifact generated from the current Python models, THEN THE CI pipeline SHALL fail and name the stale file.
 5. THE Signaling_Server SHALL reject a signaling message that does not conform to the exported JSON Schema and SHALL NOT forward the message.
+
+### Requirement 29: Faithful CU-SeeMe interface
+
+**User Story:** As a caller, I want the interface to look and behave like the original 1990s Macintosh CU-SeeMe, so that the application feels authentic.
+
+#### Acceptance Criteria
+
+1. THE Videophone_App SHALL render all windows on a Virtual_Desktop of 640 by 480 pixels at 1x pixel sizes.
+2. THE Videophone_App SHALL scale the Virtual_Desktop by the largest whole-number Integer_Scale, at least 1, for which the scaled Virtual_Desktop fits inside the browser viewport, using nearest-neighbour scaling with no fractional scale and no antialiased text.
+3. WHEN the viewport is larger than the scaled Virtual_Desktop, THE Videophone_App SHALL center the scaled Virtual_Desktop and fill the remaining viewport with the checkerboard pattern.
+4. WHEN the caller drags or resizes a window with a pointer, THE Videophone_App SHALL map the pointer coordinates through the Integer_Scale so that the window follows the pointer to within 1 Virtual_Desktop pixel.
+5. THE Videophone_App SHALL draw the Virtual_Desktop background as a 1 px checkerboard of the colors #a0a0a0 and #606060 in the Classic_Theme.
+6. THE Menu_Bar SHALL be 19 px high with a 1 px black line below it and SHALL contain a generic application icon, the menus File, Edit, Conference, and Participants, and the theme toggle.
+7. THE Videophone_App SHALL NOT display the Apple logo, desktop icons, or a Finder window.
+8. THE Videophone_App SHALL render each Mac_Window with a 1 px black outline, a title bar of 18 px with horizontal pinstripes on both sides of the centered title, a close box at the left, and a zoom box at the right, and SHALL render a grow box at the lower right of each resizable Mac_Window.
+9. THE Videophone_App SHALL render window chrome without rounded corners, gradients, or blurred shadows.
+10. WHEN the caller activates the zoom box of a Mac_Window that has no grow box, THE Videophone_App SHALL toggle the Mac_Window between its full height and a collapsed height that shows only the title bar.
+11. WHEN the caller activates the zoom box of a Mac_Window that has a grow box, THE Videophone_App SHALL toggle the Mac_Window between its default size and its previous size.
+12. THE Videophone_App SHALL place the two video windows, the Audio_Panel, the Chat_Window, and the Participant_List at the default positions and sizes that map the layout of the first UI_Reference_Image onto the Virtual_Desktop, with every window fully inside the Virtual_Desktop.
+13. THE Videophone_App SHALL title the local video window and the remote video window with the display name of the participant shown, and SHALL use "CU-SeeMe User" WHEN no display name is known.
+14. THE Videophone_App SHALL render each video window with a 160 by 120 pixel video image, a title strip, and two Status_Strips.
+15. THE first Status_Strip SHALL show the measured frame rate in frames per second, the connection state, and the frame rate cap in the form ".5 fps  *WAITING*  (45 cap)", where the frame rate is the measured value and the cap is the frame rate limit of the Transmission_Control.
+16. THE second Status_Strip SHALL show the measured bitrate in Kbps and the bitrate cap in the form "Receiving:  0 Kbps(105 cap)", where the bitrate is the measured value and the cap is the bitrate limit of the Transmission_Control.
+17. WHILE no statistic has been measured, THE Status_Strip SHALL show 0 for the missing value.
+18. WHILE the Restored_Signal is displayed in the Restored_Window, THE Restored_Window SHALL show the text "Lag" followed by the Restoration_Lag in seconds with one decimal place in its Status_Strip, and SHALL show the text "fallback" WHILE the restored pane displays the Authentic_Signal because of fallback.
+19. THE Videophone_App SHALL title the Restored_Window with the participant display name followed by " (Restored)".
+20. WHILE View_Mode is Authentic_Only, THE Videophone_App SHALL keep the Restored_Window closed.
+21. WHILE View_Mode is Side_By_Side, THE Videophone_App SHALL keep both the remote video window and the Restored_Window open and not collapsed.
+22. WHILE View_Mode is Restored_Only, THE Videophone_App SHALL keep the Restored_Window open and SHALL collapse the remote video window to its title bar.
+23. WHEN the caller changes View_Mode, THE Videophone_App SHALL open, close, or collapse the affected windows within 200 ms.
+24. THE Participant_List SHALL list the connected participants under "Visible Users (N)", where N is the number of connected participants, and SHALL show "Hidden Users (0)" and "Lurkers (0)" in v1.
+25. THE Participant_List SHALL show a footer with the total number of connected participants in the form "N participants", with "1 participant" for N equal to 1.
+26. THE Participant_List SHALL show each row from real participant data only, with an audio indicator for each participant that is currently transmitting audio.
+27. THE Chat_Window SHALL show the real messages of the Talk_Window with the sender name in bold and the message text, in a scrollable transcript with a 15 px scrollbar, and SHALL provide an entry area below the transcript.
+28. WHEN the caller activates the Filter button, THE Chat_Window SHALL show a menu with the choices All, Public, and Private, and SHALL show only the messages that match the selected choice.
+29. WHILE the Filter choice is Private, THE Chat_Window SHALL send entered messages as private messages, and WHILE the Filter choice is All or Public, THE Chat_Window SHALL send entered messages as public messages.
+30. WHEN the caller activates the Reset button, THE Chat_Window SHALL clear the displayed transcript on the local side only and SHALL set the Filter choice to All.
+31. THE Chat_Window SHALL show the Config button as disabled with the accessible description "Not available in this version".
+32. THE Audio_Panel SHALL provide a speaker button and a microphone button, each with an accessible name, that mute remote playback and microphone transmission respectively.
+33. WHEN the caller moves the speaker slider, THE Audio_Panel SHALL set the remote playback gain to the slider value on a scale from -30 dB to +10 dB with tick labels at +10, 0, -10, -20, and -30, and WHEN the caller moves the microphone slider, THE Audio_Panel SHALL set the microphone gain to the slider value on the same scale.
+34. WHILE PTT mode is on, THE Audio_Panel SHALL transmit microphone audio only WHILE the Push to Talk button is held with the pointer or with the Space key.
+35. WHEN the caller activates the PTT tab, THE Audio_Panel SHALL toggle PTT mode.
+36. THE Audio_Panel SHALL show the Lurkers tab and the next-tab arrow as disabled with the accessible description "Not available in this version".
+37. THE Videophone_App SHALL render menus, window titles, and buttons in a Bitmap_Font in the Chicago role, and transcript, Status_Strip, and Participant_List text in a Bitmap_Font in the Geneva role, at integer pixel sizes.
+38. THE Project_Repository SHALL record the licence and source of every font file in `apps/web/src/assets/fonts/README.md`, and SHALL include only font files whose licence permits redistribution.
+39. THE Videophone_App SHALL display only real data from the Session, the stores, and the measured statistics, and SHALL NOT display canned names, chat lines, directory entries, or statistics.
+40. THE Phone_Book SHALL be rendered as a Mac_Window with a Directory Services button, a contact list, the buttons New, Remove, and Edit, a Nickname group with Name, Address, Send Video, Receive Video, Conference ID, and Password, and the buttons Call, Close, and Help, laid out as in the Phone Book of the fourth UI_Reference_Image.
+41. THE Phone_Book SHALL list only contacts stored by the caller in IndexedDB, and SHALL show the Directory Services button, the Send Video, Receive Video, Conference ID, and Password controls, and the Help button as disabled with the accessible description "Not available in this version".

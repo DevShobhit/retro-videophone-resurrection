@@ -98,3 +98,10 @@
   outline: var(--rvr-focus-ring-width, 2px) solid var(--rvr-focus-ring);
   outline-offset: -2px;
 }
+.rvr-menu-demo {
+  flex: none;
+  padding: 0 10px;
+  height: 19px;
+  line-height: 19px;
+  color: var(--rvr-menu-text);
+}

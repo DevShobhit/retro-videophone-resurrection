@@ -8,6 +8,7 @@ import {
   fitLayout,
   fitMacRect,
   loadMacLayout,
+  windowsForViewMode,
   outerHeight,
   saveMacLayout,
   toggleZoom,
@@ -16,6 +17,7 @@ import {
   type MacWindowId,
   type Rect,
 } from '@rvr/core/desktop';
+import type { ViewMode } from '@rvr/core/types';
 import { create } from 'zustand';
 import { persist, type PersistStorage } from 'zustand/middleware';
 import { useDesktopStore } from '../desktop/desktopStore';
@@ -49,6 +51,10 @@ export interface LayoutState {
   close: (id: MacWindowId) => void;
   zoom: (id: MacWindowId) => void;
   setCollapsed: (id: MacWindowId, collapsed: boolean) => void;
+  /** Opens and closes windows for a View_Mode in one transaction (Requirement 18.3, 29.23). */
+  applyViewMode: (mode: ViewMode) => void;
+  /** Toggles a window between open and closed. */
+  toggleWindow: (id: MacWindowId) => void;
   /** Fits the stored layout into a new Desktop_Area (viewport resize or browser zoom). */
   applyArea: (area: Rect) => void;
   reset: () => void;
@@ -160,6 +166,27 @@ export const useLayoutStore = create<LayoutState>()(
             return { ...place(id, z.rect), previous };
           }),
         setCollapsed: (id, collapsed) => set((s) => place(id, { ...s.layout[id], collapsed })),
+        applyViewMode: (mode) =>
+          set((s) => {
+            const next = windowsForViewMode(mode, new Set(s.open));
+            const open = [...next.open];
+            const remote = place('remote', {
+              ...s.layout.remote,
+              collapsed: next.collapsed.has('remote'),
+            });
+            const opened = open.filter((id) => !s.open.includes(id));
+            return {
+              ...remote,
+              open,
+              order: [...s.order.filter((w) => !opened.includes(w)), ...opened],
+            };
+          }),
+        toggleWindow: (id) =>
+          set((s) =>
+            s.open.includes(id)
+              ? { open: s.open.filter((w) => w !== id) }
+              : { open: [...s.open, id], order: [...s.order.filter((w) => w !== id), id] },
+          ),
         applyArea: (area) =>
           set((s) => ({ area, layout: fitLayout(s.stored, area) })),
         reset: () =>

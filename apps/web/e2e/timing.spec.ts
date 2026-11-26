@@ -1,3 +1,4 @@
+import { chooseMenuItem } from './menu';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 
 /**
@@ -21,6 +22,7 @@ const callStatus = (page: Page) => page.getByRole('status', { name: 'Call status
 async function establishCall(browser: Browser) {
   const caller = await openParticipant(browser);
   const callee = await openParticipant(browser);
+  await chooseMenuItem(caller.page, 'File', 'Phone Book...');
   await caller.page.getByRole('button', { name: 'Add contact' }).click();
   await caller.page.getByLabel('Name').fill(PEER_NAME);
   await caller.page.getByLabel('Address').fill(callee.id);
@@ -48,6 +50,7 @@ async function inkPixels(page: Page): Promise<number> {
 }
 
 async function showWhiteboard(page: Page): Promise<void> {
+  await chooseMenuItem(page, 'Conference', 'Whiteboard...');
   const open = page.getByRole('button', { name: 'Open whiteboard' });
   if (await open.count()) await open.click();
   await expect(page.locator('canvas.excalidraw__canvas.static')).toBeVisible();

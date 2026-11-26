@@ -1,3 +1,4 @@
+import { chooseMenuItem } from './menu';
 import { expect, test, type Page } from '@playwright/test';
 
 /** Requirement 26.4: two browser contexts complete a call on fake media devices, loopback only. */
@@ -40,6 +41,7 @@ test('two participants complete a call, see video, chat, and hang up', async ({ 
     expect(caller.id).not.toBe(callee.id);
 
     // The caller adds the callee to the phone book and calls.
+    await chooseMenuItem(caller.page, 'File', 'Phone Book...');
     await caller.page.getByRole('button', { name: 'Add contact' }).click();
     await caller.page.getByLabel('Name').fill(PEER_NAME);
     await caller.page.getByLabel('Address').fill(callee.id);
@@ -69,7 +71,7 @@ test('two participants complete a call, see video, chat, and hang up', async ({ 
     );
 
     // Hang up returns both sides to idle.
-    await caller.page.getByRole('button', { name: 'Hang up' }).click();
+    await chooseMenuItem(caller.page, 'File', 'Hang Up');
     await expect(callStatus(caller.page)).toHaveCount(0);
     await expect(callStatus(callee.page)).toHaveCount(0);
   } finally {

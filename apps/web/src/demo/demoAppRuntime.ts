@@ -1,0 +1,47 @@
+import { createWhiteboardSync } from '../whiteboard/sync';
+import { createAppStore } from '../app/app-store';
+import type { AppRuntime } from '../app/compose';
+import type { Runtime } from './runtime';
+import { DEMO_LOCAL_ID, DEMO_REMOTE_ID } from './demoData';
+/**
+ * The AppRuntime shape for Demo Mode. Its store holds fictional values from the demo runtime
+ * and every method is local: no signaling, no peer connection, no network (Requirement 30.7).
+ */
+export function createDemoAppRuntime(demo: Runtime): AppRuntime {
+  const parts = demo.demoParts;
+  if (parts === null) throw new Error('createDemoAppRuntime needs a demo runtime');
+  const peer = parts.data.participants.find((p) => p.id === DEMO_REMOTE_ID);
+  const first = parts.data.stats[0];
+  const store = createAppStore(DEMO_LOCAL_ID, true);
+  store.setState({
+    signaling: 'open',
+    callState: 'Active',
+    peerName: peer?.displayName ?? null,
+    participants: [DEMO_REMOTE_ID],
+    localStream: parts.pattern.stream,
+    measured: first ? { fps: first.remote.fps ?? 0, kbps: first.remote.kbps ?? 0 } : null,
+    availableKbps: first?.remote.kbpsCap ?? null,
+  });
+  return {
+    store,
+    signaling: demo.signaling,
+    callerId: {
+      onIncomingOffer: () => null,
+      onCallerCancelled: () => undefined,
+      pending: () => [],
+    },
+    whiteboardSync: createWhiteboardSync({ clock: parts.clock, send: () => undefined }),
+    start: () => undefined,
+    stop: () => undefined,
+    // Connect and the Phone Book Call action start a simulated call that is already Active.
+    async startCall(contact) {
+      store.setState({ callState: 'Active', peerName: contact.name, participants: [contact.address] });
+    },
+    hangUp: () => store.setState({ callState: 'None', peerName: null, participants: [] }),
+    transmitChat: () => true,
+    setCameraOn: (on) => store.setState({ cameraOn: on }),
+    selectCamera: async () => undefined,
+    now: () => parts.clock.now(),
+    pipeline: () => null,
+  };
+}

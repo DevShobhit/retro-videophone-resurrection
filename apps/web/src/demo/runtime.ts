@@ -1,0 +1,119 @@
+import type { Clock } from '@rvr/core/clock';
+import type { PhoneBook } from '../phone-book/idb-store';
+import type { RestorationClient } from '../restoration/restoration-client';
+import type { SignalingClient, WebSocketLike } from '../session/signaling-client';
+import { buildDemoData, type DemoData } from './demoData';
+import { createDemoPhoneBook } from './demoPhoneBook';
+import { createDemoRestoredView, DemoClock, type DemoRestoredView } from './demoRestoration';
+import { createTestPattern, type TestPattern } from './testPattern';
+
+export interface RuntimeMedia {
+  /** Local stream: the test pattern in Demo Mode, the camera otherwise. */
+  getLocalStream(): Promise<MediaStream>;
+}
+
+export interface DemoParts {
+  data: DemoData;
+  clock: DemoClock;
+  pattern: TestPattern;
+  restored: DemoRestoredView;
+}
+
+export interface Runtime {
+  readonly demo: boolean;
+  readonly signaling: SignalingClient;
+  readonly restorationClient: RestorationClient | null;
+  readonly phoneBook: PhoneBook;
+  readonly media: RuntimeMedia;
+  /** Present only in Demo Mode. */
+  readonly demoParts: DemoParts | null;
+  dispose(): void;
+}
+
+/** Inputs of the real (non-demo) runtime. */
+export interface RealRuntimeOptions {
+  signalingUrl: string;
+  participantId: string;
+  proxyUrl?: string;
+  clock: Clock;
+  sessionId: () => string;
+  createSocket(url: string): WebSocketLike;
+}
+
+/** A signaling client that never opens a socket. */
+function createDemoSignaling(): SignalingClient {
+  const noop = (): (() => void) => () => undefined;
+  return {
+    reconnecting: false,
+    status: 'open',
+    lastCloseCode: null,
+    failureReason: null,
+    send: () => undefined,
+    onMessage: noop,
+    connect: () => undefined,
+    close: () => undefined,
+    onStatus: noop,
+    onError: noop,
+  };
+}
+
+/**
+ * The only place that builds network-facing objects. In Demo Mode it never calls the real
+ * `SignalingClient` or `RestorationClient` constructors, and the real modules are imported only
+ * in the non-demo branch, so a `?demo=1` page never loads that code.
+ */
+export async function createRuntime(demo: boolean, real?: RealRuntimeOptions): Promise<Runtime> {
+  if (demo) {
+    const data = buildDemoData();
+    const clock = new DemoClock();
+    const pattern = createTestPattern({ clock });
+    const restored = createDemoRestoredView({ clock });
+    pattern.start();
+    restored.start();
+    clock.run();
+    return {
+      demo: true,
+      signaling: createDemoSignaling(),
+      restorationClient: null,
+      phoneBook: createDemoPhoneBook(data.phoneBook),
+      media: { getLocalStream: async () => pattern.stream },
+      demoParts: { data, clock, pattern, restored },
+      dispose() {
+        clock.dispose();
+        pattern.stop();
+        restored.stop();
+        pattern.stream.getTracks().forEach((t) => t.stop());
+      },
+    };
+  }
+  if (real === undefined) throw new Error('createRuntime(false) needs RealRuntimeOptions');
+  const [{ createSignalingClient }, { createRestorationClient }, idb] = await Promise.all([
+    import('../session/signaling-client'),
+    import('../restoration/restoration-client'),
+    import('../phone-book/idb-store'),
+  ]);
+  const signaling = createSignalingClient({
+    url: real.signalingUrl,
+    participantId: real.participantId,
+    clock: real.clock,
+    createSocket: real.createSocket,
+  });
+  return {
+    demo: false,
+    signaling,
+    restorationClient:
+      real.proxyUrl === undefined
+        ? null
+        : createRestorationClient({
+            baseUrl: real.proxyUrl,
+            sessionId: real.sessionId,
+            clock: real.clock,
+          }),
+    phoneBook: idb.createPhoneBook(idb.createIdbPhoneBook()),
+    media: { getLocalStream: () => navigator.mediaDevices.getUserMedia({ audio: true, video: true }) },
+    demoParts: null,
+    dispose() {
+      signaling.close();
+    },
+  };
+}

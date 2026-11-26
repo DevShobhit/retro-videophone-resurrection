@@ -33,6 +33,8 @@ export function renderThemeCss(): string {
   lines.push(`  --rvr-bevel-width: ${THEME_METRICS.bevelWidthPx}px;`);
   lines.push(`  --rvr-focus-ring-width: ${THEME_METRICS.focusRingWidthPx}px;`);
   lines.push(`  --rvr-font-family: ${THEME_METRICS.fontFamily};`);
+  lines.push(`  --rvr-font-chicago: ${THEME_METRICS.fontFamily};`);
+  lines.push(`  --rvr-font-geneva: ${THEME_METRICS.fontFamilyBody};`);
   lines.push('}', '');
   return lines.join('\n');
 }

@@ -201,7 +201,10 @@ export const THEME_COLORS = THEMES.halloween;
 export const THEME_METRICS = {
   bevelWidthPx: 2,
   focusRingWidthPx: 2,
-  fontFamily: "'RvrPixel', 'Courier New', monospace",
+  /** Chicago look-alike: menu, window titles, buttons. */
+  fontFamily: "'RvrChicago', monospace",
+  /** Geneva 9 look-alike: transcript, status strips, list rows, slider labels. */
+  fontFamilyBody: "'RvrGeneva', monospace",
 } as const;
 
 type TokenPair = readonly [ThemeColorToken, ThemeColorToken];

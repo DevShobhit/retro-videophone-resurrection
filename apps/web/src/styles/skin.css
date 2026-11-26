@@ -1,8 +1,5 @@
 /* Halloween CU-SeeMe skin: beveled gray chrome on a near-black desktop. Tokens come from theme.generated.css. Fonts: fonts.css. */
 :root {
-  --rvr-font-family: 'RvrChicago', 'Courier New', monospace;
-}
-:root {
   --rvr-bevel-out:
     inset var(--rvr-bevel-width) var(--rvr-bevel-width) 0 var(--rvr-bevel-light),
     inset calc(-1 * var(--rvr-bevel-width)) calc(-1 * var(--rvr-bevel-width)) 0 var(--rvr-bevel-dark);

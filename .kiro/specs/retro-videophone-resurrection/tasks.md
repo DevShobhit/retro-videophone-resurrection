@@ -251,7 +251,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 43: TURN credential minting**
     - **Validates: Requirements 22.5**
 
-- [-] 5. Checkpoint - Ensure all tests pass
+- [ ] 5. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 - [x] 6. Implement the video pipeline
@@ -618,13 +618,13 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
 
 - [ ] 21. Rebuild the interface to match the original CU-SeeMe
   - Authoritative visual rules, measured values, and file layout: `.kiro/steering/ui.md`. Design: "Faithful CU-SeeMe interface". Reference images in `docs/ui-reference/` are local only and never committed.
-  - [ ] 21.1 Replace the pixel font with open-licensed bitmap fonts and record the licences
+  - [-] 21.1 Replace the pixel font with open-licensed bitmap fonts and record the licences
     - Remove `apps/web/src/assets/fonts/kenpixel.ttf` (Chromium rejects it with a cmap error). Add one Chicago-role font file and one Geneva-role font file under `apps/web/src/assets/fonts/`, and declare `RvrChicago` (12 px) and `RvrGeneva` (9 px) with `@font-face` in `apps/web/src/styles/fonts.css`
     - Rewrite `apps/web/src/assets/fonts/README.md` with the source URL, author, licence, and modification status of every font file
     - STOP AND ASK THE USER if no suitable open-licensed font file is available offline. Do not invent a font and do not download one without the user's approval
     - Add a unit test `apps/web/src/assets/fonts/fonts.test.ts` asserting every font file in the directory has a README entry and every `@font-face` source exists
     - _Requirements: 29.37, 29.38_
-  - [ ] 21.2 Add the Classic and Halloween theme tokens, the theme setting, and the generated CSS
+  - [-] 21.2 Add the Classic and Halloween theme tokens, the theme setting, and the generated CSS
     - In `packages/core/src/theme.ts` add `ThemeId`, `THEMES` (classic values measured in the design, halloween from `THEME_COLORS`), per-theme `TEXT_PAIR_TOKENS`, and the focus ring contrast pairs. Keep `contrastRatio`, `TEXT_PAIRS`, and `THEME_COLORS` exports
     - Update `scripts/gen-theme-css.ts` to write both token sets under `:root[data-theme="classic"]` and `:root[data-theme="halloween"]` into `apps/web/src/styles/theme.generated.css`
     - In `apps/web/src/stores/settingsStore.ts` add `theme` (default `classic`, persisted), `outputGainDb`, `micGainDb` (default 0, derive `volume` from `outputGainDb`), and `pttMode`. Apply `data-theme` on `document.documentElement`

@@ -634,7 +634,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Create `packages/core/src/desktop.ts` with `chooseScale`, `desktopOrigin`, `toDesktop`, `toClient`, `defaultMacLayout`, `cascade`, `saveMacLayout`, `loadMacLayout` (key `rvr.layout.v2`, ignores the old `rvr.layout` value), `toggleZoom`, `windowsForViewMode`, `statusStrips`, `windowTitle`, `participantRows`, `filterChat`, `dbToGain`, `transmitting` (PTT, mute, held), and `reflectorMessage`, using the default table in the design
     - Extend `WindowId` handling with the ids `remote`, `restored`, and `participants` without renaming the existing ids
     - _Requirements: 2.5, 2.6, 17.1, 17.4, 18.1, 18.3, 21.3, 21.4, 29.2, 29.4, 29.10, 29.11, 29.12, 29.13, 29.15, 29.16, 29.17, 29.18, 29.19, 29.20, 29.21, 29.22, 29.24, 29.25, 29.27, 29.28, 29.29, 29.33, 29.34_
-  - [ ] 21.4 Build the virtual desktop with integer scaling and pointer mapping
+  - [-] 21.4 Build the virtual desktop with integer scaling and pointer mapping
     - Create `apps/web/src/desktop/scale.ts` (React context, `useDesktopScale`, resize observer calling `chooseScale`) and `apps/web/src/desktop/VirtualDesktop.tsx` (640 by 480 checkerboard desktop, integer `transform: scale`, `image-rendering: pixelated`, centered with the checkerboard around it, `desktop.css`)
     - Pass the scale to `react-rnd` and map every pointer read through `toDesktop`
     - _Requirements: 29.1, 29.2, 29.3, 29.4, 29.5_
@@ -644,7 +644,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Update `apps/web/src/windows/layoutStore.ts` for `MacRect`, `open`, `collapsed`, and the close and zoom actions
     - Replace `'RvrPixel'` in the font family token in `packages/core/src/theme.ts` with `RvrChicago` / `RvrGeneva` roles, regenerate `theme.generated.css`, and remove the stopgap `--rvr-font-family` override in `skin.css`
     - _Requirements: 21.1, 21.5, 21.10, 21.12, 29.8, 29.9, 29.10, 29.11_
-  - [ ] 21.6 Build the menu bar and menus
+  - [-] 21.6 Build the menu bar and menus
     - Create `apps/web/src/menus/menuModel.ts` (`buildMenus`) and `apps/web/src/menus/MenuBar.tsx` with the 19 px bar, the generic multicolour application icon, File, Edit, Conference, Participants, and the theme toggle item, with the ARIA menu roles and keyboard navigation from the design
     - _Requirements: 21.5, 21.7, 21.11, 21.12, 29.6, 29.7_
   - [ ] 21.7 Rebuild the video window with title and two status strips from real statistics

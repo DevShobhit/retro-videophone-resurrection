@@ -1,0 +1,103 @@
+/* Participant List. Geneva 8 px rows. Colours come from theme tokens. */
+.rvr-plist {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background: var(--rvr-surface);
+  color: var(--rvr-text);
+  font-family: var(--rvr-font-geneva);
+  font-size: var(--rvr-geneva-size, 8px);
+  line-height: 11px;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+}
+.rvr-plist-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.rvr-plist-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  height: 12px;
+  padding: 0 2px;
+  border: 0;
+  background: var(--rvr-surface);
+  color: var(--rvr-text);
+  font: inherit;
+  text-align: left;
+  cursor: default;
+}
+.rvr-plist-tri {
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 3px 0 3px 5px;
+  border-color: transparent transparent transparent var(--rvr-text);
+}
+.rvr-plist-tri[data-open='true'] {
+  border-width: 5px 3px 0 3px;
+  border-color: var(--rvr-text) transparent transparent transparent;
+}
+.rvr-plist-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rvr-plist-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 12px;
+  padding: 0 2px 0 12px;
+  background: var(--rvr-surface);
+  color: var(--rvr-text);
+}
+.rvr-plist-row[data-alt='true'] {
+  background: var(--rvr-light-bevel);
+}
+.rvr-plist-row[aria-selected='true'] {
+  background: var(--rvr-selection-shade);
+  color: var(--rvr-selection-shade-text);
+}
+.rvr-plist-row[aria-selected='true']:focus,
+.rvr-plist-row[aria-selected='true']:focus-within {
+  background: var(--rvr-selection);
+  color: var(--rvr-selection-text);
+}
+.rvr-plist-row:focus-visible,
+.rvr-plist-head:focus-visible {
+  outline: var(--rvr-focus-ring-width) solid var(--rvr-focus-ring);
+  outline-offset: -2px;
+}
+.rvr-plist-cell {
+  flex: none;
+  width: 9px;
+  height: 7px;
+  border: 1px solid currentColor;
+  box-sizing: content-box;
+}
+.rvr-plist-speaker {
+  width: 5px;
+}
+.rvr-plist-speaker[data-on='true'] {
+  background: currentColor;
+}
+.rvr-plist-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: clip;
+}
+.rvr-plist-footer {
+  flex: none;
+  height: 12px;
+  padding: 0 2px;
+  border-top: 1px solid var(--rvr-outline);
+  background: var(--rvr-chrome);
+  color: var(--rvr-chrome-text);
+}

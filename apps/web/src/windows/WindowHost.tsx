@@ -1,5 +1,6 @@
-import { MAC_WINDOW_IDS, windowTitle, type MacWindowId } from '@rvr/core/desktop';
+import { MAC_WINDOW_IDS, windowTitle, type MacWindowId, type ParticipantInfo } from '@rvr/core/desktop';
 import type { ReactNode } from 'react';
+import { ParticipantListPanel } from '../panels/ParticipantListPanel';
 import { RndWindow } from './RndWindow';
 
 /** Window titles. Video titles use the participant name once task 21.7 passes it in. */
@@ -22,18 +23,20 @@ export interface WindowHostProps {
   panels?: Partial<Record<MacWindowId, ReactNode>>;
   /** Overrides for the default titles, such as the participant name. */
   titles?: Partial<Record<MacWindowId, string>>;
+  /** Connected participants for the Participant List (real, or demo in Demo Mode). */
+  participants?: ReadonlyArray<ParticipantInfo>;
 }
 
 /**
  * Renders every window inside a positioned container. Closed windows stay mounted but hidden,
  * so panel state (whiteboard, camera) survives closing and reopening.
  */
-export function WindowHost({ panels = {}, titles = {} }: WindowHostProps) {
+export function WindowHost({ panels = {}, titles = {}, participants = [] }: WindowHostProps) {
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden' }}>
       {MAC_WINDOW_IDS.map((id) => (
         <RndWindow key={id} id={id} title={titles[id] ?? WINDOW_TITLES[id]}>
-          {panels[id]}
+          {panels[id] ?? (id === 'participants' ? <ParticipantListPanel participants={participants} /> : null)}
         </RndWindow>
       ))}
     </div>

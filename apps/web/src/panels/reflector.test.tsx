@@ -4,7 +4,7 @@ import fc from 'fast-check';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createSignalingClient } from '../session/signaling-client';
 import { reflectorStore } from '../stores/reflectorStore';
-import { ReflectorDialog } from './ReflectorDialog';
+import { ReflectorDialog } from '../dialogs/ReflectorDialog';
 afterEach(() => {
   cleanup();
   reflectorStore.getState().dismiss();

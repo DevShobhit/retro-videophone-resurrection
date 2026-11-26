@@ -14,6 +14,41 @@ beforeEach(() => {
   useChatStore.getState().clear();
 });
 
+describe('settingsStore theme and audio settings', () => {
+  it('defaults to the classic theme, 0 dB gains, and PTT off', () => {
+    expect(DEFAULT_SETTINGS).toMatchObject({ theme: 'classic', outputGainDb: 0, micGainDb: 0, pttMode: false });
+  });
+  it('applies data-theme on the document root, persists it, and ignores invalid ids', () => {
+    expect(document.documentElement.getAttribute('data-theme')).toBe('classic');
+    useSettingsStore.getState().setTheme('halloween');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('halloween');
+    expect(JSON.parse(localStorage.getItem('rvr.settings') ?? '{}').state.theme).toBe('halloween');
+    useSettingsStore.getState().setTheme('bogus' as never);
+    expect(useSettingsStore.getState().theme).toBe('classic');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('classic');
+  });
+  it('clamps gains to +10..-30 dB and derives volume from the output gain', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: -100, max: 100 }), (db) => {
+        const s = useSettingsStore.getState();
+        s.setOutputGainDb(db);
+        s.setMicGainDb(db);
+        const st = useSettingsStore.getState();
+        const c = Math.min(10, Math.max(-30, db));
+        expect(st.outputGainDb).toBe(c);
+        expect(st.micGainDb).toBe(c);
+        expect(st.volume).toBeCloseTo(Math.min(1, 10 ** (c / 20)), 10);
+      }),
+      { numRuns: 100 },
+    );
+  });
+  it('keeps outputGainDb in step with setVolume and toggles PTT', () => {
+    useSettingsStore.getState().setVolume(0.5);
+    expect(useSettingsStore.getState().outputGainDb).toBeCloseTo(-6.02, 1);
+    useSettingsStore.getState().setPttMode(true);
+    expect(useSettingsStore.getState().pttMode).toBe(true);
+  });
+});
 describe('settingsStore', () => {
   it('starts with the specified defaults (10.5, 11.5, 8.3)', () => {
     const s = useSettingsStore.getState();

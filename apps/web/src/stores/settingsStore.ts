@@ -7,6 +7,7 @@ import {
 } from '@rvr/core/picture';
 import type { ColorMode, CompressionProfile, ViewMode } from '@rvr/core/types';
 import { validateTransmission, type TransmissionResult } from '@rvr/core/transmission';
+import { DEFAULT_THEME, isThemeId, type ThemeId } from '@rvr/core/theme';
 import { allowedViewModes } from '@rvr/core/view';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
@@ -31,6 +32,14 @@ export interface SettingsData {
   matchedFrame: boolean;
   /** Whether restoration is on. When off, View_Mode is restricted to Authentic_Only (18.5). */
   restorationEnabled: boolean;
+  /** Active theme (Requirement 21.7, 21.8). */
+  theme: ThemeId;
+  /** Speaker gain in dB, +10 to -30. `volume` is derived from it. */
+  outputGainDb: number;
+  /** Microphone gain in dB, +10 to -30. */
+  micGainDb: number;
+  /** Push-to-talk mode on. */
+  pttMode: boolean;
 }
 
 export interface SettingsState extends SettingsData {
@@ -46,6 +55,10 @@ export interface SettingsState extends SettingsData {
   setViewMode(mode: ViewMode): void;
   setMatchedFrame(on: boolean): void;
   setRestorationEnabled(on: boolean): void;
+  setTheme(theme: ThemeId): void;
+  setOutputGainDb(db: number): void;
+  setMicGainDb(db: number): void;
+  setPttMode(on: boolean): void;
   reset(): void;
 }
 
@@ -60,7 +73,21 @@ export const DEFAULT_SETTINGS: SettingsData = {
   viewMode: 'Authentic_Only',
   matchedFrame: false,
   restorationEnabled: false,
+  theme: DEFAULT_THEME,
+  outputGainDb: 0,
+  micGainDb: 0,
+  pttMode: false,
 };
+export const MIN_GAIN_DB = -30;
+export const MAX_GAIN_DB = 10;
+const clampDb = (db: number): number =>
+  Number.isFinite(db) ? Math.min(MAX_GAIN_DB, Math.max(MIN_GAIN_DB, db)) : 0;
+/** Playback volume (0..1) for a gain in dB. The output stage cannot amplify, so +dB maps to 1. */
+export const volumeFromDb = (db: number): number => Math.min(1, 10 ** (clampDb(db) / 20));
+/** Applies the theme to `document.documentElement` as `data-theme`. No-op without a DOM. */
+export function applyTheme(theme: ThemeId): void {
+  if (typeof document !== 'undefined') document.documentElement.setAttribute('data-theme', theme);
+}
 
 const clampVolume = (v: number): number => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 1);
 
@@ -81,7 +108,17 @@ export const useSettingsStore = create<SettingsState>()(
         if (r.ok) set({ fps, kbps });
         return r;
       },
-      setVolume: (volume) => set({ volume: clampVolume(volume) }),
+      setVolume(volume) {
+        const v = clampVolume(volume);
+        set({ volume: v, outputGainDb: v <= 0 ? MIN_GAIN_DB : clampDb(20 * Math.log10(v)) });
+      },
+      setTheme: (theme) => set({ theme: isThemeId(theme) ? theme : DEFAULT_THEME }),
+      setOutputGainDb(db) {
+        const outputGainDb = clampDb(db);
+        set({ outputGainDb, volume: volumeFromDb(outputGainDb) });
+      },
+      setMicGainDb: (db) => set({ micGainDb: clampDb(db) }),
+      setPttMode: (pttMode) => set({ pttMode }),
       setMuted: (muted) => set({ muted }),
       setViewMode(mode) {
         if (allowedViewModes(get().restorationEnabled).includes(mode)) set({ viewMode: mode });
@@ -110,7 +147,26 @@ export const useSettingsStore = create<SettingsState>()(
         viewMode: s.viewMode,
         matchedFrame: s.matchedFrame,
         restorationEnabled: s.restorationEnabled,
+        theme: s.theme,
+        outputGainDb: s.outputGainDb,
+        micGainDb: s.micGainDb,
+        pttMode: s.pttMode,
       }),
+      merge: (persisted, current) => {
+        const p = (persisted ?? {}) as Partial<SettingsData>;
+        const merged = { ...current, ...p };
+        return {
+          ...merged,
+          theme: isThemeId(p.theme) ? p.theme : DEFAULT_THEME,
+          outputGainDb: clampDb(merged.outputGainDb),
+          micGainDb: clampDb(merged.micGainDb),
+        };
+      },
     },
   ),
 );
+
+applyTheme(useSettingsStore.getState().theme);
+useSettingsStore.subscribe((s, prev) => {
+  if (s.theme !== prev.theme) applyTheme(s.theme);
+});

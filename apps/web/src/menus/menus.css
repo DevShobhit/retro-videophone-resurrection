@@ -1,0 +1,100 @@
+/* Mac menu bar: 19 px bar plus a 1 px line (window area starts at y = 20). Theme tokens only. */
+.rvr-menubar-wrap {
+  box-sizing: content-box;
+  display: flex;
+  align-items: center;
+  height: 19px;
+  background: var(--rvr-menu-bar);
+  color: var(--rvr-menu-text);
+  border-bottom: 1px solid var(--rvr-outline);
+  font-family: 'RvrChicago', monospace;
+  font-size: var(--rvr-chicago-size);
+  line-height: 19px;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+  user-select: none;
+}
+.rvr-menu-icon {
+  flex: none;
+  margin: 0 12px 0 8px;
+  image-rendering: pixelated;
+}
+.rvr-menubar {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  height: 19px;
+}
+.rvr-menu-slot {
+  position: relative;
+  height: 19px;
+}
+.rvr-menu-spacer {
+  flex: 1;
+}
+.rvr-menu-title {
+  height: 19px;
+  margin: 0;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 19px;
+  cursor: default;
+}
+.rvr-menu-title[aria-expanded='true'],
+.rvr-menu-title:hover {
+  background: var(--rvr-outline);
+  color: var(--rvr-menu-bar);
+}
+.rvr-menu {
+  position: absolute;
+  top: 19px;
+  left: 0;
+  z-index: 1000;
+  min-width: 140px;
+  padding: 1px 0;
+  background: var(--rvr-menu-bar);
+  color: var(--rvr-menu-text);
+  border: 1px solid var(--rvr-outline);
+  /* 1 px drop edge on the right and bottom, no blur. */
+  box-shadow: 1px 1px 0 var(--rvr-outline);
+}
+.rvr-menu-item {
+  display: flex;
+  align-items: center;
+  height: 19px;
+  padding: 0 14px 0 0;
+  white-space: nowrap;
+  cursor: default;
+}
+.rvr-menu-mark {
+  display: inline-block;
+  flex: none;
+  width: 16px;
+  text-align: center;
+}
+.rvr-menu-item:hover,
+.rvr-menu-item:focus {
+  background: var(--rvr-outline);
+  color: var(--rvr-menu-bar);
+}
+.rvr-menu-item[aria-disabled='true'] {
+  color: var(--rvr-title-inactive-text);
+}
+.rvr-menu-item[aria-disabled='true']:hover,
+.rvr-menu-item[aria-disabled='true']:focus {
+  background: transparent;
+  color: var(--rvr-title-inactive-text);
+}
+.rvr-menu-sep {
+  height: 0;
+  margin: 2px 0;
+  border-top: 1px solid var(--rvr-outline);
+}
+.rvr-menubar :focus-visible {
+  outline: var(--rvr-focus-ring-width, 2px) solid var(--rvr-focus-ring);
+  outline-offset: -2px;
+}

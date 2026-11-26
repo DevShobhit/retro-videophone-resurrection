@@ -1,12 +1,21 @@
 import { isSaturationEnabled } from '@rvr/core/picture';
-import { useEffect, useState, type ReactElement } from 'react';
-import { useStore } from 'zustand';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { useStore, type StoreApi } from 'zustand';
 import { Toaster } from './components/ui/sonner';
 import { Label } from './components/ui/label';
 import { Switch } from './components/ui/switch';
 import { Button } from './components/ui/button';
 import type { AppRuntime } from './app/compose';
 import type { AppState } from './app/app-store';
+import { createDemoAppRuntime } from './demo/demoAppRuntime';
+import { createRuntime } from './demo/runtime';
+import { Desktop } from './desktop/Desktop';
+import { dispatchMenuAction } from './menus/menuActions';
+import { MenuBar } from './menus/MenuBar';
+import { createAppStore } from './app/app-store';
+import { createPhoneBookStore, type PhoneBookState } from './stores/phoneBookStore';
+import { useChatStore } from './stores/chatStore';
+import { useDemoStore } from './stores/demoStore';
 import { AudioPanel } from './panels/AudioPanel';
 import { CallerIdDialog } from './panels/CallerIdDialog';
 import { LocalPanel } from './panels/LocalPanel';
@@ -20,11 +29,19 @@ import { WhiteboardPanel } from './whiteboard/WhiteboardPanel';
 import { WindowHost } from './windows/WindowHost';
 import { useLayoutStore } from './windows/layoutStore';
 
-export interface AppProps {
+interface ViewProps {
   runtime: AppRuntime;
+  /** Phone Book store. Defaults to the app-wide IndexedDB store; Demo Mode passes an in-memory one. */
+  phoneBookStore?: StoreApi<PhoneBookState>;
+}
+export interface AppProps {
+  /** A ready runtime (tests). Otherwise `createRuntime` builds it the first time it is needed. */
+  runtime?: AppRuntime;
+  /** Builds the real runtime. Not called while Demo Mode is on from the start. */
+  createRuntime?: () => AppRuntime;
 }
 
-function useApp<T>(runtime: AppRuntime, selector: (s: AppState) => T): T {
+function useApp<T>(runtime: Pick<AppRuntime, 'store'>, selector: (s: AppState) => T): T {
   return useStore(runtime.store, selector);
 }
 
@@ -40,7 +57,7 @@ function RestorationToggle(): ReactElement {
   );
 }
 
-function VideoWindow({ runtime }: AppProps): ReactElement {
+function VideoWindow({ runtime }: ViewProps): ReactElement {
   const panes = useApp(runtime, (s) => s.panes);
   const fallback = useApp(runtime, (s) => s.fallback);
   const rateLimited = useApp(runtime, (s) => s.rateLimited);
@@ -69,7 +86,7 @@ function VideoWindow({ runtime }: AppProps): ReactElement {
 }
 
 /** Mounts the lazy whiteboard as soon as a call exists, so the channel listeners are attached early (20.9). */
-function WhiteboardWindow({ runtime }: AppProps): ReactElement {
+function WhiteboardWindow({ runtime }: ViewProps): ReactElement {
   const channel = useApp(runtime, (s) => s.whiteboardChannel);
   const focused = useLayoutStore((s) => s.order[s.order.length - 1] === 'whiteboard');
   const [requested, setRequested] = useState(false);
@@ -85,7 +102,7 @@ function WhiteboardWindow({ runtime }: AppProps): ReactElement {
   return <WhiteboardPanel sync={runtime.whiteboardSync} channel={channel} />;
 }
 
-function StatusBar({ runtime }: AppProps): ReactElement {
+function StatusBar({ runtime }: ViewProps): ReactElement {
   const selfId = useApp(runtime, (s) => s.selfId);
   const signaling = useApp(runtime, (s) => s.signaling);
   const configured = useApp(runtime, (s) => s.signalingConfigured);
@@ -94,7 +111,7 @@ function StatusBar({ runtime }: AppProps): ReactElement {
   const peerName = useApp(runtime, (s) => s.peerName);
   const turnHint = useApp(runtime, (s) => s.turnHint);
   return (
-    <header className="flex flex-wrap items-center gap-3 p-2" aria-label="Status">
+    <header className="sr-only" aria-label="Status">
       <span>
         Your address: <strong>{selfId}</strong>
       </span>
@@ -124,12 +141,7 @@ function StatusBar({ runtime }: AppProps): ReactElement {
   );
 }
 
-export function App({ runtime }: AppProps): ReactElement {
-  useEffect(() => {
-    runtime.start();
-    return () => runtime.stop();
-  }, [runtime]);
-
+function AppView({ runtime, phoneBookStore }: ViewProps): ReactElement {
   const inputLevel = useApp(runtime, (s) => s.inputLevel);
   const outputLevel = useApp(runtime, (s) => s.outputLevel);
   const measured = useApp(runtime, (s) => s.measured);
@@ -141,43 +153,131 @@ export function App({ runtime }: AppProps): ReactElement {
   const cameras = useApp(runtime, (s) => s.cameras);
   const selectedCameraId = useApp(runtime, (s) => s.selectedCameraId);
   const cameraError = useApp(runtime, (s) => s.cameraError);
-
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh' }}>
+    <>
       <StatusBar runtime={runtime} />
-      <main style={{ flex: 1, minHeight: 0 }}>
-        <WindowHost
-          panels={{
-            video: <VideoWindow runtime={runtime} />,
-            audio: <AudioPanel inputLevel={inputLevel} outputLevel={outputLevel} />,
-            talk: (
-              <TalkPanel
-                selfName={selfId}
-                participants={participants}
-                transmit={(msg) => runtime.transmitChat(msg)}
-                now={() => runtime.now()}
-              />
-            ),
-            local: (
-              <LocalPanel
-                stream={localStream}
-                cameraOn={cameraOn}
-                onCameraOnChange={(on) => runtime.setCameraOn(on)}
-                cameras={cameras}
-                selectedCameraId={selectedCameraId}
-                onSelectCamera={(id) => void runtime.selectCamera(id)}
-                error={cameraError}
-              />
-            ),
-            picture: <PicturePanel />,
-            transmission: <TransmissionPanel measured={measured} availableKbps={availableKbps} />,
-            phonebook: <PhoneBookPanel onCall={(c) => void runtime.startCall(c)} />,
-            whiteboard: <WhiteboardWindow runtime={runtime} />,
-          }}
-        />
-      </main>
+      <WindowHost
+        panels={{
+          video: <VideoWindow runtime={runtime} />,
+          audio: <AudioPanel inputLevel={inputLevel} outputLevel={outputLevel} />,
+          talk: (
+            <TalkPanel
+              selfName={selfId}
+              participants={participants}
+              transmit={(msg) => runtime.transmitChat(msg)}
+              now={() => runtime.now()}
+            />
+          ),
+          local: (
+            <LocalPanel
+              stream={localStream}
+              cameraOn={cameraOn}
+              onCameraOnChange={(on) => runtime.setCameraOn(on)}
+              cameras={cameras}
+              selectedCameraId={selectedCameraId}
+              onSelectCamera={(id) => void runtime.selectCamera(id)}
+              error={cameraError}
+            />
+          ),
+          picture: <PicturePanel />,
+          transmission: <TransmissionPanel measured={measured} availableKbps={availableKbps} />,
+          phonebook: (
+            <PhoneBookPanel
+              onCall={(c) => void runtime.startCall(c)}
+              {...(phoneBookStore ? { store: phoneBookStore } : {})}
+            />
+          ),
+          whiteboard: <WhiteboardWindow runtime={runtime} />,
+        }}
+      />
+    </>
+  );
+}
+/** Stand-in store for the menu bar while no runtime exists yet. */
+const idleStore = createAppStore('', false);
+interface DemoSession {
+  runtime: AppRuntime;
+  book: StoreApi<PhoneBookState>;
+}
+/**
+ * Owns the runtime. Demo Mode on: the real runtime is hung up and stopped (its signaling closes)
+ * and a demo runtime replaces it. Demo Mode off: the demo runtime is disposed, the demo data is
+ * cleared and the real runtime starts again.
+ */
+export function App(props: AppProps): ReactElement {
+  const demo = useDemoStore((s) => s.enabled);
+  const realRef = useRef<AppRuntime | null>(props.runtime ?? null);
+  if (!demo && realRef.current === null && props.createRuntime) {
+    realRef.current = props.createRuntime();
+  }
+  const real = realRef.current;
+  const [session, setSession] = useState<DemoSession | null>(null);
+  useEffect(() => {
+    if (demo || real === null) return;
+    real.start();
+    return () => real.stop();
+  }, [demo, real]);
+  useEffect(() => {
+    if (!demo) return;
+    let cancelled = false;
+    let disposeDemo: (() => void) | null = null;
+    const realMessages = useChatStore.getState().messages;
+    void createRuntime(true).then((rt) => {
+      if (cancelled) {
+        rt.dispose();
+        return;
+      }
+      disposeDemo = () => rt.dispose();
+      const book = createPhoneBookStore(rt.phoneBook);
+      void book.getState().load();
+      useChatStore.setState({ messages: rt.demoParts?.data.chat ?? [] });
+      setSession({ runtime: createDemoAppRuntime(rt), book });
+    });
+    return () => {
+      cancelled = true;
+      disposeDemo?.();
+      useChatStore.setState({ messages: realMessages });
+      setSession(null);
+    };
+  }, [demo]);
+  const active = demo ? (session?.runtime ?? null) : real;
+  const callState = useApp(active ?? { store: idleStore }, (s) => s.callState);
+  const open = useLayoutStore((s) => s.open);
+  const theme = useSettingsStore((s) => s.theme);
+  const viewMode = useSettingsStore((s) => s.viewMode);
+  const restorationEnabled = useSettingsStore((s) => s.restorationEnabled);
+  const matchedFrame = useSettingsStore((s) => s.matchedFrame);
+  const hangUp = (): void => {
+    active?.hangUp();
+  };
+  return (
+    <>
+      <Desktop
+        menuBar={
+          <MenuBar
+            state={{
+              openWindows: open,
+              theme,
+              viewMode,
+              restorationEnabled,
+              hasSession: callState !== 'None',
+              matchedFrame,
+              demo,
+            }}
+            onAction={(id) => dispatchMenuAction(id, { hangUp })}
+          />
+        }
+      >
+        {active && (
+          <AppView
+            key={demo ? 'demo' : 'real'}
+            runtime={active}
+            {...(demo && session ? { phoneBookStore: session.book } : {})}
+          />
+        )}
+      </Desktop>
       <CallerIdDialog />
       <Toaster />
-    </div>
+    </>
   );
 }

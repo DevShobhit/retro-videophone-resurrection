@@ -13,6 +13,8 @@ export interface MenuState {
   /** True while a Session exists, which enables Hang Up. */
   hasSession: boolean;
   matchedFrame: boolean;
+  /** True while Demo Mode is on (Requirement 30.4). */
+  demo: boolean;
 }
 
 export type MenuItemKind = 'action' | 'checkbox' | 'radio' | 'separator';
@@ -40,9 +42,14 @@ export interface MenuModel {
   menus: Menu[];
   /** Right-edge theme toggle. Activating it flips the theme. */
   themeItem: MenuItem;
+  /** "Demo" while Demo Mode is on, otherwise null. Text in the bar, not a menu. */
+  demoLabel: string | null;
 }
 
 export const ACTION_THEME_TOGGLE = 'theme.toggle';
+export const ACTION_CONNECT = 'file.connect';
+export const ACTION_DEMO_TOGGLE = 'demo.toggle';
+export const DEMO_LABEL = 'Demo';
 export const ACTION_HANG_UP = 'session.hangUp';
 export const ACTION_MATCHED_FRAME = 'view.matchedFrame';
 export const openAction = (id: MacWindowId): string => `window.open:${id}`;
@@ -95,8 +102,18 @@ export function buildMenus(state: MenuState): MenuModel {
     id: 'file',
     label: 'File',
     items: [
+      act('file.connect', 'Connect...', ACTION_CONNECT),
       act('file.phonebook', 'Phone Book...', openAction('phonebook')),
       sep('file.sep'),
+      {
+        id: 'demo.toggle',
+        label: 'Demo Mode',
+        kind: 'checkbox',
+        action: ACTION_DEMO_TOGGLE,
+        enabled: true,
+        checked: state.demo,
+      },
+      sep('file.sep2'),
       act('file.hangup', 'Hang Up', ACTION_HANG_UP, state.hasSession, NO_SESSION_DESCRIPTION),
     ],
   };
@@ -153,5 +170,6 @@ export function buildMenus(state: MenuState): MenuModel {
   return {
     menus: [file, edit, conference, participants],
     themeItem: act('theme', themeLabel(state.theme), ACTION_THEME_TOGGLE),
+    demoLabel: state.demo ? DEMO_LABEL : null,
   };
 }

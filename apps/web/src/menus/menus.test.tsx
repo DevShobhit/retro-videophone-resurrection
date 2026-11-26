@@ -21,6 +21,7 @@ const base: MenuState = {
   restorationEnabled: false,
   hasSession: false,
   matchedFrame: false,
+  demo: false,
 };
 const find = (s: MenuState, menu: string, id: string) =>
   buildMenus(s)
@@ -60,6 +61,7 @@ describe('buildMenus', () => {
       restorationEnabled: fc.boolean(),
       hasSession: fc.boolean(),
       matchedFrame: fc.boolean(),
+      demo: fc.boolean(),
     });
     fc.assert(
       fc.property(states, (s) => {
@@ -104,6 +106,8 @@ describe('MenuBar', () => {
     file.focus();
     key(file, 'ArrowDown');
     const menu = screen.getByRole('menu', { name: 'File' });
+    expect(document.activeElement).toBe(within(menu).getByRole('menuitem', { name: 'Connect...' }));
+    key(document.activeElement!, 'ArrowDown');
     expect(document.activeElement).toBe(within(menu).getByRole('menuitem', { name: 'Phone Book...' }));
     key(document.activeElement!, 'Enter');
     expect(onAction).toHaveBeenCalledWith(openAction('phonebook'));
@@ -115,7 +119,7 @@ describe('MenuBar', () => {
     const file = screen.getByRole('menuitem', { name: 'File' });
     file.focus();
     key(file, 'ArrowDown');
-    key(document.activeElement!, 'ArrowDown');
+    key(document.activeElement!, 'ArrowUp');
     const hang = screen.getByRole('menuitem', { name: 'Hang Up' });
     expect(document.activeElement).toBe(hang);
     expect(hang.getAttribute('aria-disabled')).toBe('true');
@@ -123,7 +127,7 @@ describe('MenuBar', () => {
     key(hang, ' ');
     expect(onAction).not.toHaveBeenCalled();
     key(hang, 'ArrowDown');
-    expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Phone Book...' }));
+    expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Connect...' }));
     key(document.activeElement!, 'ArrowUp');
     expect(document.activeElement).toBe(hang);
   });
@@ -182,5 +186,22 @@ describe('MenuBar', () => {
     fireEvent.pointerDown(screen.getByRole('menuitem', { name: 'File' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Hang Up' }));
     expect(onAction).toHaveBeenCalledWith(ACTION_HANG_UP);
+  });
+});
+
+describe('Demo label and Demo Mode item', () => {
+  it('shows the Demo label only while Demo Mode is on', () => {
+    expect(buildMenus(base).demoLabel).toBeNull();
+    expect(buildMenus({ ...base, demo: true }).demoLabel).toBe('Demo');
+    const { rerender } = render(<MenuBar state={base} onAction={vi.fn()} />);
+    expect(screen.queryByTestId('demo-label')).toBeNull();
+    rerender(<MenuBar state={{ ...base, demo: true }} onAction={vi.fn()} />);
+    expect(screen.getByTestId('demo-label').textContent).toBe('Demo');
+  });
+  it('lists Connect and a Demo Mode checkbox in the File menu', () => {
+    expect(find(base, 'file', 'file.connect').action).toBe('file.connect');
+    const demo = find({ ...base, demo: true }, 'file', 'demo.toggle');
+    expect(demo.kind).toBe('checkbox');
+    expect(demo.checked).toBe(true);
   });
 });

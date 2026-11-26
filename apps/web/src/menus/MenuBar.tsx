@@ -23,7 +23,7 @@ function AppIcon() {
 }
 
 export function MenuBar({ state, onAction }: MenuBarProps) {
-  const { menus, themeItem } = buildMenus(state);
+  const { menus, themeItem, demoLabel } = buildMenus(state);
   const count = menus.length + 1; // menus plus the theme item
   const [top, setTop] = useState(0); // roving tabindex target
   const [openIdx, setOpenIdx] = useState<number | null>(null);
@@ -172,6 +172,11 @@ export function MenuBar({ state, onAction }: MenuBarProps) {
           );
         })}
         <div className="rvr-menu-spacer" />
+        {demoLabel !== null && (
+          <span className="rvr-menu-demo" data-testid="demo-label">
+            {demoLabel}
+          </span>
+        )}
         <button
           type="button"
           role="menuitem"

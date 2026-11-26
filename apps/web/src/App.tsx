@@ -9,6 +9,7 @@ import type { AppRuntime } from './app/compose';
 import type { AppState } from './app/app-store';
 import { createDemoAppRuntime } from './demo/demoAppRuntime';
 import { createRuntime } from './demo/runtime';
+import { ReflectorDialog } from './dialogs/ReflectorDialog';
 import { Desktop } from './desktop/Desktop';
 import { dispatchMenuAction } from './menus/menuActions';
 import { MenuBar } from './menus/MenuBar';
@@ -313,6 +314,7 @@ export function App(props: AppProps): ReactElement {
           />
         )}
       </Desktop>
+      <ReflectorDialog />
       <CallerIdDialog />
       <Toaster />
     </>

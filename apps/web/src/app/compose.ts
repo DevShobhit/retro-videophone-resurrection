@@ -1,6 +1,7 @@
 import { SignalMessageSchema, type SignalMessage } from '@rvr/contracts/signaling';
 import type { ChatMessage } from '@rvr/core/chat';
 import type { Clock } from '@rvr/core/clock';
+import { reflectorMessage } from '@rvr/core/desktop';
 import { buildIceServers, type IceServerConfig, type ViteEnv } from '@rvr/core/ice';
 import { createCallerId, resolveDisplayName, type CallerId, type PendingAlert } from '../session/caller-id';
 import { fetchRuntimeTurn, type FetchLike } from '../session/ice-client';
@@ -23,6 +24,7 @@ import {
 } from '../session/signaling-client';
 import { useCallerIdStore } from '../stores/callerIdStore';
 import { useChatStore } from '../stores/chatStore';
+import { reflectorStore } from '../stores/reflectorStore';
 import { phoneBookStore } from '../stores/phoneBookStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { createWhiteboardSync, type WhiteboardSync } from '../whiteboard/sync';
@@ -350,6 +352,8 @@ export function createAppRuntime(deps: AppRuntimeDeps): AppRuntime {
     earlyIce.delete(offer.sessionId);
     if (current !== null) {
       sendSignal('DECLINE', offer.sessionId, offer.fromParticipant, '');
+      const text = reflectorMessage({ kind: 'slot_full' });
+      if (text !== null) reflectorStore.getState().show(text);
       return;
     }
     const peerName = resolveDisplayName(
@@ -507,8 +511,12 @@ export function createAppRuntime(deps: AppRuntimeDeps): AppRuntime {
     const msg = parsed.data;
     if (msg.toParticipant !== selfId) return;
     if (msg.type === 'OFFER') {
-      if (current !== null) sendSignal('DECLINE', msg.sessionId, msg.fromParticipant, '');
-      else callerId.onIncomingOffer(msg);
+      if (current !== null) {
+        // Slot full (Requirement 2.5, 2.6): decline the offer and tell the user.
+        sendSignal('DECLINE', msg.sessionId, msg.fromParticipant, '');
+        const text = reflectorMessage({ kind: 'slot_full' });
+        if (text !== null) reflectorStore.getState().show(text);
+      } else callerId.onIncomingOffer(msg);
     } else if (msg.type === 'HANGUP') {
       callerId.onCallerCancelled(msg.sessionId);
     } else if (msg.type === 'ICE' && callerId.pending().some((a) => a.sessionId === msg.sessionId)) {

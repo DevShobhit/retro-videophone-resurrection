@@ -217,6 +217,20 @@ export function TalkPanel({ selfName, participants, transmit, now }: TalkPanelPr
   return (
     <div className="rvr-chat" role="group" aria-label="Chat Window">
       <Transcript />
+      <form onSubmit={submit} className="rvr-chat-entry" aria-label="Send message">
+        <input
+          className="rvr-chat-input"
+          aria-label="Message"
+          value={text}
+          autoComplete="off"
+          spellCheck={false}
+          aria-invalid={overLimit}
+          onChange={(e) => {
+            setText(e.target.value);
+            setError(null);
+          }}
+        />
+      </form>
       <div className="rvr-chat-buttons">
         <FilterMenu />
         <button type="button" className="rvr-button rvr-button-reset" onClick={clearView}>
@@ -234,20 +248,6 @@ export function TalkPanel({ selfName, participants, transmit, now }: TalkPanelPr
           {codePointLength(text)}/{MAX_CHARS}
         </span>
       </div>
-      <form onSubmit={submit} className="rvr-chat-entry" aria-label="Send message">
-        <input
-          className="rvr-chat-input"
-          aria-label="Message"
-          value={text}
-          autoComplete="off"
-          spellCheck={false}
-          aria-invalid={overLimit}
-          onChange={(e) => {
-            setText(e.target.value);
-            setError(null);
-          }}
-        />
-      </form>
       {(error !== null || overLimit) && (
         <p role="alert" className="rvr-chat-error">
           {error ?? `Limit is ${MAX_CHARS} characters`}

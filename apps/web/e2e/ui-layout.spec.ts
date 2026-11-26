@@ -49,11 +49,28 @@ for (const vp of VIEWPORTS) {
     });
 
     test('default grid rectangles match the design table', async ({ page }) => {
+      test.skip(vp.width < 766, 'viewports below 766x403 use fit-into-view');
       for (const key of WINDOW_KEYS) {
         nearBox(await rectOf(win(page, key)), DEFAULT_RECTS[key], `window ${key}`);
       }
     });
 
+    test('default windows do not overlap at a large viewport', async ({ page }) => {
+      test.skip(vp.width < 766, 'small viewports use fit-into-view');
+      const rects = new Map<string, Box>();
+      for (const key of WINDOW_KEYS) rects.set(key, await rectOf(win(page, key)));
+      for (const a of WINDOW_KEYS) {
+        for (const b of WINDOW_KEYS) {
+          if (a >= b) continue;
+          const A = rects.get(a)!;
+          const B = rects.get(b)!;
+          const apart =
+            A.x + A.width <= B.x + TOL || B.x + B.width <= A.x + TOL ||
+            A.y + A.height <= B.y + TOL || B.y + B.height <= A.y + TOL;
+          expect(apart, `${a} overlaps ${b}`).toBe(true);
+        }
+      }
+    });
     test('every window is inside the Desktop_Area', async ({ page }) => {
       const area = await rectOf(page.getByTestId('desktop-area'));
       for (const key of WINDOW_KEYS) {
@@ -80,7 +97,46 @@ for (const vp of VIEWPORTS) {
         }, `${key} video image`);
         near((await rectOf(w.getByTestId('video-strip-1'))).height, 22, `${key} strip 1`);
         near((await rectOf(w.getByTestId('video-strip-2'))).height, 24, `${key} strip 2`);
+        for (const strip of ['video-strip-1', 'video-strip-2']) {
+          const clipped = await w.getByTestId(strip).evaluate((el) => el.scrollWidth > el.clientWidth);
+          expect(clipped, `${key} ${strip} text is clipped`).toBe(false);
+        }
+        const text = await rectOf(w.getByTestId('video-strip-1').locator('.rvr-video-strip-text'));
+        const strip1 = await rectOf(w.getByTestId('video-strip-1'));
+        const icons = await w.getByTestId('video-strip-1').locator('.rvr-video-icon').all();
+        expect(icons.length, `${key} strip icons`).toBe(3);
+        for (const icon of icons) {
+          const i = await rectOf(icon);
+          const apart = i.y + i.height <= text.y + TOL || i.y >= text.y + text.height - TOL;
+          expect(apart, `${key} strip icon overlaps the strip 1 text`).toBe(true);
+          expect(i.y, `${key} icon inside strip 1`).toBeGreaterThanOrEqual(strip1.y - TOL);
+          expect(i.x + i.width, `${key} icon inside strip 1 width`).toBeLessThanOrEqual(strip1.x + strip1.width + TOL);
+        }
+        expect(text.y + text.height, `${key} text inside strip 1`).toBeLessThanOrEqual(strip1.y + strip1.height + TOL);
+        const grow = await rectOf(w.locator('.rvr-grow-box'));
+        for (const line of await w.getByTestId('video-strip-2').locator('.rvr-video-strip-line').all()) {
+          const l = await rectOf(line);
+          const overlaps = l.x + l.width > grow.x + TOL && l.y + l.height > grow.y + TOL;
+          expect(overlaps, `${key} strip 2 text is covered by the grow box`).toBe(false);
+        }
+        near(grow.width, 15, `${key} grow box width`);
       }
+      const audio = win(page, 'audio');
+      const tabs = audio.locator('.rvr-audio-tabs');
+      const tabsRect = await rectOf(tabs);
+      const audioGrow = await rectOf(audio.locator('.rvr-grow-box'));
+      expect(tabsRect.y + tabsRect.height, 'Audio tabs clear of the grow box').toBeLessThanOrEqual(audioGrow.y + TOL);
+      const lurkers = audio.getByRole('button', { name: 'Lurkers' });
+      const lurkersRect = await rectOf(lurkers);
+      const label = await lurkers.evaluate((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const r = range.getBoundingClientRect();
+        return { x: r.x, width: r.width, clipped: el.scrollWidth > el.clientWidth };
+      });
+      expect(label.clipped, 'Lurkers label is clipped').toBe(false);
+      expect(label.x - lurkersRect.x, 'Lurkers left padding').toBeGreaterThanOrEqual(2);
+      expect(lurkersRect.x + lurkersRect.width - (label.x + label.width), 'Lurkers right padding').toBeGreaterThanOrEqual(2);
       const bar = await rectOf(win(page, 'talk').locator('.rvr-scrollbar'));
       near(bar.width, 15, 'scrollbar width');
       const widths = { Filter: 35, Reset: 36, Config: 38 } as const;

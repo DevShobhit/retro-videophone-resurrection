@@ -163,3 +163,107 @@ export const DOCUMENT_SPRITE: Sprite = (() => {
   }
   return make(rows, DOC_PALETTE);
 })();
+
+const ICON_PALETTE = {
+  k: 'outline',
+  w: 'bevelLight',
+  s: 'bevelDark',
+  f: 'chrome',
+  p: 'purple',
+  o: 'orange',
+} as const satisfies Sprite['palette'];
+
+/** Speaker with sound waves, 16x12. Mute toggle of the Audio panel. */
+export const SPEAKER_SPRITE: Sprite = make(
+  [
+    '.......k........',
+    '......kk....k...',
+    '.....kpk.....k..',
+    '.kkkkkpk..k..k..',
+    '.kppppkpk..k..k.',
+    '.kppppkpk..k..k.',
+    '.kppppkpk..k..k.',
+    '.kppppkpk..k..k.',
+    '.kkkkkpk..k..k..',
+    '.....kpk.....k..',
+    '......kk....k...',
+    '.......k........',
+  ],
+  ICON_PALETTE,
+);
+
+/** Microphone on a stand, 12x15. Mute toggle of the Audio panel. */
+export const MIC_SPRITE: Sprite = make(
+  [
+    '...kkkkkk...',
+    '..kppppppk..',
+    '..kppppppk..',
+    '..kppppppk..',
+    '..kppppppk..',
+    '..kppppppk..',
+    '..kppppppk..',
+    'k.kppppppk.k',
+    'k..kppppk..k',
+    'k..kkkkkk..k',
+    '.k........k.',
+    '..kkkkkkkk..',
+    '.....kk.....',
+    '.....kk.....',
+    '...kkkkkk...',
+  ],
+  ICON_PALETTE,
+);
+
+/** Picture icon (monitor with a picture), 12x11. Opens Picture Adjust. */
+export const PICTURE_ICON_SPRITE: Sprite = make(
+  [
+    'kkkkkkkkkkkk',
+    'kwwwwwwwwwwk',
+    'kwwwwwwwkwwk',
+    'kwwwwwwwwwwk',
+    'kwwwkwwwwwwk',
+    'kwwkkkwwwwwk',
+    'kwkkkkkwwkwk',
+    'kkkkkkkkkkkk',
+    '..kkkkkkkk..',
+    '...kkkkkk...',
+    '.kkkkkkkkkk.',
+    '............',
+  ],
+  ICON_PALETTE,
+);
+
+/** Round stop sign with a bar, 12x10. Transmission Control. */
+export const TRANSMISSION_ICON_SPRITE: Sprite = make(
+  [
+    '...kkkkkk...',
+    '..kooooook..',
+    '.kooooooook.',
+    'kooooooooook',
+    'koowwwwwwook',
+    'koowwwwwwook',
+    'kooooooooook',
+    '.kooooooook.',
+    '..kooooook..',
+    '...kkkkkk...',
+  ],
+  ICON_PALETTE,
+);
+
+/** Two sliders, 12x11. Settings, opens Transmission Control. */
+export const SETTINGS_ICON_SPRITE: Sprite = make(
+  [
+    '....kk......',
+    'kkkkkkkkkkkk',
+    '....kk......',
+    '............',
+    '.......kk...',
+    'kkkkkkkkkkkk',
+    '.......kk...',
+    '............',
+    '.kk.........',
+    'kkkkkkkkkkkk',
+    '.kk.........',
+  ],
+  ICON_PALETTE,
+);

@@ -1,6 +1,13 @@
 import { statusStrips } from '@rvr/core/desktop';
 import type { Frame } from '@rvr/core/types';
 import { useEffect, useRef, type ReactElement } from 'react';
+import { PixelSprite } from '../ui/PixelSprite';
+import {
+  PICTURE_ICON_SPRITE,
+  SETTINGS_ICON_SPRITE,
+  TRANSMISSION_ICON_SPRITE,
+  type Sprite,
+} from '../ui/sprites';
 import './video-panel.css';
 
 export const VIDEO_WIDTH = 160;
@@ -142,25 +149,15 @@ export function VideoPanel({
     direction,
     ...(restored ? { restored } : {}),
   });
+  // The rate text is wider than the 160 px strip, so it breaks before the cap. The second line is short
+  // and ends before the grow box; textContent stays the one-line text.
+  const cut = strips.strip2.indexOf('(');
+  const strip2Lines = cut > 0 ? [strips.strip2.slice(0, cut), strips.strip2.slice(cut)] : [strips.strip2];
   const name = direction === 'sending' ? 'Local' : 'Remote';
   return (
     <div className="rvr-video" data-direction={direction}>
       <div className="rvr-video-image">
         <VideoCanvas stream={stream} frame={frame} label={imageLabel ?? `${name} video`} />
-        {(onPictureAdjust || onTransmission) && (
-          <div className="rvr-video-tools">
-            {onPictureAdjust && (
-              <button type="button" className="rvr-video-tool" aria-label="Picture Adjust" onClick={onPictureAdjust}>
-                P
-              </button>
-            )}
-            {onTransmission && (
-              <button type="button" className="rvr-video-tool" aria-label="Transmission" onClick={onTransmission}>
-                T
-              </button>
-            )}
-          </div>
-        )}
         {(noSignal || reconnecting || bandwidthWarning) && (
           <div role="status" aria-label="Video status" className="rvr-video-alert">
             {reconnecting && <p>Reconnecting</p>}
@@ -175,11 +172,59 @@ export function VideoPanel({
         </p>
       )}
       <div className="rvr-video-strip rvr-video-strip1" data-testid="video-strip-1">
-        {strips.strip1}
+        <div className="rvr-video-icons">
+          <StripIcon
+            label="Picture Adjust"
+            sprite={PICTURE_ICON_SPRITE}
+            onClick={onPictureAdjust}
+            unavailable="Picture Adjust is not available here"
+          />
+          <span className="rvr-video-icon-gap" />
+          <StripIcon
+            label="Transmission"
+            sprite={TRANSMISSION_ICON_SPRITE}
+            onClick={onTransmission}
+            unavailable="Transmission applies to the video you send, not to the video you receive"
+          />
+          <StripIcon
+            label="Settings"
+            sprite={SETTINGS_ICON_SPRITE}
+            onClick={onTransmission}
+            unavailable="Transmission settings apply to the video you send, not to the video you receive"
+          />
+        </div>
+        <div className="rvr-video-strip-text">{strips.strip1}</div>
       </div>
       <div className="rvr-video-strip rvr-video-strip2" data-testid="video-strip-2">
-        {strips.strip2}
+        <span className="rvr-video-strip-text">
+          {strip2Lines.map((line) => (
+            <span key={line} className="rvr-video-strip-line">
+              {line}
+            </span>
+          ))}
+        </span>
       </div>
     </div>
+  );
+}
+
+interface StripIconProps {
+  label: string;
+  sprite: Sprite;
+  onClick: (() => void) | undefined;
+  unavailable: string;
+}
+
+/** Strip 1 icon button. Without a handler it stays in place, disabled, with a description of why. */
+function StripIcon({ label, sprite, onClick, unavailable }: StripIconProps): ReactElement {
+  return (
+    <button
+      type="button"
+      className="rvr-video-icon"
+      aria-label={label}
+      {...(onClick ? { onClick } : { disabled: true, 'aria-description': unavailable })}
+    >
+      <PixelSprite sprite={sprite} />
+    </button>
   );
 }

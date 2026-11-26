@@ -111,6 +111,7 @@ function RemoteVideoWindow({ runtime }: ViewProps): ReactElement {
         kbpsCap={kbpsCap}
         noSignal={noSignal && callState === 'Active'}
         reconnecting={reconnecting}
+        onPictureAdjust={() => useLayoutStore.getState().openWindow('picture')}
       />
     </div>
   );

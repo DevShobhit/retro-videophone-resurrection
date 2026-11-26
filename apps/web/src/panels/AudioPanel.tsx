@@ -4,6 +4,7 @@ import { vuSprite } from '../audio/level';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useTalkStore } from '../stores/talkStore';
 import { PixelSprite } from '../ui/PixelSprite';
+import { MIC_SPRITE, SPEAKER_SPRITE } from '../ui/sprites';
 import './AudioPanel.css';
 import { DbSlider } from './DbSlider';
 
@@ -79,64 +80,33 @@ export function AudioPanel({ inputLevel, outputLevel }: AudioPanelProps): ReactE
 
   return (
     <div className="rvr-audio" role="group" aria-label="Audio controls">
-      <div className="rvr-audio-tabs">
+      <div className="rvr-audio-mutes">
         <button
           type="button"
-          className="rvr-button rvr-audio-tab"
-          disabled
-          aria-label="Lurkers"
-          aria-description={NOT_AVAILABLE}
+          className="rvr-button rvr-audio-mute"
+          aria-pressed={speakerMuted}
+          aria-label="Mute speaker"
+          onClick={() => setSpeakerMuted(!speakerMuted)}
         >
-          Lurkers
+          <PixelSprite sprite={SPEAKER_SPRITE} />
         </button>
         <button
           type="button"
-          className="rvr-button rvr-audio-tab"
-          aria-pressed={pttMode}
-          aria-label="PTT"
-          onClick={() => setPttMode(!pttMode)}
+          className="rvr-button rvr-audio-mute"
+          aria-pressed={muted}
+          aria-label="Mute microphone"
+          onClick={() => setMuted(!muted)}
         >
-          PTT
-        </button>
-        <button
-          type="button"
-          className="rvr-button rvr-audio-next"
-          disabled
-          aria-label="Next"
-          aria-description={NOT_AVAILABLE}
-        >
-          &gt;
+          <PixelSprite sprite={MIC_SPRITE} />
         </button>
       </div>
       <div className="rvr-audio-body">
-        <div className="rvr-audio-col">
-          <button
-            type="button"
-            className="rvr-button rvr-audio-mute"
-            aria-pressed={speakerMuted}
-            aria-label="Mute speaker"
-            onClick={() => setSpeakerMuted(!speakerMuted)}
-          >
-            Spk
-          </button>
-          <DbSlider label="Speaker volume" value={outputGainDb} onChange={setOutputGainDb} />
-        </div>
+        <DbSlider label="Speaker volume" value={outputGainDb} onChange={setOutputGainDb} />
         <div className="rvr-audio-meters">
           <Vu label="Output level" level={speakerMuted ? 0 : outputLevel} />
           <Vu label="Input level" level={muted ? 0 : inputLevel} />
         </div>
-        <div className="rvr-audio-col">
-          <button
-            type="button"
-            className="rvr-button rvr-audio-mute"
-            aria-pressed={muted}
-            aria-label="Mute microphone"
-            onClick={() => setMuted(!muted)}
-          >
-            Mic
-          </button>
-          <DbSlider label="Microphone gain" value={micGainDb} onChange={setMicGainDb} />
-        </div>
+        <DbSlider label="Microphone gain" value={micGainDb} onChange={setMicGainDb} />
       </div>
       <button
         type="button"
@@ -152,6 +122,35 @@ export function AudioPanel({ inputLevel, outputLevel }: AudioPanelProps): ReactE
       >
         <span className="rvr-button-label">{pttMode ? 'Push to Talk' : 'Talk'}</span>
       </button>
+      <div className="rvr-audio-tabs">
+        <button
+          type="button"
+          className="rvr-button rvr-audio-tab"
+          aria-pressed={pttMode}
+          aria-label="PTT"
+          onClick={() => setPttMode(!pttMode)}
+        >
+          PTT
+        </button>
+        <button
+          type="button"
+          className="rvr-button rvr-audio-tab"
+          disabled
+          aria-label="Lurkers"
+          aria-description={NOT_AVAILABLE}
+        >
+          Lurkers
+        </button>
+        <button
+          type="button"
+          className="rvr-button rvr-audio-next"
+          disabled
+          aria-label="Next"
+          aria-description={NOT_AVAILABLE}
+        >
+          &gt;
+        </button>
+      </div>
     </div>
   );
 }

@@ -1,9 +1,10 @@
-import { DESKTOP, chooseScale, toClient } from '@rvr/core/desktop';
-import { act, cleanup, render, renderHook, screen } from '@testing-library/react';
-import fc from 'fast-check';
+import { desktopArea } from '@rvr/core/desktop';
+import { act, cleanup, render, screen } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { VirtualDesktop } from './VirtualDesktop';
-import { useDesktopScale } from './scale';
+import { Desktop } from './Desktop';
+import { useDesktopStore } from './desktopStore';
 
 function setViewport(w: number, h: number): void {
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: w });
@@ -16,74 +17,38 @@ afterEach(() => {
   setViewport(1024, 768);
 });
 
-function Probe() {
-  const { scale, origin } = useDesktopScale();
-  return <span data-testid="probe">{`${scale}:${origin.x}:${origin.y}`}</span>;
-}
-
-describe('VirtualDesktop', () => {
-  it.each([
-    [640, 480, 1],
-    [1279, 959, 1],
-    [1280, 960, 2],
-    [1920, 1080, 2],
-    [1920, 1440, 3],
-    [300, 200, 1],
-  ])('viewport %ix%i gives integer scale %i', (w, h, expected) => {
-    setViewport(w, h);
+describe('Desktop', () => {
+  it('fills the viewport with no transform or scale and holds the menu bar and area', () => {
     render(
-      <VirtualDesktop>
-        <Probe />
-      </VirtualDesktop>,
+      <Desktop menuBar={<span>bar</span>}>
+        <span>win</span>
+      </Desktop>,
     );
-    const desk = screen.getByTestId('virtual-desktop');
-    expect(desk.style.transform).toBe(`scale(${expected})`);
-    expect(desk.dataset.scale).toBe(String(expected));
-    const origin = {
-      x: Math.floor((w - DESKTOP.width * expected) / 2),
-      y: Math.floor((h - DESKTOP.height * expected) / 2),
-    };
-    expect(screen.getByTestId('probe').textContent).toBe(`${expected}:${origin.x}:${origin.y}`);
-    expect(desk.style.left).toBe(`${origin.x}px`);
-    expect(desk.style.width).toBe('640px');
+    const desk = screen.getByTestId('desktop');
+    expect(desk.style.transform).toBe('');
+    expect(desk.dataset.scale).toBeUndefined();
+    expect(screen.getByTestId('desktop-area').textContent).toBe('win');
+    expect(screen.getByText('bar')).toBeTruthy();
   });
 
-  it('recomputes the scale when the window resizes', () => {
-    setViewport(640, 480);
-    render(<VirtualDesktop />);
-    expect(screen.getByTestId('virtual-desktop').dataset.scale).toBe('1');
-    act(() => setViewport(1920, 1440));
-    expect(screen.getByTestId('virtual-desktop').dataset.scale).toBe('3');
+  it('publishes the Desktop_Area below the 20 px bar and follows window resizes', () => {
+    setViewport(1280, 720);
+    render(<Desktop />);
+    expect(useDesktopStore.getState().area).toEqual(desktopArea({ width: 1280, height: 720 }));
+    act(() => setViewport(500, 400));
+    expect(useDesktopStore.getState().area).toEqual({ x: 0, y: 20, width: 500, height: 380 });
   });
 
-  it('defaults to scale 1 outside a desktop', () => {
-    const { result } = renderHook(() => useDesktopScale());
-    expect(result.current.scale).toBe(1);
-    expect(result.current.toDesktop(10, 20)).toEqual({ x: 10, y: 20 });
+  it('raises a small viewport to the minimum size', () => {
+    act(() => useDesktopStore.getState().setViewport({ width: 100, height: 100 }));
+    expect(useDesktopStore.getState().area).toEqual({ x: 0, y: 20, width: 320, height: 220 });
   });
 
-  it('maps pointer positions back through toDesktop (round trip)', () => {
-    fc.assert(
-      fc.property(
-        fc.integer({ min: 320, max: 4000 }),
-        fc.integer({ min: 240, max: 3000 }),
-        fc.integer({ min: 0, max: DESKTOP.width }),
-        fc.integer({ min: 0, max: DESKTOP.height }),
-        (w, h, dx, dy) => {
-          act(() => setViewport(w, h));
-          const { result } = renderHook(() => useDesktopScale(), {
-            wrapper: ({ children }) => <VirtualDesktop>{children}</VirtualDesktop>,
-          });
-          const { scale, origin, toDesktop } = result.current;
-          expect(scale).toBe(chooseScale(w, h));
-          const c = toClient(dx, dy, origin, scale);
-          const p = toDesktop(c.x, c.y);
-          expect(p.x).toBeCloseTo(dx, 9);
-          expect(p.y).toBeCloseTo(dy, 9);
-          cleanup();
-        },
-      ),
-      { numRuns: 100 },
-    );
+  it('draws the checkerboard in the stylesheet at 1 px with pixelated rendering', () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/desktop/desktop.css'), 'utf8');
+    expect(css).toMatch(/background-size:\s*2px 2px/);
+    expect(css).toMatch(/image-rendering:\s*pixelated/);
+    expect(css).not.toMatch(/transform/);
+    expect(css).toMatch(/\.rvr-desktop-area[^}]*top:\s*20px/);
   });
 });

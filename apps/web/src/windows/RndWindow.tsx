@@ -1,8 +1,7 @@
-import type { MacWindowId } from '@rvr/core/desktop';
+import { MENU_BAR_HEIGHT, type MacWindowId } from '@rvr/core/desktop';
 import type { ReactNode } from 'react';
 import { Rnd } from 'react-rnd';
-import { useDesktopScale } from '../desktop/scale';
-import { MIN_WINDOW_SIZE, isResizable, outerHeight, useLayoutStore } from './layoutStore';
+import { MIN_WINDOW_SIZE, outerHeight, useLayoutStore } from './layoutStore';
 import { MacWindow } from './MacWindow';
 
 export interface RndWindowProps {
@@ -37,11 +36,11 @@ const NO_RESIZE = {
 const GROW_HANDLE = { bottomRight: { right: 0, bottom: 0, width: 15, height: 15 } };
 
 /**
- * Movable, resizable Mac window. The scale from the virtual desktop goes to react-rnd, so drags
- * and resizes are measured in desktop pixels. The title bar is the focusable handle (21.5).
+ * Movable, resizable Mac window. Layout rectangles are in Desktop coordinates (y below the 20 px bar);
+ * react-rnd works inside the Desktop_Area (`bounds="parent"`), so y is shifted by the bar height.
+ * The title bar is the focusable handle (21.5).
  */
 export function RndWindow({ id, title, children }: RndWindowProps) {
-  const { scale } = useDesktopScale();
   const rect = useLayoutStore((s) => s.layout[id]);
   const isOpen = useLayoutStore((s) => s.open.includes(id));
   const z = useLayoutStore((s) => s.order.indexOf(id) + 1);
@@ -50,8 +49,7 @@ export function RndWindow({ id, title, children }: RndWindowProps) {
     return top === id;
   });
   const { setRect, focus, close, zoom, nudge } = useLayoutStore.getState();
-  const resizable = isResizable(id);
-  const canResize = resizable && !rect.collapsed;
+  const canResize = !rect.collapsed;
 
   return (
     <Rnd
@@ -61,11 +59,10 @@ export function RndWindow({ id, title, children }: RndWindowProps) {
       data-open={isOpen}
       // react-rnd sets display: inline-block inline; the frame needs a box with a definite size.
       style={{ zIndex: z, display: isOpen ? 'flex' : 'none' }}
-      scale={scale}
-      position={{ x: rect.x, y: rect.y }}
+      position={{ x: rect.x, y: rect.y - MENU_BAR_HEIGHT }}
       size={{ width: rect.width, height: outerHeight(rect) }}
-      minWidth={resizable ? MIN_WINDOW_SIZE.width : rect.width}
-      minHeight={resizable ? MIN_WINDOW_SIZE.height : rect.height}
+      minWidth={MIN_WINDOW_SIZE.width}
+      minHeight={MIN_WINDOW_SIZE.height}
       dragHandleClassName={HANDLE_CLASS}
       cancel={CANCEL}
       bounds="parent"
@@ -73,15 +70,15 @@ export function RndWindow({ id, title, children }: RndWindowProps) {
       resizeHandleStyles={GROW_HANDLE}
       onMouseDown={() => focus(id)}
       onDragStart={() => focus(id)}
-      onDragStop={(_e, d) => setRect(id, { x: d.x, y: d.y })}
+      onDragStop={(_e, d) => setRect(id, { x: d.x, y: d.y + MENU_BAR_HEIGHT })}
       onResizeStop={(_e, _dir, ref, _delta, pos) =>
-        setRect(id, { x: pos.x, y: pos.y, width: ref.offsetWidth, height: ref.offsetHeight })
+        setRect(id, { x: pos.x, y: pos.y + MENU_BAR_HEIGHT, width: ref.offsetWidth, height: ref.offsetHeight })
       }
     >
       <MacWindow
         title={title}
         active={active}
-        resizable={resizable}
+        resizable
         collapsed={rect.collapsed}
         handleClassName={HANDLE_CLASS}
         onFocus={() => focus(id)}

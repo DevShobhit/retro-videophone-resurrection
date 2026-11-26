@@ -154,10 +154,10 @@ function WhiteboardWindow({ runtime }: ViewProps): ReactElement {
   const [requested, setRequested] = useState(false);
   if (channel === null && !focused && !requested) {
     return (
-      <div className="p-2">
-        <Button type="button" onClick={() => setRequested(true)}>
-          Open whiteboard
-        </Button>
+      <div style={{ padding: 8 }}>
+        <button type="button" className="rvr-button" onClick={() => setRequested(true)}>
+          <span className="rvr-button-label">Open whiteboard</span>
+        </button>
       </div>
     );
   }

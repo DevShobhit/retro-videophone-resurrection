@@ -76,6 +76,11 @@ describe('WindowHost', () => {
     expect(screen.getByTestId('window-picture').getAttribute('data-open')).toBe('false');
   });
 
+  it('renders caller panels from the single window map', () => {
+    render(<WindowHost panels={{ audio: <p>audio-panel</p> }} />);
+    expect(screen.getByText('audio-panel')).toBeTruthy();
+  });
+
   it('sizes windows from the layout (162x186 video, collapsed to the title bar plus outline)', () => {
     render(<WindowHost />);
     const video = screen.getByTestId('window-video');

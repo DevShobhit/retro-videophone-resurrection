@@ -32,11 +32,26 @@ export interface WindowHostProps {
  * so panel state (whiteboard, camera) survives closing and reopening.
  */
 export function WindowHost({ panels = {}, titles = {}, participants = [] }: WindowHostProps) {
+  // One map for every window id: caller panels override the built-in Participant List.
+  const content: Record<MacWindowId, ReactNode> = {
+    video: null,
+    remote: null,
+    restored: null,
+    audio: null,
+    talk: null,
+    participants: <ParticipantListPanel participants={participants} />,
+    local: null,
+    picture: null,
+    transmission: null,
+    phonebook: null,
+    whiteboard: null,
+    ...panels,
+  };
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden' }}>
       {MAC_WINDOW_IDS.map((id) => (
         <RndWindow key={id} id={id} title={titles[id] ?? WINDOW_TITLES[id]}>
-          {panels[id] ?? (id === 'participants' ? <ParticipantListPanel participants={participants} /> : null)}
+          {content[id]}
         </RndWindow>
       ))}
     </div>

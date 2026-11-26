@@ -251,7 +251,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 43: TURN credential minting**
     - **Validates: Requirements 22.5**
 
-- [ ] 5. Checkpoint - Ensure all tests pass
+- [~] 5. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 - [x] 6. Implement the video pipeline
@@ -386,7 +386,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Implement `stores/layoutStore.ts` (zustand 5 with `persist` and a custom storage using `saveLayout` and `loadLayout`, key `rvr.layout`)
     - _Requirements: 21.1, 21.3, 21.4, 21.5_
 
-- [ ] 12. Checkpoint - Ensure all tests pass
+- [~] 12. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 - [x] 13. Implement session management
@@ -566,7 +566,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Commit no large media files. Store only metadata and, if small, a few extracted PNG frames. Otherwise keep media out of git and document how to re-fetch it
     - Only touch `apps/server/src/rvr_eval/curate.py`, its tests, and `apps/server/eval/**`
     - _Requirements: 24.1, 24.3, 24.4, 24.6_
-- [ ] 17. Checkpoint - Ensure all tests pass
+- [~] 17. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 - [x] 18. Add deployment configuration
@@ -613,7 +613,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Create the panels in `apps/web/src/panels`: `CallerIdDialog` (shadcn dialog with Accept and Decline and a `sonner` toast for missed calls), `PhoneBookPanel` (`react-hook-form` with a zod resolver, context menu for Call, Edit, Delete), `PicturePanel` and `TransmissionPanel` (shadcn sliders, switch, select, tabs), `TalkPanel` (scroll-area, 1000-character validation), `AudioPanel`, `LocalPanel`, and `VideoPanel` with the view-mode select and the lag, fallback, and rate-limited indicators
     - _Requirements: 3.1, 3.3, 3.4, 5.1, 6.5, 8.1, 8.2, 9.1, 9.2, 17.1, 18.1, 19.1, 19.5, 19.6, 21.5_
 
-- [ ] 20. Final checkpoint - Ensure all tests pass
+- [~] 20. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 21. Rebuild the interface to match the original CU-SeeMe
@@ -647,80 +647,80 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
   - [x] 21.6 Build the menu bar and menus
     - Create `apps/web/src/menus/menuModel.ts` (`buildMenus`) and `apps/web/src/menus/MenuBar.tsx` with the 19 px bar, the generic multicolour application icon, File, Edit, Conference, Participants, and the theme toggle item, with the ARIA menu roles and keyboard navigation from the design
     - _Requirements: 21.5, 21.7, 21.11, 21.12, 29.6, 29.7_
-  - [ ] 21.30 Rework: replace the 640 by 480 virtual desktop with the full-viewport Desktop and the new layout functions
+  - [x] 21.30 Rework: replace the 640 by 480 virtual desktop with the full-viewport Desktop and the new layout functions
     - Delete `apps/web/src/desktop/scale.ts`, the scale context, and `VirtualDesktop.tsx`. Create `apps/web/src/desktop/Desktop.tsx` (1 px checkerboard filling the viewport in CSS pixels, origin at the viewport top left, no transform, no integer scaling, `image-rendering: pixelated`) and `apps/web/src/desktop/desktopStore.ts` (Desktop_Area size from a resize observer, `MENU_BAR_HEIGHT` 20, `MIN_VIEWPORT`)
     - Remove the `scale` prop and every `toDesktop` pointer mapping from `apps/web/src/windows/RndWindow.tsx`, and use `bounds="parent"` with the desktop area. Keep the 8 px keyboard move and resize clamped to the Desktop_Area
     - In `packages/core/src/desktop.ts` drop `chooseScale`, `desktopOrigin`, `toDesktop`, `toClient`, and the `DESKTOP` constant. Add `desktopArea(viewport)`, `fitIntoView(rect, area)`, `fitLayout(layout, area)`, `MIN_VIEWPORT`, `LAYOUT_VERSION` 3, `VU_SEGMENTS`, `levelToSegments`, and the viewport-aware `cascade(n, size, area)` starting at (40, 40) with 16 px steps. Revise `defaultMacLayout` to the new grid table (local video 16,36,162,186; remote video 194,36,162,186; Audio 372,36,96,222; Chat Window 16,238,402,149; Participant List 434,238,204,82) and `windowTitle` to the fallback display name, peer id, "CU-SeeMe User" with the IP-address check `looksLikeIp`
     - Move `saveMacLayout` and `loadMacLayout` to key `rvr.layout.v3` with `LAYOUT_VERSION` 3: any stored value of another version (the earlier `rvr.layout` and `rvr.layout.v2`) is dropped and the defaults are used. Update `apps/web/src/windows/layoutStore.ts` and create `apps/web/src/windows/defaultLayout.ts` so the store applies `fitLayout` on load and on viewport resize
     - Update `apps/web/src/windows/windows.test.tsx` and `packages/core/src/desktop.test.ts` for the removed functions and the new ones
     - _Requirements: 21.3, 21.13, 21.14, 21.15, 21.16, 21.17, 21.18, 29.1, 29.2, 29.3, 29.4, 29.12, 29.13, 29.55_
-  - [ ] 21.31 Rework: fix the chrome to the measured reference images
+  - [~] 21.31 Rework: fix the chrome to the measured reference images
     - Title bar in `apps/web/src/styles/mac-chrome.css` and the tokens in `packages/core/src/theme.ts`: top edge row `#ccccff`, alternating `#eeeeee` / `#777777` pinstripe rows, bottom edge row `#a3a3d7`, then the 1 px black line. Inactive windows are flat `#eeeeee` with a `#555555` title. Regenerate `theme.generated.css` with `scripts/gen-theme-css.ts`
     - Create `apps/web/src/ui/PixelSprite.tsx` and `apps/web/src/ui/sprites.ts` (inline SVG of `<rect>` runs, `shape-rendering="crispEdges"`, fills from tokens) and `apps/web/src/ui/MacScrollbar.tsx`: System 7 scrollbar 15 px wide, `#dddddd` track with a `#777777` dot every 4 px, 1 px black borders, white thumb with 1 px black border, 15 by 15 arrow buttons with black pixel arrow glyphs, empty track in inactive windows
     - Buttons in `apps/web/src/styles/mac-controls.css`: pressed state inverts the bevel and moves the label 1 px down and right with `translate(1px, 1px)`. Create `apps/web/src/ui/DefaultButtonRing.tsx` drawing the dialog default button ring with a 3 px corner drawn as pixel steps (no `border-radius`, no antialiasing). Draw the grow box with the nested-squares glyph as a `PixelSprite` in `MacWindow.tsx`
     - Extend `apps/web/src/windows/windows.test.tsx` and `apps/web/test/theme.test.ts` with geometry checks of the title bar rows, the 15 px scrollbar, and the 13 px button height
     - _Requirements: 29.8, 29.9, 29.44, 29.45, 29.46, 29.47, 29.48, 21.9, 21.10_
-  - [ ] 21.34 Add the Demo Mode module
+  - [~] 21.34 Add the Demo Mode module
     - Create `apps/web/src/demo/seed.ts` (mulberry32 PRNG, fixed `DEMO_SEED`) and `apps/web/src/demo/demoData.ts` (`buildDemoData(seed)`: clearly fictional participants, status stats, chat lines, Phone Book entries, each carrying the demo marker and none satisfying `looksLikeIp`)
     - Create `apps/web/src/demo/testPattern.ts` (animated test-pattern canvas whose frame index is a pure function of `DemoClock` time, with `captureStream()` returning a `MediaStream` shown in both video windows) and `apps/web/src/demo/demoRestoration.ts` (`DemoRestorationClient` and `DemoClock` producing a fake restored view with fake lag and fallback)
     - Create `apps/web/src/demo/demoPhoneBook.ts` (in-memory `PhoneBookSource`, never opens IndexedDB) and `apps/web/src/demo/runtime.ts` with `createRuntime(demo)` that returns the demo equivalents and never calls the `SignalingClient` or `RestorationClient` constructors, importing the real modules lazily in the non-demo branch
     - Create `apps/web/src/stores/demoStore.ts` (`enabled` read once from `?demo=1`, `toggle()`, not persisted). Switching on hangs up any real Session and closes real signaling and restoration connections. Switching off removes all demo data from the displayed windows
     - Add unit tests `apps/web/src/demo/demo.test.ts` for determinism, the fictional marker, and the demo Phone Book not touching `fake-indexeddb`
     - _Requirements: 30.1, 30.2, 30.3, 30.5, 30.6, 30.7, 30.8, 30.9, 29.39, 29.41_
-  - [ ] 21.32 Wire the MenuBar into App with menu actions, the Demo label, and the Phone Book e2e fix
+  - [~] 21.32 Wire the MenuBar into App with menu actions, the Demo label, and the Phone Book e2e fix
     - Create `apps/web/src/menus/menuActions.ts`: a plain map from every menu id in `buildMenus` to exactly one handler, covering `file.connect` (sets `dialogStore.connectOpen`), `file.phonebook`, `file.hangup`, `demo.toggle` (calls `demoStore.toggle`), `edit.picture`, `edit.local`, `conf.transmission`, `conf.whiteboard`, the Participants window toggles, `view.*` (applies `windowsForViewMode` in the same store transaction), and `theme.toggle`. Create `apps/web/src/stores/dialogStore.ts`
     - Update `apps/web/src/menus/menuModel.ts` and `MenuBar.tsx` to show the "Demo" label while Demo Mode is on, and update `apps/web/src/app/App.tsx` to render `Desktop`, `MenuBar` with `dispatchMenuAction`, `WindowHost`, and build services through `createRuntime(demoStore.enabled)`
     - Fix the three failing Playwright tests that open the Phone Book (`apps/web/e2e/call.spec.ts` and the phone book steps in `apps/web/e2e/timing.spec.ts`) to open it through File > Phone Book...
     - Add `apps/web/src/menus/menus.test.tsx` asserting the menu id set equals the `menuActions` key set, arrow-key navigation, and Escape closing
     - _Requirements: 19.1, 21.5, 21.11, 21.12, 29.6, 29.42, 29.43, 30.3, 30.4_
-  - [ ] 21.33 Build the Connect dialog
+  - [~] 21.33 Build the Connect dialog
     - Create `apps/web/src/dialogs/ConnectDialog.tsx`: Mac modal with a single-line white text field (1 px black border) for the peer id of the other caller, a default "Connect" button drawn with `DefaultButtonRing`, and a "Cancel" button. Enter activates Connect, Escape activates Cancel, focus is trapped. Connect starts the call through `SessionManager.startCall` (the demo runtime in Demo Mode). Keep the Phone Book call action
     - Render it from `App.tsx` when `dialogStore.connectOpen` is set and add `apps/web/src/dialogs/connect.test.tsx` for Enter, Escape, the focus trap, and the Phone Book call action still working
     - _Requirements: 29.51, 29.52, 29.53, 29.54, 1.1, 2.7_
-  - [ ] 21.7 Rebuild the video window with title and two status strips from real statistics
+  - [~] 21.7 Rebuild the video window with title and two status strips from real statistics
     - Update `apps/web/src/panels/VideoPanel.tsx`: title from `windowTitle` (display name, else peer id, else "CU-SeeMe User", never an IP address), a 160 by 120 canvas with `imageSmoothingEnabled = false` and `image-rendering: pixelated` that scales nearest-neighbour with the window when the window is resized, initial outer size 162 by 186, title strip 18 px, status strip 1 (22 px) and 2 (24 px) from `statusStrips` fed by the real receive and send statistics and the Transmission_Control caps (0 for a missing value), and icon buttons for Picture Adjust and Transmission. In Demo Mode show the test-pattern stream and the demo stats
     - Both video windows are draggable and resizable inside the Desktop_Area
     - Keep the no-signal indicator, the reconnecting indicator, and the bandwidth warning, rendered with the Active_Theme
     - _Requirements: 4.1, 4.2, 4.3, 21.13, 21.19, 29.3, 29.13, 29.14, 29.15, 29.16, 29.17, 29.55_
-  - [ ] 21.8 Build the restored video window and the view-mode mapping
+  - [~] 21.8 Build the restored video window and the view-mode mapping
     - Create `apps/web/src/panels/RestoredVideoPanel.tsx` (title `windowTitle('restored')`, restored canvas, strip 2 "Lag N.Ns" or "fallback", rate-limited and unavailable indicators in strip 1, resizable with nearest-neighbour scaling) and `apps/web/src/stores/viewModeBridge.ts` that subscribes to the view mode and applies `windowsForViewMode` to `layoutStore` in one update (Authentic_Only closes the restored window, Side_By_Side opens both, Restored_Only opens the restored window and collapses the remote window). In Demo Mode the restored view comes from `DemoRestorationClient` with the fake lag and fallback
     - _Requirements: 17.1, 17.3, 17.4, 18.1, 18.2, 18.3, 18.5, 21.19, 29.18, 29.19, 29.20, 29.21, 29.22, 29.23, 30.5_
-  - [ ] 21.9 Rebuild the Audio panel
+  - [~] 21.9 Rebuild the Audio panel
     - Update `apps/web/src/panels/AudioPanel.tsx`: speaker and microphone toggle buttons, two vertical sliders with ticks +10, 0, -10, -20, -30 mapped through `dbToGain`, Talk / Push to Talk button, PTT tab, disabled Lurkers tab and next arrow with the description "Not available in this version"
     - Replace the level bars with a segmented VU meter of `VU_SEGMENTS` discrete 2 px blocks drawn with `PixelSprite`, driven by `levelToSegments` of the RMS read from an `AnalyserNode` on the real post-gain microphone source once per animation frame (input and output level still update at least 10 times per second)
     - The Talk button shows the pressed state while held by pointer or Space, and releases on pointer up, pointer cancel, blur, and key up so a lost pointer never leaves the microphone open. When PTT mode is on the microphone transmits only while held (`transmitting`)
     - Apply the output gain to the remote playback gain node and the mic gain to the microphone gain node before the LPC-10 encoder (inspect `apps/web/src/audio` and `apps/web/src/app/App.tsx` wiring for the node names), and enable the mic track only when `transmitting` is true
     - _Requirements: 5.1, 5.2, 5.3, 29.32, 29.33, 29.34, 29.35, 29.36, 29.49, 29.50_
-  - [ ] 21.10 Rebuild the Chat Window
+  - [~] 21.10 Rebuild the Chat Window
     - Update `apps/web/src/panels/TalkPanel.tsx`: pinstriped "Chat Window" content, plain "Name: message" transcript lines with the speaker name in bold (no bubbles, avatars, or timestamps) from real `chatStore` messages, `MacScrollbar` 15 px scrollbar, one-line entry at the bottom (Enter sends), Filter menu (All, Public, Private, also selects the send visibility), Reset, disabled Config with `aria-description` "Not available in this version", grow box, 1000 character validation. In Demo Mode the transcript comes from the demo chat lines
     - Add `clearView` to `apps/web/src/stores/chatStore.ts` (clears the local displayed transcript only and sets the filter to All) and a view filter field
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 29.27, 29.28, 29.29, 29.30, 29.31, 30.5_
-  - [ ] 21.11 Build the Participant List
+  - [~] 21.11 Build the Participant List
     - Create `apps/web/src/panels/ParticipantListPanel.tsx` using `participantRows`: Visible Users (N), Hidden Users (0), Lurkers (0) with disclosure triangles, one row per connected participant with video and speaker cells, alternating row colors, and the footer "N participants" ("1 participant" for one). Rows come from real participants only (Hidden Users and Lurkers are 0) and show no IP address. In Demo Mode the rows come from the demo participants
     - _Requirements: 29.24, 29.25, 29.26, 29.39, 29.55, 30.5_
-  - [ ] 21.12 Build the Reflector Message dialog and wire it to slot-full and 1008
+  - [~] 21.12 Build the Reflector Message dialog and wire it to slot-full and 1008
     - Create `apps/web/src/dialogs/ReflectorDialog.tsx` (Mac modal titled "Reflector Message", document icon, message, default OK button with `DefaultButtonRing`, focus trap, Enter activates OK) and `apps/web/src/stores/reflectorStore.ts`
     - In `apps/web/src/session/signaling-client.ts` call the store on a close with code 1008 using `reflectorMessage`, and in `apps/web/src/session/session-manager.ts` call it when the slot is full for an incoming offer (and decline that offer)
     - _Requirements: 2.5, 2.6, 2.7, 2.8_
-  - [ ] 21.13 Re-skin the Phone Book in Mac chrome
+  - [~] 21.13 Re-skin the Phone Book in Mac chrome
     - Update `apps/web/src/panels/PhoneBookPanel.tsx` to the layout of the Windows reference dialog: disabled Directory Services button, list box, New..., Remove, Edit..., Nickname group (Name, Address, disabled Send Video and Receive Video, disabled Conference ID and Password), Call, Close, disabled Help. Keep validation, IndexedDB persistence, the context menu, and the Phone Book's own Call action. Read and write contacts through the `PhoneBookSource` from `createRuntime`, so Demo Mode lists only the in-memory demo entries and never touches IndexedDB, and the list shows no IP address as a title
     - _Requirements: 19.1, 19.2, 19.3, 19.5, 19.6, 29.40, 29.41, 29.54, 30.5, 30.6_
-  - [ ] 21.14 Restyle Picture Adjust, Transmission, Local, and Whiteboard windows
+  - [~] 21.14 Restyle Picture Adjust, Transmission, Local, and Whiteboard windows
     - Update `apps/web/src/panels/PicturePanel.tsx`, `TransmissionPanel.tsx`, `LocalPanel.tsx`, `LabeledSlider.tsx`, `apps/web/src/whiteboard/WhiteboardPanel.tsx`, and `apps/web/src/whiteboard/whiteboard.css` to the Mac controls, with the Whiteboard using the light Excalidraw theme under the Classic_Theme and the dark theme under the Halloween_Theme
     - _Requirements: 8.1, 9.1, 20.2, 20.6, 21.1, 21.2, 21.5_
-  - [ ] 21.15 Wire the window host to the default grid layout
+  - [~] 21.15 Wire the window host to the default grid layout
     - Update `apps/web/src/windows/WindowHost.tsx` to render the open windows from the layout store (persisted under `rvr.layout.v3`, older layouts dropped by task 21.30), with secondary windows cascaded from (40, 40) in the viewport, and update `apps/web/src/app/App.tsx` to render `ReflectorDialog` and `ConnectDialog` next to `Desktop`, `MenuBar`, and `WindowHost`. Only the two video windows, Audio, Chat Window, and Participant List are open on first start, and every window is inside the Desktop_Area after a viewport resize
     - _Requirements: 21.1, 21.3, 21.11, 21.12, 21.13, 21.15, 21.16, 21.17, 21.18, 29.1, 29.12_
-  - [ ] 21.16 Update the existing unit and integration tests to the new interface
+  - [~] 21.16 Update the existing unit and integration tests to the new interface
     - Update `apps/web/src/windows/windows.test.tsx`, `apps/web/src/panels/panels.test.tsx`, `apps/web/src/panels/ui-defaults.test.tsx`, and the keyboard reachability, view-mode switch (within 200 ms), and phone book call tests for the new components, accessible names, and default grid layout
     - Add `apps/web/src/panels/reflector.test.tsx` and `apps/web/src/panels/chat-audio.test.tsx` covering the Reflector dialog (OK default, focus trap, slot-full and 1008 messages), the "Name: message" transcript lines, the disabled Config, Lurkers, and Config descriptions, the held Talk button staying depressed and releasing on blur, and PTT behavior. Menu tests live in `apps/web/src/menus/menus.test.tsx` (task 21.32)
     - Add `apps/web/src/demo/demo-network.test.tsx` asserting that Demo Mode makes no `fetch`, `XMLHttpRequest`, `WebSocket`, `sendBeacon`, `EventSource`, or `RTCPeerConnection` call and constructs no `SignalingClient` or `RestorationClient`
     - _Requirements: 2.5, 2.6, 2.7, 2.8, 18.3, 21.5, 21.11, 21.12, 29.27, 29.31, 29.34, 29.36, 29.50, 30.7_
-  - [ ] 21.17 Update the Playwright call tests to the new interface
+  - [~] 21.17 Update the Playwright call tests to the new interface
     - Update `apps/web/e2e/call.spec.ts` and `apps/web/e2e/timing.spec.ts` selectors to the full-viewport Desktop, the menus, and File > Connect... (no virtual desktop, no scale), and add a third-party refusal scenario that expects the "Reflector Message" dialog with "Sorry, maximum number of users exceeded."
     - Add a Playwright request-log check that `?demo=1` issues no network request beyond the static page assets
     - _Requirements: 1.3, 2.5, 26.4, 29.51, 30.2, 30.7_
-  - [ ] 21.18 Add Playwright screenshot baselines and geometry assertions
+  - [~] 21.18 Add Playwright screenshot baselines and geometry assertions
     - Add `apps/web/e2e/ui-layout.spec.ts` (Demo Mode, `?demo=1`) asserting, with `getBoundingClientRect`, the default grid window rectangles (table in the design, within 1 px) at viewports 1280 by 800 and 640 by 400, menu bar 19 px, title bar 18 px, video image 160 by 120, scrollbar 15 px, button height 13 px, the Desktop filling the viewport, every window inside the Desktop_Area, a window dragged or resized by the pointer ending within 1 px of the pointer, and a resized video window scaling its image
     - Add `apps/web/e2e/ui-visual.spec.ts` with screenshot baselines of our own UI in Demo Mode (same Demo_Data and test pattern) at 1280 by 800 and 640 by 400 in both themes, with fonts loaded (`document.fonts.ready`) and animations disabled, stored in `apps/web/e2e/__screenshots__/`. Never compare against files in `docs/ui-reference/`
     - _Requirements: 21.9, 21.15, 21.16, 29.1, 29.2, 29.4, 29.8, 29.12, 29.37, 30.9_
@@ -784,7 +784,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Property 62: Demo data is deterministic and fictional**
     - In `apps/web/src/demo/demo-data.property.test.ts`
     - **Validates: Requirements 30.5, 30.9, 29.55**
-- [ ] 22. Final checkpoint for the interface rebuild - Ensure all tests pass
+- [~] 22. Final checkpoint for the interface rebuild - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 ## Notes
 

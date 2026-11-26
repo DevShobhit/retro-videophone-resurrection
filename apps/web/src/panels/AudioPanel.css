@@ -4,7 +4,8 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 4px;
+  height: 100%;
+  padding: 4px 3px;
   background: var(--rvr-chrome);
   color: var(--rvr-chrome-text);
   font-family: var(--rvr-font-geneva);
@@ -13,10 +14,18 @@
 .rvr-audio-tabs {
   display: flex;
   gap: 2px;
+  flex: none;
 }
-.rvr-audio-tab {
+.rvr-audio-mutes {
+  display: flex;
+  gap: 4px;
+  flex: none;
+}
+.rvr-audio .rvr-audio-tab {
   flex: 1 1 auto;
-  padding: 0 2px;
+  padding: 0 1px;
+  white-space: nowrap;
+  overflow: visible;
 }
 .rvr-audio-next {
   flex: 0 0 15px;
@@ -24,7 +33,9 @@
 }
 .rvr-audio-body {
   display: flex;
+  flex: 1 1 auto;
   justify-content: space-between;
+  align-items: center;
   gap: 2px;
 }
 .rvr-audio-col {
@@ -33,18 +44,27 @@
   align-items: center;
   gap: 4px;
 }
-.rvr-audio-mute {
-  width: 30px;
+.rvr-audio .rvr-audio-mute {
+  flex: 1 1 0;
+  height: 40px;
   padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
-.rvr-audio-talk {
+.rvr-audio-mute svg {
+  display: block;
+  image-rendering: pixelated;
+}
+.rvr-audio .rvr-audio-talk {
+  flex: none;
   width: 100%;
+  height: 36px;
   padding: 0;
 }
 .rvr-audio-meters {
   display: flex;
   gap: 2px;
-  padding-top: 17px;
 }
 .rvr-vu {
   width: 6px;

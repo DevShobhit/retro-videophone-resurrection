@@ -220,6 +220,7 @@ function AppView({ runtime, phoneBookStore }: ViewProps): ReactElement {
     <>
       <StatusBar runtime={runtime} />
       <WindowHost
+        participants={participants.map((id) => ({ id, displayName: peerName, transmittingAudio: false }))}
         titles={{
           video: windowTitle('local', { peerId: selfId }),
           remote: windowTitle('remote', { displayName: peerName, peerId: participants[0] ?? null }),

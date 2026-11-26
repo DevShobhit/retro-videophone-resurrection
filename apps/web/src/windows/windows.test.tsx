@@ -6,7 +6,6 @@ import {
   desktopArea,
   saveMacLayout,
 } from '@rvr/core/desktop';
-import { LAYOUT_STORAGE_KEY, saveLayout, DEFAULT_LAYOUT } from '@rvr/core/theme';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import fc from 'fast-check';
 import { readFileSync } from 'node:fs';
@@ -236,7 +235,7 @@ describe('layout persistence and migration', () => {
 
   it('drops the older layout keys and versions and uses defaults', async () => {
     expect(MAC_LAYOUT_STORAGE_KEY).toBe('rvr.layout.v3');
-    localStorage.setItem(LAYOUT_STORAGE_KEY, saveLayout({ ...DEFAULT_LAYOUT }));
+    localStorage.setItem('rvr.layout', JSON.stringify({ video: { x: 5, y: 5, width: 300, height: 300 } }));
     localStorage.setItem('rvr.layout.v2', JSON.stringify({ version: 2, layout: {}, open: ['audio'] }));
     await useLayoutStore.persist.rehydrate();
     for (const k of LEGACY_LAYOUT_KEYS) expect(localStorage.getItem(k)).toBeNull();

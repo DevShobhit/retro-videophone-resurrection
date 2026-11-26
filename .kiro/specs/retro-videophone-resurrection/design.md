@@ -1514,6 +1514,131 @@ apps/web/src/
 - **State.** Zustand stores hold UI state only. Core logic stays in `packages/core`. `layoutStore` (window layout), `sessionStore` (Session state, ICE, reconnecting flag), `settingsStore` (Color_Mode, Compression_Profile, picture, transmission, volume, mute, View_Mode), `chatStore`, `phoneBookStore` (mirrors IndexedDB through `idb`), `restorationStore` (controller state, lag, indicators). Tests set store state directly and render panels with Testing Library.
 - **Accessibility.** Radix primitives supply focus management, roles, and keyboard handling. Skin tokens keep a 4.5:1 text contrast ratio (21.6), and the focus ring is a 2 px high-contrast outline.
 
+### Faithful CU-SeeMe interface (Requirements 2.5 to 2.8, 21, 29)
+
+This section supersedes the "Skin" and "Windows" bullets and the eight-window default layout in "Layout persistence and theme" and "UI component structure" wherever they conflict. Window ids, the `rvr.layout` persistence idea, `contrastRatio`, and `TEXT_PAIRS` stay. The authoritative visual rules, measured values, and file layout are in `.kiro/steering/ui.md`. Reference screenshots stay in the git-ignored `docs/ui-reference/` and are used only for measuring.
+
+**User decisions recorded verbatim.**
+
+1. Theme: faithful 1990s gray Mac look is the DEFAULT; the Halloween palette becomes an optional theme toggle (a menu item) using the same layout and chrome. Contrast (text pairs >= 4.5:1) and visible focus must hold in BOTH themes.
+2. Platform: Macintosh System 7-era look (checkerboard desktop, top menu bar, pinstriped title bars, close box at left, zoom box at right, grow box at lower right). Not Windows.
+3. Layout: two video windows like cortland-cu-bj.JPG (v1 is two-party). The local and remote windows are titled with the participant display name, falling back to "CU-SeeMe User". When a third party is refused (slot full, Requirement 2) or the signaling server refuses the connection (1008 duplicate id / origin), show a Mac modal dialog titled "Reflector Message" with a document icon, the message "Sorry, maximum number of users exceeded." (or the specific refusal reason for 1008), and a default "OK" button with a double border.
+4. Content: REAL DATA ONLY. No canned names, chat lines, desktop icons or historic directory entries anywhere. Status strips show real fps/kbps/cap values; the Participant List shows real participants (Visible Users = connected participants, Hidden Users and Lurkers counts are 0 in v1) and the real total in the footer; the Chat Window shows real messages. The Finder "Hard Disk" window and desktop icons in the umich screenshot are part of the OS, not CU-SeeMe: omit them. Do not use the Apple logo in the menu bar; use a small generic multicolour application icon instead.
+5. Sizing: a fixed virtual desktop rendered at 1x pixel sizes (640x480, sized so the cortland layout fits with the menu bar), scaled up by a whole-number factor with nearest-neighbour scaling (image-rendering: pixelated / crisp-edges, no fractional scale, no antialiased text) to fit the browser, centred with the checkerboard around it if needed. Default window positions and sizes match the cortland layout mapped onto that desktop; windows stay draggable (react-rnd), keyboard-movable, and the layout persists (Requirement 21). Pointer coordinates must be mapped back through the scale factor.
+6. Reference images may be used locally for measurement and visual comparison but are never committed (docs/ui-reference/ is git-ignored). Fonts must be open-licensed bitmap look-alikes of Chicago (titles, menus, buttons) and Geneva 9 (body); the current Kenney Pixel font is rejected by Chromium (cmap error) and must be replaced. Font files must have their licence recorded; if no suitable open-licensed font file is available offline, the implementer must stop and ask the user rather than invent or download without approval.
+7. Features the originals do not show (restored-view comparison and lag readout, whiteboard, Picture Adjust, Transmission control, Local window controls, Phone Book) become separate classic windows with the same chrome, opened from the menus (File, Edit, Conference, Participants, plus the theme toggle). Only the reference windows open by default (two video windows, Audio, Chat Window, Participant List). The restored view appears as an additional video window titled with the participant name plus " (Restored)", showing its lag ("Lag 2.4s" / "fallback") in its status strip. Keep Requirement 18 semantics: Authentic_Only = restored window closed; Side_By_Side = remote authentic and restored windows both open; Restored_Only = restored window open and the remote authentic window collapsed. The view-mode switch must still complete within 200 ms.
+
+**Pure core (in `packages/core/src/theme.ts` and `packages/core/src/desktop.ts`).**
+
+```typescript
+const DESKTOP = { width: 640, height: 480 } as const;
+const MENU_BAR_HEIGHT = 20;                       // 19 px bar + 1 px black line
+type ThemeId = 'classic' | 'halloween';
+type MacWindowId = WindowId | 'restored' | 'participants';   // adds to the eight existing ids
+interface MacRect { x: number; y: number; width: number; height: number; collapsed: boolean }
+
+declare function chooseScale(viewportW: number, viewportH: number): number;      // integer >= 1
+declare function desktopOrigin(viewportW: number, viewportH: number, scale: number): { x: number; y: number };
+declare function toDesktop(clientX: number, clientY: number, origin: { x: number; y: number }, scale: number): { x: number; y: number };
+declare function toClient(dx: number, dy: number, origin: { x: number; y: number }, scale: number): { x: number; y: number };
+declare function defaultMacLayout(): Record<MacWindowId, MacRect>;
+declare function cascade(n: number, size: { width: number; height: number }): { x: number; y: number };
+declare function windowsForViewMode(mode: ViewMode, open: ReadonlySet<MacWindowId>): { open: ReadonlySet<MacWindowId>; collapsed: ReadonlySet<MacWindowId> };
+declare function statusStrips(s: StripStats): { strip1: string; strip2: string };
+declare function windowTitle(kind: 'local' | 'remote' | 'restored', displayName: string | null): string;
+declare function participantRows(participants: ReadonlyArray<ParticipantInfo>): ParticipantListModel;
+declare function filterChat(msgs: ReadonlyArray<ChatMessage>, filter: 'all' | 'public' | 'private'): ChatMessage[];
+declare function dbToGain(db: number): number;       // -30 dB and below -> 0, else 10^(db/20), db clamped to [-30, 10]
+declare function reflectorMessage(r: { kind: 'slot_full' } | { kind: 'closed'; code: number; reason: string }): string | null;
+```
+
+```text
+FUNCTION chooseScale(vw, vh) -> Int:
+  RETURN max(1, floor(min(vw / 640, vh / 480)))
+
+FUNCTION desktopOrigin(vw, vh, s) -> Point:
+  RETURN (floor((vw - 640*s) / 2), floor((vh - 480*s) / 2))     // may be negative only when the viewport is smaller than 640x480
+
+FUNCTION toDesktop(cx, cy, o, s) -> Point:  RETURN ((cx - o.x) / s, (cy - o.y) / s)
+FUNCTION toClient(dx, dy, o, s) -> Point:   RETURN (dx * s + o.x, dy * s + o.y)
+
+FUNCTION windowsForViewMode(mode, open) -> (open', collapsed):
+  Authentic_Only: open' = open MINUS {restored};            collapsed = {}
+  Side_By_Side:   open' = open UNION {remote, restored};     collapsed = {}
+  Restored_Only:  open' = open UNION {remote, restored};     collapsed = {remote}
+
+FUNCTION statusStrips(s) -> (strip1, strip2):
+  strip1 = fmtFps(s.fps) + " fps  *" + s.state + "*  (" + s.fpsCap + " cap)"   // fmtFps(0.5) = ".5", fmtFps(0)= "0", fmtFps(12) = "12"
+  strip2 = "Receiving:  " + round(s.kbps) + " Kbps(" + s.kbpsCap + " cap)"
+  // restored window strip 2 is "Lag " + lag.toFixed(1) + "s" or "fallback" instead of the Receiving text
+```
+
+`fps`, `kbps`, and the connection state come from the existing receive statistics (`getStats` via `SessionManager`) and the caps from `settingsStore` transmission values. A missing statistic is `0`.
+
+**Virtual desktop scaler.** `desktop/VirtualDesktop.tsx` renders a 640 by 480 `div` with the checkerboard background (`background-image` generated from a 2 by 2 px data URI of `#a0a0a0` and `#606060`, `image-rendering: pixelated`). A `ResizeObserver` on `window` feeds `chooseScale`, and the root gets `transform: scale(n)` with `transform-origin: 0 0` at the pixel position from `desktopOrigin`. The page behind it uses the same checkerboard so the area around the desktop is checkered. Fractional scales never occur because `n` is an integer. When the viewport is smaller than 640 by 480 the scale is 1 and the page scrolls. The scale and origin are provided by a React context. `react-rnd` receives `scale={n}` so drag and resize deltas are divided by `n`, and any code that reads `PointerEvent.clientX/Y` (menus, slider drags, keyboard-less pointer hit tests) calls `toDesktop`. Canvases set `imageSmoothingEnabled = false`.
+
+**Mac window chrome.** `windows/MacWindow.tsx` is a presentational component over `RndWindow`: props `title`, `active`, `resizable`, `collapsed`, `onClose`, `onZoom`, and children. It renders the 1 px black outline, the 18 px title bar (pinstripes are a 1 by 2 px `data:` PNG tile repeated vertically, with no gradient), a title plate in the Chicago-role font, an 11 by 11 close box at the left, an 11 by 11 zoom box at the right, and a 15 by 15 grow box when `resizable`. Title bar, close box, and zoom box are focusable buttons with accessible names ("Close <title>", "Zoom <title>"). The keyboard move (8 px) and resize (Shift) of the existing `RndWindow` stay. `RndWindow` clamps every window inside the desktop. The zoom box toggles `collapsed` for fixed-size windows (no grow box) and toggles between default and previous rect for resizable ones. Z-order and active state come from `layoutStore.order`.
+
+**Layout store.** `layoutStore` keeps `layout: Record<MacWindowId, MacRect>`, `open: MacWindowId[]`, and `order`. The persisted key becomes `rvr.layout.v2` with `{ version: 2, layout, open }`. On load, a missing key or an old `rvr.layout` value (version 1, pixel layout of the earlier look) is ignored and the defaults are used. `defaultMacLayout()` returns the table below, and the existing `saveLayout` and `loadLayout` round trip (Property 35) is kept for the version 2 shape through new `saveMacLayout` and `loadMacLayout`.
+
+| Window | x | y | width | height | Open by default |
+| --- | --- | --- | --- | --- | --- |
+| video (local, left) | 156 | 48 | 162 | 186 | yes |
+| remote video (right) | 397 | 58 | 162 | 186 | yes |
+| audio | 52 | 187 | 96 | 222 | yes |
+| talk (Chat Window) | 181 | 252 | 402 | 149 | yes |
+| participants | 331 | 292 | 204 | 82 | yes |
+| restored | 478 | 48 | 162 | 186 | no |
+| phonebook | cascade | cascade | 260 | 300 | no |
+| picture, transmission, local, whiteboard | cascade | cascade | per window | per window | no |
+
+The cortland coordinates map to the desktop with the offset (48, 44). The local window id stays `video` for the left window and `local` is the Local controls window, so existing ids are not renamed. A new id `remote` is added to `MacWindowId` for the right video window. Measured values and the tolerance are in the steering file. Not measured: the exact red level-bar color and the icon glyph shapes of the Participant List (the implementer draws them as 1-bit sprites from the umich screenshot at native size), and the Chat Window grow box glyph.
+
+**Menu bar and menu model.** `menus/menuModel.ts` is pure data: `Menu = { id, label, items: MenuItem[] }`, `MenuItem = { id, label, kind: 'action' | 'checkbox' | 'radio' | 'separator', checked?, disabled?, shortcut? }`. A pure function `buildMenus(state)` derives the items from application state, so tests need no DOM.
+
+| Menu | Items |
+| --- | --- |
+| (app icon) | decorative generic multicolour icon, no menu |
+| File | Phone Book..., Hang Up (disabled unless a Session exists) |
+| Edit | Picture Adjust..., Local Window... |
+| Conference | Transmission Control..., Whiteboard..., View mode radio items Authentic Only, Side By Side, Restored Only (disabled except Authentic Only when restoration is disabled), Matched Frame checkbox |
+| Participants | checkbox items for Video windows, Audio, Chat Window, Participant List, and Restored Window, showing which windows are open |
+| right edge | Theme item, label "Theme: Classic" or "Theme: Halloween", toggles on activation |
+
+`menus/MenuBar.tsx` renders the 19 px bar. Menus open on pointer press and on Enter, Space, or Down Arrow, follow Left/Right/Up/Down, close on Escape, use `role="menubar"`, `menu`, `menuitem`, `menuitemcheckbox`, and `menuitemradio`, and a roving tabindex. Activating a window item calls `layoutStore.open(id)` (which also focuses it), and activating a view mode item calls `settingsStore.setViewMode`, which applies `windowsForViewMode` in the same store transaction so the visible result changes in one render (Requirement 18.3 and 29.23 within 200 ms).
+
+**Reference windows.**
+
+- *Video window (`VideoPanel`).* Title strip with `windowTitle`. A 160 by 120 canvas. Status strip 1 (22 px) holds two 16 px icon buttons (picture adjust, transmission) as in the reference and the text from `statusStrips().strip1`. Status strip 2 (24 px) holds `strip2`. The local window shows outgoing statistics (frame rate and bitrate measured by `TransmissionPanel`'s existing probe) and the remote window shows incoming statistics. The text uses the Geneva-role font at 9 px.
+- *Restored window.* Same structure, title `windowTitle('restored')`, canvas fed by the restored pane of the composer from task 15. Strip 2 shows `Lag 2.4s` from `restorationStore.lag` rounded to one decimal, or `fallback` when the restored pane shows the Authentic_Signal, and the rate-limited and unavailable indicators from task 19.6 move into strip 1 text. It is created and destroyed by `windowsForViewMode`.
+- *Audio panel (`AudioPanel`).* 96 by 222. A speaker button and a microphone button (toggle buttons, `aria-pressed`) above two vertical `role="slider"` controls with tick labels +10, 0, -10, -20, -30 (`aria-valuemin=-30`, `aria-valuemax=10`, `aria-valuenow` in dB, arrow keys step 1 dB, Page keys step 10 dB). The speaker slider writes `settingsStore.outputGainDb`, applied to the remote playback `GainNode` with `dbToGain`. The mic slider writes `micGainDb`, applied to the microphone `GainNode` before the LPC-10 encoder. The existing `volume` and `muted` fields are derived (`volume = min(1, dbToGain(outputGainDb))`) so the Requirement 5 tests keep working. Below: a "Push to Talk" button, and a tab row "PTT | Lurkers | >". The PTT tab toggles `pttMode`. With `pttMode` on, the microphone track is enabled only while the Push to Talk button is pressed with the pointer or held with the Space key. With it off, the button is disabled with an accessible description. The Lurkers tab and the arrow are disabled with the description "Not available in this version". The input and output level meters from Requirement 5.1 are drawn inside the slider tracks as 1 px bars.
+- *Chat Window (`TalkPanel` presented as the Chat Window).* 402 by 149. Pinstriped title "Chat Window". Transcript with Geneva 9, bold sender name followed by a colon and the text, real `chatStore` messages passed through `filterChat`. A 15 px scrollbar built from a native scroller with `scrollbar-width: none` and a custom `role="scrollbar"` column so the arrow buttons and the dotted thumb match the reference. A divider and the entry area (a single-line text input that grows to the entry area, with the same 15 px arrow strip, which scrolls the entry). Bottom row: Filter (35 px), Reset (36 px), Config (38 px), 13 px high, and the grow box. Filter opens a three-item menu (All, Public, Private) with the same menu component. The send visibility follows the filter (Requirement 29.29). Reset calls `chatStore.clearView()` which clears only the local displayed transcript. Config is disabled with `aria-describedby` pointing at the text "Not available in this version". The 1000 character limit (Requirement 6.5) stays in the entry validation.
+- *Participant List (`ParticipantListPanel`).* 204 by 82 in the default layout and resizable. Rows are built by `participantRows`: a header "Visible Users (N)" with a disclosure triangle (a `button` with `aria-expanded`), followed by one row per connected participant (local and remote), then "Hidden Users (0)" and "Lurkers (0)" headers with no rows, then the footer "N participants" ("1 participant" for one). Each row has the video icon cell, the speaker cell (lit while that participant is transmitting audio, from the existing level meter), and the display name. Rows alternate `#cccccc` and `#dddddd`. Hidden and lurker groups are always empty in v1 because the data model has no such state.
+
+**Reflector Message dialog.** `panels/ReflectorDialog.tsx` is a Radix `AlertDialog` (modal, focus trapped) in Mac chrome: a title bar "Reflector Message", a 32 by 32 document icon, the message text, and an "OK" button with a second square outline (double border). Enter activates OK. A zustand `reflectorStore` holds the current message. `reflectorMessage` maps `{ kind: 'slot_full' }` to "Sorry, maximum number of users exceeded." and a 1008 close to the reason string the Signaling_Server sent (or, when the reason is empty, "The reflector refused the connection."). Other close codes produce `null` and keep the existing reconnect handling. The signaling client calls the store when the WebSocket closes with code 1008, and `SessionManager` calls it when `addSlot` returns `SLOT_FULL` for an incoming offer (the offer is declined). The existing `CallerIdDialog` and `sonner` toasts stay for incoming calls and missed calls but use the same chrome.
+
+**Phone Book in Mac chrome.** `PhoneBookPanel` keeps its store, validation, and IndexedDB logic and changes only the structure to the layout of the Windows reference dialog: a "Directory Services" button (disabled in v1), a list box with a Mac scrollbar, buttons New..., Remove, Edit... under the list, a "Nickname" group on the right with Name (read-only text), Address (text input), Send Video and Receive Video checkboxes, Conference ID and Password inputs, and the buttons Call, Close, Help at the bottom. Directory Services, Send Video, Receive Video, Conference ID, Password, and Help are present and disabled with a description, because the contact model of Requirement 19 stores name and address only. New... and Edit... open the existing add and edit form as a Mac dialog. Windows chrome is never reproduced.
+
+**Secondary windows.** `WindowHost` renders every id in `layoutStore.open`. Picture Adjust, Transmission Control, Local, Whiteboard, and Phone Book are lazy per window (the Whiteboard keeps its Excalidraw lazy import, Requirements 20.7 and 20.8). Their content components keep their logic and are restyled to the same control set (13 px buttons, Mac checkboxes and radio buttons, Mac sliders), with no shadcn default radius. Opening happens through the menu model (Requirement 21.11). New windows get `cascade(n)` positions clamped inside the desktop.
+
+**Themes.** `packages/core/src/theme.ts` exports `THEMES: Record<ThemeId, Record<ThemeColorToken, string>>` and `TEXT_PAIR_TOKENS` per theme. Token names are shared, so a theme change swaps CSS variable values on the `html` element through a `data-theme` attribute and changes no geometry. Classic values (measured): desktop `#a0a0a0` and `#606060`, menu bar `#ffffff`, text `#000000`, panel face `#cccccc`, light bevel `#dddddd`, stripe light `#eeeeee`, highlight `#ffffff`, stripe and shadow `#777777`, dark edge `#555555`, icon shadow `#666666`, icon navy `#333366`, selection `#ccccff`, selection shade `#a3a3d7`, inactive title text `#555555`, focus ring `#000000` with a 2 px `#ffffff` inner line. Halloween keeps its existing tokens (`THEME_COLORS`: background `#0a0a0f`, surface `#16121f`, orange `#ff7a1a`, purple `#b794f6`, green `#39ff14`, focus ring `#ffd400`) applied to the same roles: desktop checker `#0a0a0f` and `#16121f`, panel face `#16121f` with text `#f2eee6`, title stripes purple on `#4b1d7a`, selection `#4b1d7a`. Every pair is listed in `TEXT_PAIR_TOKENS` for its theme, and the focus ring contrast against the adjacent surface is checked at 3:1 or higher. The theme id is stored in `settingsStore.theme`. `scripts/gen-theme-css.ts` writes both token sets into `theme.generated.css` under `:root[data-theme="classic"]` and `:root[data-theme="halloween"]`. The Excalidraw whiteboard uses its light theme with Classic tokens and the dark theme with Halloween tokens.
+
+**Font plan.** Two font families are declared in `skin.css` with `@font-face`: `RvrChicago` (Chicago role, 12 px, menus, titles, buttons) and `RvrGeneva` (Geneva role, 9 px, body text), from open-licensed bitmap-style font files placed in `apps/web/src/assets/fonts/` and recorded in its `README.md` with source URL and licence. Rules: integer pixel sizes only, `font-smooth: never`, `-webkit-font-smoothing: none`, `text-rendering: optimizeSpeed`, `font-display: block`, and `document.fonts.ready` awaited by the e2e fixture. Kenney Pixel (`kenpixel.ttf`) is removed because Chromium rejects it (cmap error). No font file is invented or downloaded without the user's approval: if the implementer cannot find suitable open-licensed files that are already available offline, the font task stops and asks the user. A unit test loads each declared family through `FontFace` in Playwright and asserts `status === 'loaded'`, and a licence test asserts that each file in the fonts directory has an entry in the README.
+
+**Visual verification approach.** The references are never compared pixel by pixel because their content differs. Playwright (Chromium with fake media and a fixed test pattern) takes baseline screenshots of our own UI at 1x (viewport 640 by 480) and at 2x (viewport 1280 by 960), in both themes, with fonts loaded and animations disabled, and asserts geometry with `getBoundingClientRect` against the default layout table and the measured chrome sizes (menu bar 19 px, title bar 18 px, video 160 by 120, scrollbar 15 px, buttons 13 px high) with a tolerance of 1 px. Pure-function properties cover scale, mapping, layout, view-mode mapping, status text, and contrast.
+
+**Component structure additions.**
+
+```text
+apps/web/src/
+  desktop/VirtualDesktop.tsx, scale.ts
+  windows/MacWindow.tsx, defaultLayout.ts        (RndWindow, WindowHost, layoutStore extended)
+  menus/MenuBar.tsx, menuModel.ts
+  panels/ParticipantListPanel.tsx, ReflectorDialog.tsx   (other panels restyled in place)
+  stores/reflectorStore.ts                        (settingsStore gains theme, outputGainDb, micGainDb, pttMode)
+packages/core/src/desktop.ts                      (pure functions above)
+```
+
 ### Evaluation_Harness (Requirements 24, 25)
 
 The harness is the `rvr_eval` package in the `apps/server` uv project. It is installed with the `eval` extra (`uv sync --extra eval`) and run as `uv run python -m rvr_eval ...`. It imports `SlidingWindowRateLimiter`, `Clock`, `ManualClock`, and the provider runnables from `rvr_server`, so the harness and the proxy share one limiter and one Restoration_Adapter contract. Dataset metadata is validated with pydantic models.
@@ -2135,3 +2260,91 @@ For any set of environment variables, `tracing_issues` reports exactly the varia
 **Validates: Requirements 14.8, 14.9, 14.10**
 
 **Test location:** Python, pytest and Hypothesis, `apps/server/tests/restoration`
+
+### Property 48: Integer scale is the largest that fits
+
+For any viewport width and height, `chooseScale` returns an integer n of at least 1, and when the viewport is at least 640 by 480, `640*n` is at most the width and `480*n` is at most the height, and n+1 does not fit. For any viewport, the origin from `desktopOrigin` centers the scaled desktop to within 1 pixel on both axes.
+
+**Validates: Requirements 29.1, 29.2, 29.3**
+
+**Test location:** TypeScript, fast-check, `packages/core`
+
+### Property 49: Pointer mapping round trip
+
+For any integer scale n of at least 1, any origin, and any desktop point, `toDesktop(toClient(p))` equals p, and for any client point, `toClient(toDesktop(c))` equals c, both to within floating-point tolerance of 1e-9. For any drag of a window by a client delta (dx, dy), the window moves by (dx / n, dy / n) desktop pixels.
+
+**Validates: Requirements 29.4**
+
+**Test location:** TypeScript, fast-check, `packages/core`
+
+### Property 50: Default layout fits the desktop
+
+For any window id in `defaultMacLayout()` and any cascade index, the rectangle lies fully inside the desktop below the menu bar (x at least 0, y at least 20, x+width at most 640, y+height at most 480), the five default-open windows match the default table, and for any saved layout, `loadMacLayout(saveMacLayout(l))` equals l, while an old `rvr.layout` value yields the defaults.
+
+**Validates: Requirements 21.3, 21.4, 29.12**
+
+**Test location:** TypeScript, fast-check, `packages/core`
+
+### Property 51: Both themes meet contrast and share geometry
+
+For any theme in {classic, halloween} and any foreground and background token pair listed in that theme's `TEXT_PAIR_TOKENS`, the contrast ratio is at least 4.5, and the focus ring token has a contrast ratio of at least 3 against each surface token it can touch. For any two themes and any layout, switching the theme leaves every window rectangle, the open set, and the scale unchanged.
+
+**Validates: Requirements 21.6, 21.7, 21.9, 21.10**
+
+**Test location:** TypeScript, fast-check, `packages/core` and `apps/web`
+
+### Property 52: Status strip text is derived from real statistics
+
+For any non-negative frame rate, bitrate, caps, and connection state, `statusStrips` returns strip 1 equal to the formatted frame rate, the state in asterisks, and the frame rate cap, and strip 2 equal to the rounded bitrate and the bitrate cap, and contains no value that was not an input. For any missing statistic, the text shows 0 for that value. For any lag value or fallback flag, the restored strip 2 shows "Lag" with the lag rounded to one decimal, or "fallback" when the flag is set.
+
+**Validates: Requirements 29.15, 29.16, 29.17, 29.18, 17.1, 17.4**
+
+**Test location:** TypeScript, fast-check, `packages/core`
+
+### Property 53: View mode determines the window set
+
+For any View_Mode, any initial set of open windows, and any restoration setting, `windowsForViewMode` returns a restored window that is open exactly when the mode is Side_By_Side or Restored_Only, a remote video window that is open in every mode, and a remote video window that is collapsed exactly when the mode is Restored_Only. Applying the same mode twice gives the same result as applying it once.
+
+**Validates: Requirements 18.1, 18.3, 29.20, 29.21, 29.22, 29.23**
+
+**Test location:** TypeScript, fast-check, `packages/core`
+
+### Property 54: Window titles and participant list come from real participants
+
+For any display name, `windowTitle` returns the trimmed name, or "CU-SeeMe User" when the name is null or blank, and for the restored window appends " (Restored)". For any list of connected participants, `participantRows` returns one row per participant in the Visible Users group with a header count equal to the list length, Hidden Users and Lurkers counts of 0, a footer equal to "N participants" (or "1 participant" for one), and no row whose name is absent from the input.
+
+**Validates: Requirements 29.13, 29.19, 29.24, 29.25, 29.26, 29.39**
+
+**Test location:** TypeScript, fast-check, `packages/core`
+
+### Property 55: Chat filter and send visibility
+
+For any list of chat messages and any filter in {all, public, private}, `filterChat` returns exactly the messages whose visibility matches the filter (all messages for all) in their original order, and the send visibility is private only when the filter is private.
+
+**Validates: Requirements 29.27, 29.28, 29.29, 6.1, 6.2**
+
+**Test location:** TypeScript, fast-check, `packages/core`
+
+### Property 56: Audio gain mapping
+
+For any slider value in dB, `dbToGain` returns 0 at -30 dB and below, 1 at 0 dB, a value of at most 10^(10/20) for any input, and is non-decreasing in dB. For any dB value outside [-30, 10], the stored slider value is clamped into that range. For any PTT mode, button-held flag, and mute flag, the microphone is transmitting exactly when it is not muted and (PTT mode is off or the button is held).
+
+**Validates: Requirements 29.33, 29.34, 5.2, 5.3**
+
+**Test location:** TypeScript, fast-check, `packages/core`
+
+### Property 57: Zoom toggle round trip
+
+For any window rectangle and any default rectangle, activating the zoom control twice returns the rectangle and the collapsed flag to their original values, and a collapsed fixed-size window has a height equal to the title bar height.
+
+**Validates: Requirements 29.10, 29.11**
+
+**Test location:** TypeScript, fast-check, `packages/core`
+
+### Property 58: Reflector message selection
+
+For any refusal event, `reflectorMessage` returns "Sorry, maximum number of users exceeded." for a slot-full refusal, returns the received reason for a close with code 1008 and a non-empty reason, returns a fixed fallback message for code 1008 with an empty reason, and returns null for every other close code.
+
+**Validates: Requirements 2.5, 2.6**
+
+**Test location:** TypeScript, fast-check, `packages/core`

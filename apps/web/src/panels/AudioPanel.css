@@ -5,7 +5,7 @@
   flex-direction: column;
   gap: 4px;
   height: 100%;
-  padding: 4px 3px;
+  padding: 4px 3px 15px;
   background: var(--rvr-chrome);
   color: var(--rvr-chrome-text);
   font-family: var(--rvr-font-geneva);
@@ -46,7 +46,7 @@
 }
 .rvr-audio .rvr-audio-mute {
   flex: 1 1 0;
-  height: 40px;
+  height: 34px;
   padding: 0;
   display: flex;
   align-items: center;
@@ -59,7 +59,7 @@
 .rvr-audio .rvr-audio-talk {
   flex: none;
   width: 100%;
-  height: 36px;
+  height: 30px;
   padding: 0;
 }
 .rvr-audio-meters {

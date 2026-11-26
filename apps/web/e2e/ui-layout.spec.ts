@@ -49,13 +49,14 @@ for (const vp of VIEWPORTS) {
     });
 
     test('default grid rectangles match the design table', async ({ page }) => {
+      test.skip(vp.width < 766, 'viewports below 766x403 use fit-into-view');
       for (const key of WINDOW_KEYS) {
         nearBox(await rectOf(win(page, key)), DEFAULT_RECTS[key], `window ${key}`);
       }
     });
 
     test('default windows do not overlap at a large viewport', async ({ page }) => {
-      test.skip(vp.width < 1000, 'small viewports use fit-into-view');
+      test.skip(vp.width < 766, 'small viewports use fit-into-view');
       const rects = new Map<string, Box>();
       for (const key of WINDOW_KEYS) rects.set(key, await rectOf(win(page, key)));
       for (const a of WINDOW_KEYS) {
@@ -96,6 +97,17 @@ for (const vp of VIEWPORTS) {
         }, `${key} video image`);
         near((await rectOf(w.getByTestId('video-strip-1'))).height, 22, `${key} strip 1`);
         near((await rectOf(w.getByTestId('video-strip-2'))).height, 24, `${key} strip 2`);
+        for (const strip of ['video-strip-1', 'video-strip-2']) {
+          const clipped = await w.getByTestId(strip).evaluate((el) => el.scrollWidth > el.clientWidth);
+          expect(clipped, `${key} ${strip} text is clipped`).toBe(false);
+        }
+        const grow = await rectOf(w.locator('.rvr-grow-box'));
+        for (const line of await w.getByTestId('video-strip-2').locator('.rvr-video-strip-line').all()) {
+          const l = await rectOf(line);
+          const overlaps = l.x + l.width > grow.x + TOL && l.y + l.height > grow.y + TOL;
+          expect(overlaps, `${key} strip 2 text is covered by the grow box`).toBe(false);
+        }
+        near(grow.width, 15, `${key} grow box width`);
       }
       const bar = await rectOf(win(page, 'talk').locator('.rvr-scrollbar'));
       near(bar.width, 15, 'scrollbar width');

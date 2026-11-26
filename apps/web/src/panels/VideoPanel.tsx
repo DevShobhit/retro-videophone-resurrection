@@ -148,6 +148,10 @@ export function VideoPanel({
     direction,
     ...(restored ? { restored } : {}),
   });
+  // The rate text is wider than the 160 px strip, so it breaks before the cap. The second line is short
+  // and ends before the grow box; textContent stays the one-line text.
+  const cut = strips.strip2.indexOf('(');
+  const strip2Lines = cut > 0 ? [strips.strip2.slice(0, cut), strips.strip2.slice(cut)] : [strips.strip2];
   const name = direction === 'sending' ? 'Local' : 'Remote';
   return (
     <div className="rvr-video" data-direction={direction}>
@@ -190,7 +194,13 @@ export function VideoPanel({
         <div className="rvr-video-strip-text">{strips.strip1}</div>
       </div>
       <div className="rvr-video-strip rvr-video-strip2" data-testid="video-strip-2">
-        <span className="rvr-video-strip-text">{strips.strip2}</span>
+        <span className="rvr-video-strip-text">
+          {strip2Lines.map((line) => (
+            <span key={line} className="rvr-video-strip-line">
+              {line}
+            </span>
+          ))}
+        </span>
       </div>
     </div>
   );

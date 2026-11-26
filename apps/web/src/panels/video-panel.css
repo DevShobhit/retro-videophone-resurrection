@@ -86,13 +86,19 @@
 .rvr-video-strip1 .rvr-video-strip-text {
   line-height: 9px;
 }
-/* Strip 2 keeps the right 17 px free so the 15 px grow box never covers the text. */
+/* Strip 2: the text sits in the top 9 px, above the 15 px grow box that fills the lower right
+   corner of the strip, so the box never covers the text and the text is never clipped. */
 .rvr-video-strip2 {
+  align-items: flex-start;
   justify-content: flex-start;
-  padding: 0 17px 0 3px;
+  padding: 1px 0 0 2px;
+}
+.rvr-video-strip-line {
+  display: block;
 }
 .rvr-video-strip2 .rvr-video-strip-text {
   text-align: left;
+  line-height: 9px;
 }
 .rvr-video-alert {
   position: absolute;

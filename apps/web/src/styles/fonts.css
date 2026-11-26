@@ -1,0 +1,28 @@
+/* Bitmap-look fonts. Both families are Pixel Operator (CC0 1.0), see ../assets/fonts/README.md.
+   RvrChicago fills the Chicago role (titles, menus, buttons) and is crisp at 16 px only.
+   RvrGeneva fills the Geneva 9 role (transcript, strips, rows) and is crisp at 8 px only. */
+@font-face {
+  font-family: 'RvrChicago';
+  src: url('../assets/fonts/PixelOperator.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'RvrGeneva';
+  src: url('../assets/fonts/PixelOperator8.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'RvrGeneva';
+  src: url('../assets/fonts/PixelOperator8-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+:root {
+  --rvr-chicago-size: 16px;
+  --rvr-geneva-size: 8px;
+}

@@ -31,5 +31,5 @@ Everything uses 127.0.0.1. `buildIceServers` falls back to `stun:stun.l.google.c
 ## Notes
 
 - Windows in the default layout overlap at the default viewport, so the spec sends chat with Enter instead of clicking Send.
-- Chromium logs `Failed to decode downloaded font: kenpixel-*.ttf` (`cmap: Range glyph reference too high`). The font file is invalid and the browser falls back to another font. The test does not depend on it.
+- Task 21.1 replaced the font that Chromium rejected (`cmap: Range glyph reference too high`) with Pixel Operator.
 - Failure traces are written to `apps/web/dist/e2e-results`.

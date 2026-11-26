@@ -1,0 +1,64 @@
+/* Mac modal dialog shell. Theme tokens only, square corners, no blur, no alpha. */
+.rvr-modal-blocker {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 80px;
+}
+.rvr-modal {
+  box-sizing: border-box;
+  min-width: 260px;
+  max-width: 360px;
+  border: 1px solid var(--rvr-outline);
+  background: var(--rvr-chrome);
+  color: var(--rvr-chrome-text);
+  box-shadow:
+    1px 1px 0 0 var(--rvr-outline),
+    inset 1px 1px 0 0 var(--rvr-bevel-light);
+  font-family: var(--rvr-font-geneva);
+  font-size: var(--rvr-geneva-size);
+  outline: none;
+}
+.rvr-modal-title {
+  box-sizing: border-box;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--rvr-title-active);
+  color: var(--rvr-title-active-text);
+  border-bottom: 1px solid var(--rvr-outline);
+  font-family: var(--rvr-font-chicago);
+  font-size: var(--rvr-chicago-size);
+  line-height: 16px;
+}
+.rvr-modal-body {
+  padding: 12px;
+}
+.rvr-reflector-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.rvr-reflector-icon {
+  flex: none;
+  image-rendering: pixelated;
+}
+.rvr-reflector-text {
+  margin: 0;
+  font-family: var(--rvr-font-chicago);
+  font-size: var(--rvr-chicago-size);
+  line-height: 16px;
+  overflow-wrap: anywhere;
+}
+.rvr-modal-buttons {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+.rvr-button-ok {
+  width: 58px;
+}

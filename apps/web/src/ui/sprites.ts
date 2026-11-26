@@ -133,3 +133,33 @@ export const RING_CORNERS = {
   bottomLeft: make(['k..', '.k.', '..k'], RING),
   bottomRight: make(['..k', '.k.', 'k..'], RING),
 } as const;
+const DOC_PALETTE = {
+  k: 'outline',
+  w: 'surface',
+  s: 'bevelDark',
+  f: 'selectionShade',
+} as const satisfies Sprite['palette'];
+/** 24x32 document icon of the Reflector Message dialog: a page with a folded corner and text lines. */
+export const DOCUMENT_SPRITE: Sprite = (() => {
+  const w = 24;
+  const h = 32;
+  const fold = 8;
+  const rows: string[] = [];
+  for (let y = 0; y < h; y += 1) {
+    let r = '';
+    for (let x = 0; x < w; x += 1) {
+      const dx = x - (w - fold); // column inside the fold square
+      let ch = 'w';
+      if (y < fold && dx > y) ch = '.'; // cut corner
+      else if (y < fold && dx === y && dx >= 0) ch = 'k'; // diagonal edge
+      else if (y < fold && dx > 0 && dx < y) ch = 'f'; // folded flap
+      else if (y === 0 || y === h - 1 || x === 0 || x === w - 1) ch = 'k';
+      else if (y === fold && dx >= 0) ch = 'k';
+      else if (dx === 0 && y < fold) ch = 'k';
+      else if (y >= 14 && y <= 26 && (y - 14) % 4 === 0 && x >= 4 && x <= w - 5) ch = 's';
+      r += ch;
+    }
+    rows.push(r);
+  }
+  return make(rows, DOC_PALETTE);
+})();

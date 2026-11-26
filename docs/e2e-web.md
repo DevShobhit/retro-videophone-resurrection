@@ -1,6 +1,6 @@
 # Two-browser smoke test (task 19.5, Requirement 26.4)
 
-`apps/web/e2e/call.spec.ts` opens two Chromium contexts against a real server and a built copy of the web app. It runs a full call on Chromium's fake camera and microphone: add a contact, call by participant id, accept in the Caller ID dialog, both sides reach `Active`, the remote video canvas holds non-black pixels, a public chat message crosses the data channel, and Hang up returns both sides to idle.
+`apps/web/e2e/call.spec.ts` opens two Chromium contexts against a real server and a built copy of the web app. It runs a full call on Chromium's fake camera and microphone: connect by peer id through File > Connect..., accept in the Caller ID dialog, both Participant Lists show "1 participant", the remote video canvas holds non-black pixels, a public chat message crosses the data channel, and Hang Up empties both Participant Lists. A second test has a third browser call a busy participant and expects the "Reflector Message" dialog with "Sorry, maximum number of users exceeded.". `demo.spec.ts` loads `/?demo=1` and checks that no WebSocket, `/restore/*` or `/ice` request, and no request outside the page origin, is made.
 
 ## Run
 
@@ -31,5 +31,6 @@ Everything uses 127.0.0.1. `buildIceServers` falls back to `stun:stun.l.google.c
 ## Notes
 
 - Windows in the default layout overlap at the default viewport, so the spec sends chat with Enter instead of clicking Send.
+- The own peer id has no visible field. `e2e/session.ts` reads it from the screen-reader status header; call state is read from the visible Participant List footer.
 - Task 21.1 replaced the font that Chromium rejected (`cmap: Range glyph reference too high`) with Pixel Operator.
 - Failure traces are written to `apps/web/dist/e2e-results`.

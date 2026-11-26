@@ -1,4 +1,5 @@
 import { chooseMenuItem } from './menu';
+import { openParticipant, participantFooter } from './session';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 
 /**
@@ -8,20 +9,9 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
  */
 const PEER_NAME = 'Callee';
 
-async function openParticipant(browser: Browser) {
-  const context = await browser.newContext({ permissions: ['camera', 'microphone'] });
-  const page = await context.newPage();
-  await page.goto('/');
-  await expect(page.getByRole('status', { name: 'Signaling status' })).toHaveText('Online');
-  const id = (await page.locator('header[aria-label="Status"] strong').innerText()).trim();
-  return { context, page, id };
-}
-
-const callStatus = (page: Page) => page.getByRole('status', { name: 'Call status' });
-
 async function establishCall(browser: Browser) {
-  const caller = await openParticipant(browser);
-  const callee = await openParticipant(browser);
+  const caller = await openParticipant(browser, 'caller');
+  const callee = await openParticipant(browser, 'callee');
   await chooseMenuItem(caller.page, 'File', 'Phone Book...');
   await caller.page.getByRole('button', { name: 'Add contact' }).click();
   await caller.page.getByLabel('Name').fill(PEER_NAME);
@@ -29,8 +19,8 @@ async function establishCall(browser: Browser) {
   await caller.page.getByRole('button', { name: 'Save' }).click();
   await caller.page.getByRole('button', { name: `Call ${PEER_NAME}` }).click();
   await callee.page.getByRole('alertdialog').getByRole('button', { name: 'Accept' }).click();
-  await expect(callStatus(caller.page)).toContainText('Active');
-  await expect(callStatus(callee.page)).toContainText('Active');
+  await expect(participantFooter(caller.page)).toHaveText('1 participant');
+  await expect(participantFooter(callee.page)).toHaveText('1 participant');
   return { caller, callee };
 }
 

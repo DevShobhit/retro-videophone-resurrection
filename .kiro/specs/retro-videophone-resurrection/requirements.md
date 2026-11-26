@@ -63,10 +63,13 @@ Version 1 supports two-party calls. Reflector-style group conferencing (up to 8 
 - **Classic_Theme**: The default color palette, a gray 1990s Macintosh System 7 look measured from the UI_Reference_Images.
 - **Active_Theme**: The theme, Classic_Theme or Halloween_Theme, that the caller has selected. The Classic_Theme is the default.
 - **UI_Reference_Images**: The local, uncommitted screenshots of the original Macintosh and Windows CU-SeeMe in `docs/ui-reference/`, used to measure layout and chrome.
-- **Virtual_Desktop**: The fixed 640 by 480 pixel logical screen on which every window, the Menu_Bar, and the checkerboard are laid out at 1x pixel sizes.
-- **Integer_Scale**: The whole-number factor, at least 1, by which the Virtual_Desktop is enlarged with nearest-neighbour scaling to fit the browser viewport.
+- **Desktop**: The checkerboard-covered area that fills the browser viewport in normal CSS pixels, with the Menu_Bar at its top. The Desktop has no application zoom and no integer scaling. The Desktop_Area is the part of the Desktop below the Menu_Bar.
+- **Desktop_Area**: The part of the Desktop below the Menu_Bar, which bounds the movement and resizing of every Mac_Window.
+- **Demo_Mode**: The optional mode, off by default, in which the Videophone_App shows clearly fictional Demo_Data and makes no network requests.
+- **Demo_Data**: The clearly fictional participants, status statistics, chat messages, Phone_Book entries, animated test-pattern video, and simulated restored view with simulated lag and fallback that the Videophone_App supplies in Demo_Mode.
+- **Connect_Dialog**: The modal Mac dialog, opened from File > Connect..., that asks for the peer identifier of the other caller.
 - **Mac_Window**: A window with System 7-style chrome: a 1 px outline, a pinstriped title bar, a close box at the left, a zoom box at the right, and a grow box at the lower right for resizable windows.
-- **Menu_Bar**: The 19 px high bar at the top of the Virtual_Desktop with the application icon, the menus File, Edit, Conference, and Participants, and the theme toggle.
+- **Menu_Bar**: The 19 px high bar at the top of the Desktop with the application icon, the menus File, Edit, Conference, and Participants, the Demo label while Demo_Mode is on, and the theme toggle.
 - **Status_Strip**: One of the two gray strips under the video image of a video Mac_Window, showing measured frame rate and bitrate values.
 - **Participant_List**: The Mac_Window that lists the connected participants in groups Visible Users, Hidden Users, and Lurkers with a total in its footer.
 - **Chat_Window**: The Mac_Window presentation of the Talk_Window, with transcript, scrollbar, entry area, and the buttons Filter, Reset, and Config.
@@ -158,7 +161,7 @@ Version 1 supports two-party calls. Reflector-style group conferencing (up to 8 
 
 1. WHEN the caller sends a public message, THE Talk_Window SHALL transmit the message over the Peer_Connection and display the message in the public chat pane of both callers.
 2. WHEN the caller sends a private message, THE Talk_Window SHALL transmit the message to the selected Participant_Slot only and display the message in the private chat pane of both callers.
-3. WHEN a message arrives, THE Talk_Window SHALL display the sender's name and a timestamp with the message.
+3. WHEN a message arrives, THE Talk_Window SHALL display the sender's name with the message and omit a timestamp.
 4. IF a message cannot be delivered, THEN THE Talk_Window SHALL mark the message as undelivered.
 5. IF a message exceeds 1000 characters, THEN THE Talk_Window SHALL reject the message and display the length limit.
 
@@ -360,7 +363,7 @@ Version 1 supports two-party calls. Reflector-style group conferencing (up to 8 
 
 #### Acceptance Criteria
 
-1. THE Videophone_App SHALL present Video_Window, Audio_Window, Talk_Window, Local_Window, Picture_Adjust_Panel, Transmission_Control, Phone_Book, and Whiteboard as separate movable Mac_Windows on the Virtual_Desktop, together with the Restored_Window and the Participant_List.
+1. THE Videophone_App SHALL present Video_Window, Audio_Window, Talk_Window, Local_Window, Picture_Adjust_Panel, Transmission_Control, Phone_Book, and Whiteboard as separate draggable and resizable Mac_Windows on the Desktop, together with the Restored_Window and the Participant_List.
 2. THE Videophone_App SHALL render window chrome, buttons, and fonts in the Active_Theme, using the Classic_Theme by default.
 3. WHEN the caller closes and reopens the application, THE Videophone_App SHALL restore each window's position and size from localStorage.
 4. THE Videophone_App SHALL store window layout and caller preferences in localStorage.
@@ -370,8 +373,15 @@ Version 1 supports two-party calls. Reflector-style group conferencing (up to 8 
 8. WHEN the caller selects a theme, THE Videophone_App SHALL store the selection in localStorage and restore it when the application restarts.
 9. THE Videophone_App SHALL render the Classic_Theme and the Halloween_Theme with the same layout and window chrome.
 10. THE Videophone_App SHALL show a visible focus indicator on every keyboard-focusable control in both themes.
-11. THE Videophone_App SHALL open a secondary window (Restored_Window, Phone_Book, Picture_Adjust_Panel, Transmission_Control, Local_Window, Whiteboard) from a menu item in the Menu_Bar, and SHALL open only the two video windows, the Audio_Panel, the Chat_Window, and the Participant_List on first start.
+11. THE Videophone_App SHALL open a secondary window (Restored_Window, Phone_Book, Picture_Adjust_Panel, Transmission_Control, Local_Window, Whiteboard) from a menu item in the Menu_Bar, and SHALL open only the local video window, the remote video window, the Audio_Panel, the Chat_Window, and the Participant_List on first start.
 12. WHEN the caller activates the close box of a Mac_Window, THE Videophone_App SHALL hide that window without ending the Session and SHALL offer a menu item that shows the window again.
+13. THE Videophone_App SHALL allow the caller to drag and resize every Mac_Window, including each video window, and SHALL keep every Mac_Window inside the Desktop_Area.
+14. WHEN the caller presses an arrow key while the title bar of a Mac_Window has keyboard focus, THE Videophone_App SHALL move the Mac_Window by 8 px in the arrow direction, and WHEN the caller presses Shift with an arrow key, THE Videophone_App SHALL resize the Mac_Window by 8 px in the arrow direction, within the Desktop_Area.
+15. WHEN the Videophone_App starts with no stored layout of the current layout version, THE Videophone_App SHALL place the five default windows with these positions and sizes in CSS pixels, given as x, y, width, height from the top left of the Desktop: local video window 16, 36, 162, 186; remote video window 194, 36, 162, 186; Audio_Panel 372, 36, 96, 222; Chat_Window 16, 238, 402, 149; Participant_List 434, 238, 204, 82.
+16. IF a default window or a stored window does not fit inside the Desktop_Area of the current viewport, THEN THE Videophone_App SHALL move that window into the Desktop_Area, and SHALL reduce its size to the Desktop_Area size only WHERE the window is larger than the Desktop_Area.
+17. WHEN the caller opens a secondary window that has no stored position, THE Videophone_App SHALL place the secondary window at 40, 40 for the first such window and offset each further such window by 16 px right and 16 px down, kept inside the Desktop_Area.
+18. THE Videophone_App SHALL store the window layout in localStorage under a layout version, and SHALL discard any stored layout of an older layout version.
+19. WHEN the caller resizes a video window, THE Videophone_App SHALL scale the 160 by 120 pixel video image to the new content size with nearest-neighbour scaling.
 
 ### Requirement 22: WebRTC Connectivity Configuration
 
@@ -477,20 +487,20 @@ Version 1 supports two-party calls. Reflector-style group conferencing (up to 8 
 
 #### Acceptance Criteria
 
-1. THE Videophone_App SHALL render all windows on a Virtual_Desktop of 640 by 480 pixels at 1x pixel sizes.
-2. THE Videophone_App SHALL scale the Virtual_Desktop by the largest whole-number Integer_Scale, at least 1, for which the scaled Virtual_Desktop fits inside the browser viewport, using nearest-neighbour scaling with no fractional scale and no antialiased text.
-3. WHEN the viewport is larger than the scaled Virtual_Desktop, THE Videophone_App SHALL center the scaled Virtual_Desktop and fill the remaining viewport with the checkerboard pattern.
-4. WHEN the caller drags or resizes a window with a pointer, THE Videophone_App SHALL map the pointer coordinates through the Integer_Scale so that the window follows the pointer to within 1 Virtual_Desktop pixel.
-5. THE Videophone_App SHALL draw the Virtual_Desktop background as a 1 px checkerboard of the colors #a0a0a0 and #606060 in the Classic_Theme.
+1. THE Videophone_App SHALL render the Desktop so that it fills the browser viewport, using normal CSS pixels.
+2. THE Videophone_App SHALL apply no application zoom and no integer scaling to the Desktop, and SHALL leave browser zoom and devicePixelRatio to the browser.
+3. THE Videophone_App SHALL render canvases, icons, and sprites with the CSS property image-rendering set to pixelated or crisp-edges, and SHALL set imageSmoothingEnabled to false on every canvas context.
+4. WHEN the caller drags or resizes a window with a pointer, THE Videophone_App SHALL keep the window edge under the pointer to within 1 CSS pixel.
+5. THE Videophone_App SHALL draw the Desktop background as a 1 px checkerboard of the colors #a0a0a0 and #606060 in the Classic_Theme.
 6. THE Menu_Bar SHALL be 19 px high with a 1 px black line below it and SHALL contain a generic application icon, the menus File, Edit, Conference, and Participants, and the theme toggle.
 7. THE Videophone_App SHALL NOT display the Apple logo, desktop icons, or a Finder window.
 8. THE Videophone_App SHALL render each Mac_Window with a 1 px black outline, a title bar of 18 px with horizontal pinstripes on both sides of the centered title, a close box at the left, and a zoom box at the right, and SHALL render a grow box at the lower right of each resizable Mac_Window.
-9. THE Videophone_App SHALL render window chrome without rounded corners, gradients, or blurred shadows.
+9. THE Videophone_App SHALL render window chrome without rounded corners, gradients, blur, alpha transparency, blurred shadows, fractional pixel sizes, or rem units, except for the default-button ring defined in criterion 46.
 10. WHEN the caller activates the zoom box of a Mac_Window that has no grow box, THE Videophone_App SHALL toggle the Mac_Window between its full height and a collapsed height that shows only the title bar.
 11. WHEN the caller activates the zoom box of a Mac_Window that has a grow box, THE Videophone_App SHALL toggle the Mac_Window between its default size and its previous size.
-12. THE Videophone_App SHALL place the two video windows, the Audio_Panel, the Chat_Window, and the Participant_List at the default positions and sizes that map the layout of the first UI_Reference_Image onto the Virtual_Desktop, with every window fully inside the Virtual_Desktop.
-13. THE Videophone_App SHALL title the local video window and the remote video window with the display name of the participant shown, and SHALL use "CU-SeeMe User" WHEN no display name is known.
-14. THE Videophone_App SHALL render each video window with a 160 by 120 pixel video image, a title strip, and two Status_Strips.
+12. THE Videophone_App SHALL place the two video windows, the Audio_Panel, the Chat_Window, and the Participant_List at the default positions and sizes defined in Requirement 21, with 16 px margins and every window inside the Desktop_Area.
+13. THE Videophone_App SHALL title the local video window and the remote video window with the display name of the participant shown, else with the peer identifier of that participant, else with "CU-SeeMe User".
+14. THE Videophone_App SHALL render each video window with a 160 by 120 pixel video image at its initial size of 162 by 186 pixels, a title strip, and two Status_Strips of 22 px and 24 px height.
 15. THE first Status_Strip SHALL show the measured frame rate in frames per second, the connection state, and the frame rate cap in the form ".5 fps  *WAITING*  (45 cap)", where the frame rate is the measured value and the cap is the frame rate limit of the Transmission_Control.
 16. THE second Status_Strip SHALL show the measured bitrate in Kbps and the bitrate cap in the form "Receiving:  0 Kbps(105 cap)", where the bitrate is the measured value and the cap is the bitrate limit of the Transmission_Control.
 17. WHILE no statistic has been measured, THE Status_Strip SHALL show 0 for the missing value.
@@ -503,7 +513,7 @@ Version 1 supports two-party calls. Reflector-style group conferencing (up to 8 
 24. THE Participant_List SHALL list the connected participants under "Visible Users (N)", where N is the number of connected participants, and SHALL show "Hidden Users (0)" and "Lurkers (0)" in v1.
 25. THE Participant_List SHALL show a footer with the total number of connected participants in the form "N participants", with "1 participant" for N equal to 1.
 26. THE Participant_List SHALL show each row from real participant data only, with an audio indicator for each participant that is currently transmitting audio.
-27. THE Chat_Window SHALL show the real messages of the Talk_Window with the sender name in bold and the message text, in a scrollable transcript with a 15 px scrollbar, and SHALL provide an entry area below the transcript.
+27. THE Chat_Window SHALL show each message of the Talk_Window as a plain line "Name: message" with the sender name in bold, without bubbles, avatars, or timestamps, in a scrollable transcript with a 15 px scrollbar, and SHALL provide a one-line entry area below the transcript.
 28. WHEN the caller activates the Filter button, THE Chat_Window SHALL show a menu with the choices All, Public, and Private, and SHALL show only the messages that match the selected choice.
 29. WHILE the Filter choice is Private, THE Chat_Window SHALL send entered messages as private messages, and WHILE the Filter choice is All or Public, THE Chat_Window SHALL send entered messages as public messages.
 30. WHEN the caller activates the Reset button, THE Chat_Window SHALL clear the displayed transcript on the local side only and SHALL set the Filter choice to All.
@@ -515,6 +525,36 @@ Version 1 supports two-party calls. Reflector-style group conferencing (up to 8 
 36. THE Audio_Panel SHALL show the Lurkers tab and the next-tab arrow as disabled with the accessible description "Not available in this version".
 37. THE Videophone_App SHALL render menus, window titles, and buttons in a Bitmap_Font in the Chicago role, and transcript, Status_Strip, and Participant_List text in a Bitmap_Font in the Geneva role, at integer CSS pixel sizes chosen so that the cap height and x-height measured at 1x equal the reference (Chicago role: cap 9 px, x-height 7 px; Geneva role: cap 7 px, x-height 5 px) and so that the rendered text contains only black and white pixels at 1x.
 38. THE Project_Repository SHALL record the licence and source of every font file in `apps/web/src/assets/fonts/README.md`, and SHALL include only font files whose open licence permits redistribution. The outline font ChicagoFLF was evaluated and rejected because it does not render with only black and white pixels in Chromium (71 to 110 grey levels at 11 to 16 px).
-39. THE Videophone_App SHALL display only real data from the Session, the stores, and the measured statistics, and SHALL NOT display canned names, chat lines, directory entries, or statistics.
+39. WHILE Demo_Mode is off, THE Videophone_App SHALL display only real data from the Session, the stores, and the measured statistics, and SHALL NOT display canned names, chat lines, directory entries, or statistics.
 40. THE Phone_Book SHALL be rendered as a Mac_Window with a Directory Services button, a contact list, the buttons New, Remove, and Edit, a Nickname group with Name, Address, Send Video, Receive Video, Conference ID, and Password, and the buttons Call, Close, and Help, laid out as in the Phone Book of the fourth UI_Reference_Image.
-41. THE Phone_Book SHALL list only contacts stored by the caller in IndexedDB, and SHALL show the Directory Services button, the Send Video, Receive Video, Conference ID, and Password controls, and the Help button as disabled with the accessible description "Not available in this version".
+41. WHILE Demo_Mode is off, THE Phone_Book SHALL list only contacts stored by the caller in IndexedDB, and THE Phone_Book SHALL show the Directory Services button, the Send Video, Receive Video, Conference ID, and Password controls, and the Help button as disabled with the accessible description "Not available in this version".
+42. WHEN the application is shown, THE Menu_Bar SHALL provide the File menu with Connect..., Phone Book..., a Demo Mode toggle, and Hang Up; the Edit menu with Picture Adjust... and Local Window...; the Conference menu with Transmission Control..., Whiteboard..., the view modes Authentic_Only, Side_By_Side, and Restored_Only, and Matched Frame; and the Participants menu with a toggle for each window.
+43. WHILE a menu is open, THE Menu_Bar SHALL move the selection with the arrow keys and SHALL close the menu on the Escape key.
+44. THE Videophone_App SHALL render the title bar of an active Mac_Window from the top down as one row of #ccccff, alternating rows of #eeeeee and #777777, one row of #a3a3d7, and one black row, with the title centered on an #eeeeee plate, and SHALL render an inactive Mac_Window with a flat #eeeeee title bar and a #555555 title.
+45. THE Videophone_App SHALL render each Mac_Window with a 1 px #000000 outline plus a 1 px black drop edge at the right and bottom, an 11 by 11 pixel close box at the left, an 11 by 11 pixel zoom box at the right, and a 15 by 15 pixel grow box with the nested-squares glyph at the lower right of each resizable Mac_Window.
+46. THE Videophone_App SHALL render each button with a #cccccc face, a 1 px black outline, a #ffffff top-left bevel, and a #777777 bottom-right bevel, SHALL invert the bevel and shift the label 1 px down and right WHILE the button is pressed, and SHALL draw the default button of a dialog with an outer ring of 3 px corner rounding drawn as pixel steps without antialiasing.
+47. THE Videophone_App SHALL render each scrollbar 15 px wide with a #dddddd track, a #777777 dot every 4 px, 1 px black borders, a white thumb with a 1 px black border, and 15 by 15 pixel arrow buttons with black pixel arrow glyphs, and SHALL show an empty track in an inactive Mac_Window.
+48. THE Videophone_App SHALL take the Classic_Theme colors from the measured pixels of the UI_Reference_Images, and WHERE the UI_Reference_Images do not show a value, from the token set #cccccc, #dddddd, #ffffff, #777777, #555555, #666666, #333366, #666699, #aaaaaa, #ccccff, and #a3a3d7.
+49. THE Audio_Panel SHALL show a segmented level meter built from discrete 2 px blocks, driven by the measured microphone level.
+50. WHILE the Talk or Push to Talk button is held, THE Audio_Panel SHALL show that button depressed.
+51. WHEN the caller activates File > Connect..., THE Videophone_App SHALL open the Connect_Dialog containing a single-line white text field with a 1 px black border for the peer identifier of the other caller, a default "Connect" button, and a "Cancel" button.
+52. WHEN the caller presses Enter in the Connect_Dialog, THE Videophone_App SHALL activate the Connect button, and WHEN the caller presses Escape, THE Videophone_App SHALL activate the Cancel button.
+53. WHILE the Connect_Dialog is displayed, THE Videophone_App SHALL keep keyboard focus inside the Connect_Dialog.
+54. THE Phone_Book SHALL keep its own call action in addition to the Connect_Dialog.
+55. THE Videophone_App SHALL display no IP address of any participant in any window, dialog, or title.
+
+### Requirement 30: Demo Mode
+
+**User Story:** As a presenter, I want a clearly fictional demo mode, so that I can show and test the full interface without a real call or network.
+
+#### Acceptance Criteria
+
+1. THE Videophone_App SHALL start with Demo_Mode off.
+2. WHEN the page URL contains the query parameter demo=1, THE Videophone_App SHALL start with Demo_Mode on.
+3. WHEN the caller toggles File > Demo Mode, THE Videophone_App SHALL switch Demo_Mode on or off.
+4. WHILE Demo_Mode is on, THE Menu_Bar SHALL show the label "Demo".
+5. WHILE Demo_Mode is on, THE Videophone_App SHALL supply Demo_Data consisting of clearly fictional participants, Status_Strip statistics, chat messages, and Phone_Book entries, an animated test-pattern video in both video windows, and a simulated restored view with simulated lag and fallback.
+6. WHILE Demo_Mode is on, THE Videophone_App SHALL keep the Demo_Data Phone_Book entries separate from the IndexedDB store of the caller and SHALL write no Demo_Data to that store.
+7. WHILE Demo_Mode is on, THE Videophone_App SHALL make no network request, including no Signaling_Server connection and no Restoration_Proxy request.
+8. WHEN Demo_Mode is switched off, THE Videophone_App SHALL remove all Demo_Data from the displayed windows.
+9. THE Project_Repository SHALL use the same Demo_Data in the Playwright screenshot tests.

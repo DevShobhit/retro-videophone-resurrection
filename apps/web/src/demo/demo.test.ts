@@ -6,6 +6,8 @@ import { PROBE_INTERVAL_MS } from '@rvr/core/restoration-controller';
 import fc from 'fast-check';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { demoFromSearch, demoStore } from '../stores/demoStore';
+import { bandwidthWarning } from '@rvr/core/transmission';
+import { DEMO_AVAILABLE_KBPS } from './demoAppRuntime';
 import { buildDemoData, DEMO_MARKER } from './demoData';
 import { createDemoPhoneBook } from './demoPhoneBook';
 import { buildLagScript, createDemoRestoredView, DemoClock } from './demoRestoration';
@@ -240,5 +242,13 @@ describe('demoStore', () => {
     un();
     expect(seen).toEqual([false, true, false]);
     expect(localStorage.length).toBe(0);
+  });
+});
+
+describe('demo bandwidth', () => {
+  it('is above every demo send rate and any configurable cap, so no low-bandwidth warning shows', () => {
+    const d = buildDemoData();
+    for (const st of d.stats) expect(bandwidthWarning(DEMO_AVAILABLE_KBPS, st.local.kbps ?? 0)).toBe(false);
+    expect(bandwidthWarning(DEMO_AVAILABLE_KBPS, 2100)).toBe(false);
   });
 });

@@ -4,6 +4,9 @@ import type { AppRuntime } from '../app/compose';
 import type { Runtime } from './runtime';
 import type { RestoredViewState } from './demoRestoration';
 import { DEMO_LOCAL_ID, DEMO_REMOTE_ID } from './demoData';
+/** Fictional link capacity. Far above any send rate the demo shows, so no low-bandwidth warning appears. */
+export const DEMO_AVAILABLE_KBPS = 10_000;
+
 /**
  * The AppRuntime shape for Demo Mode. Its store holds fictional values from the demo runtime
  * and every method is local: no signaling, no peer connection, no network (Requirement 30.7).
@@ -22,7 +25,7 @@ export function createDemoAppRuntime(demo: Runtime): AppRuntime {
     localStream: parts.pattern.stream,
     measured: first ? { fps: first.local.fps ?? 0, kbps: first.local.kbps ?? 0 } : null,
     receiveStats: first ? { fps: first.remote.fps ?? 0, kbps: first.remote.kbps ?? 0 } : null,
-    availableKbps: first?.remote.kbpsCap ?? null,
+    availableKbps: DEMO_AVAILABLE_KBPS,
   });
   // The fake restored view (scripted lag, then fallback) feeds the restored window through the
   // same store fields the real pipeline uses. While it falls back the window shows the test pattern.

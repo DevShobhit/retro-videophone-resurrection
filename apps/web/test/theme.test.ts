@@ -78,8 +78,8 @@ describe('skin contrast', () => {
   });
 
   it('self-hosts the pixel font with font-display swap', () => {
-    const skin = read('styles/skin.css');
-    expect(skin).toMatch(/font-display:\s*swap/);
-    expect(skin).toMatch(/url\('\.\.\/assets\/fonts\/kenpixel\.ttf'\)/);
+    const fonts = read('styles/fonts.css');
+    expect(fonts).toMatch(/font-display:\s*swap/);
+    expect(fonts).toMatch(/url\('\.\.\/assets\/fonts\/PixelOperator\.ttf'\)/);
   });
 });

@@ -711,16 +711,16 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
   - [x] 21.15 Wire the window host to the default grid layout
     - Update `apps/web/src/windows/WindowHost.tsx` to render the open windows from the layout store (persisted under `rvr.layout.v3`, older layouts dropped by task 21.30), with secondary windows cascaded from (40, 40) in the viewport, and update `apps/web/src/app/App.tsx` to render `ReflectorDialog` and `ConnectDialog` next to `Desktop`, `MenuBar`, and `WindowHost`. Only the two video windows, Audio, Chat Window, and Participant List are open on first start, and every window is inside the Desktop_Area after a viewport resize
     - _Requirements: 21.1, 21.3, 21.11, 21.12, 21.13, 21.15, 21.16, 21.17, 21.18, 29.1, 29.12_
-  - [-] 21.16 Update the existing unit and integration tests to the new interface
+  - [x] 21.16 Update the existing unit and integration tests to the new interface
     - Update `apps/web/src/windows/windows.test.tsx`, `apps/web/src/panels/panels.test.tsx`, `apps/web/src/panels/ui-defaults.test.tsx`, and the keyboard reachability, view-mode switch (within 200 ms), and phone book call tests for the new components, accessible names, and default grid layout
     - Add `apps/web/src/panels/reflector.test.tsx` and `apps/web/src/panels/chat-audio.test.tsx` covering the Reflector dialog (OK default, focus trap, slot-full and 1008 messages), the "Name: message" transcript lines, the disabled Config, Lurkers, and Config descriptions, the held Talk button staying depressed and releasing on blur, and PTT behavior. Menu tests live in `apps/web/src/menus/menus.test.tsx` (task 21.32)
     - Add `apps/web/src/demo/demo-network.test.tsx` asserting that Demo Mode makes no `fetch`, `XMLHttpRequest`, `WebSocket`, `sendBeacon`, `EventSource`, or `RTCPeerConnection` call and constructs no `SignalingClient` or `RestorationClient`
     - _Requirements: 2.5, 2.6, 2.7, 2.8, 18.3, 21.5, 21.11, 21.12, 29.27, 29.31, 29.34, 29.36, 29.50, 30.7_
-  - [-] 21.17 Update the Playwright call tests to the new interface
+  - [x] 21.17 Update the Playwright call tests to the new interface
     - Update `apps/web/e2e/call.spec.ts` and `apps/web/e2e/timing.spec.ts` selectors to the full-viewport Desktop, the menus, and File > Connect... (no virtual desktop, no scale), and add a third-party refusal scenario that expects the "Reflector Message" dialog with "Sorry, maximum number of users exceeded."
     - Add a Playwright request-log check that `?demo=1` issues no network request beyond the static page assets
     - _Requirements: 1.3, 2.5, 26.4, 29.51, 30.2, 30.7_
-  - [ ] 21.18 Add Playwright screenshot baselines and geometry assertions
+  - [-] 21.18 Add Playwright screenshot baselines and geometry assertions
     - Add `apps/web/e2e/ui-layout.spec.ts` (Demo Mode, `?demo=1`) asserting, with `getBoundingClientRect`, the default grid window rectangles (table in the design, within 1 px) at viewports 1280 by 800 and 640 by 400, menu bar 19 px, title bar 18 px, video image 160 by 120, scrollbar 15 px, button height 13 px, the Desktop filling the viewport, every window inside the Desktop_Area, a window dragged or resized by the pointer ending within 1 px of the pointer, and a resized video window scaling its image
     - Add `apps/web/e2e/ui-visual.spec.ts` with screenshot baselines of our own UI in Demo Mode (same Demo_Data and test pattern) at 1280 by 800 and 640 by 400 in both themes, with fonts loaded (`document.fonts.ready`) and animations disabled, stored in `apps/web/e2e/__screenshots__/`. Never compare against files in `docs/ui-reference/`
     - _Requirements: 21.9, 21.15, 21.16, 29.1, 29.2, 29.4, 29.8, 29.12, 29.37, 30.9_

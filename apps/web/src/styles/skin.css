@@ -98,7 +98,7 @@ body {
   outline: var(--rvr-focus-ring-width) solid var(--rvr-focus-ring);
   outline-offset: 2px;
   /* Dark inner ring keeps the yellow ring visible against light gray chrome (yellow on gray is 1.3:1). */
-  box-shadow: 0 0 0 var(--rvr-focus-ring-width) var(--rvr-chrome-text);
+  box-shadow: 0 0 0 var(--rvr-focus-ring-width) var(--rvr-focus-ring-inner);
 }
 
 [data-slot='input'],

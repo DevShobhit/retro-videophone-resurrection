@@ -1,7 +1,18 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { contrastRatio, hexToRgb, MIN_TEXT_CONTRAST, TEXT_PAIR_TOKENS, TEXT_PAIRS, THEME_COLORS } from '@rvr/core/theme';
+import {
+  contrastRatio,
+  FOCUS_PAIR_TOKENS,
+  hexToRgb,
+  MIN_FOCUS_CONTRAST,
+  MIN_TEXT_CONTRAST,
+  TEXT_PAIR_TOKENS,
+  THEME_IDS,
+  THEMES,
+  type ThemeColorToken,
+  type ThemeId,
+} from '@rvr/core/theme';
 import { describe, expect, it } from 'vitest';
 import { colorVar, OUTPUT_PATH, renderThemeCss } from '../../../scripts/gen-theme-css';
 
@@ -9,44 +20,46 @@ const read = (p: string) => readFileSync(resolve(__dirname, '../src', p), 'utf8'
 const generated = readFileSync(OUTPUT_PATH, 'utf8');
 const indexCss = read('index.css');
 
-function generatedColor(token: string): string {
-  const m = new RegExp(`${colorVar(token)}: (#[0-9a-f]{6});`, 'i').exec(generated);
-  if (!m) throw new Error(`missing ${colorVar(token)}`);
+/** The `{...}` body of the generated rule for a theme. */
+function themeBlock(theme: ThemeId): string {
+  const m = new RegExp(`:root\\[data-theme="${theme}"\\][^{]*\\{([^}]*)\\}`).exec(generated);
+  if (!m) throw new Error(`missing block for ${theme}`);
   return m[1] as string;
 }
-
+function generatedColor(theme: ThemeId, token: string): string {
+  const m = new RegExp(`${colorVar(token)}: (#[0-9a-f]{6});`, 'i').exec(themeBlock(theme));
+  if (!m) throw new Error(`missing ${colorVar(token)} in ${theme}`);
+  return m[1] as string;
+}
 /** Resolves `--shadcn-name` in index.css `:root` to a hex color through its `var(--rvr-*)` mapping. */
-function shadcnColor(name: string): string {
+function shadcnColor(theme: ThemeId, name: string): string {
   const m = new RegExp(`--${name}: var\\((--rvr-[a-z-]+)\\);`).exec(indexCss);
   if (!m) throw new Error(`--${name} is not mapped to a skin token`);
-  const hex = new RegExp(`${m[1]}: (#[0-9a-f]{6});`, 'i').exec(generated);
-  if (!hex) throw new Error(`${m[1]} not generated`);
+  const hex = new RegExp(`${m[1]}: (#[0-9a-f]{6});`, 'i').exec(themeBlock(theme));
+  if (!hex) throw new Error(`${m[1]} not generated for ${theme}`);
   return hex[1] as string;
 }
-
 describe('generated theme CSS', () => {
   it('is up to date with the generator', () => {
     expect(generated).toBe(renderThemeCss());
   });
-
-  it('has the TEXT_PAIRS colors, each pair at least 4.5:1', () => {
-    expect(TEXT_PAIR_TOKENS.length).toBe(TEXT_PAIRS.length);
-    TEXT_PAIR_TOKENS.forEach(([fg, bg], i) => {
-      const [fgRgb, bgRgb] = TEXT_PAIRS[i]!;
-      expect(hexToRgb(generatedColor(fg))).toEqual(fgRgb);
-      expect(hexToRgb(generatedColor(bg))).toEqual(bgRgb);
-      expect(contrastRatio(fgRgb, bgRgb)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
-    });
+  it('writes both token sets under data-theme selectors, classic also as the default', () => {
+    expect(generated).toContain(':root[data-theme="classic"],\n:root:not([data-theme]) {');
+    expect(generated).toContain(':root[data-theme="halloween"] {');
   });
-
-  it('defines every color token', () => {
-    for (const token of Object.keys(THEME_COLORS)) {
-      expect(generatedColor(token).toLowerCase()).toBe(THEME_COLORS[token as keyof typeof THEME_COLORS]);
+  it.each(THEME_IDS)('%s: has every token and each text and focus pair meets its threshold', (theme) => {
+    for (const token of Object.keys(THEMES[theme])) {
+      expect(generatedColor(theme, token).toLowerCase()).toBe(THEMES[theme][token as ThemeColorToken]);
+    }
+    for (const [fg, bg] of TEXT_PAIR_TOKENS[theme]) {
+      expect(contrastRatio(hexToRgb(generatedColor(theme, fg)), hexToRgb(generatedColor(theme, bg)))).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+    }
+    for (const [fg, bg] of FOCUS_PAIR_TOKENS[theme]) {
+      expect(contrastRatio(hexToRgb(generatedColor(theme, fg)), hexToRgb(generatedColor(theme, bg)))).toBeGreaterThanOrEqual(MIN_FOCUS_CONTRAST);
     }
   });
 });
-
-describe('skin contrast', () => {
+describe.each(THEME_IDS)('skin contrast (%s)', (theme) => {
   const shadcnPairs: Array<[string, string]> = [
     ['foreground', 'background'],
     ['card-foreground', 'card'],
@@ -64,19 +77,13 @@ describe('skin contrast', () => {
   ];
 
   it.each(shadcnPairs)('shadcn %s on %s is at least 4.5:1', (fg, bg) => {
-    const ratio = contrastRatio(hexToRgb(shadcnColor(fg)), hexToRgb(shadcnColor(bg)));
+    const ratio = contrastRatio(hexToRgb(shadcnColor(theme, fg)), hexToRgb(shadcnColor(theme, bg)));
     expect(ratio).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
   });
 
-  it('focus ring is at least 3:1 against the desktop and surface, and a dark inner ring covers the chrome', () => {
-    const ring = hexToRgb(THEME_COLORS.focusRing);
-    for (const bg of ['background', 'surface', 'chromeText'] as const) {
-      expect(contrastRatio(ring, hexToRgb(THEME_COLORS[bg]))).toBeGreaterThanOrEqual(3);
-    }
-    expect(contrastRatio(hexToRgb(THEME_COLORS.chromeText), hexToRgb(THEME_COLORS.chrome))).toBeGreaterThanOrEqual(3);
-    expect(read('styles/skin.css')).toMatch(/box-shadow: 0 0 0 var\(--rvr-focus-ring-width\) var\(--rvr-chrome-text\)/);
+  it('skin draws the inner focus ring from the focusRingInner token', () => {
+    expect(read('styles/skin.css')).toMatch(/box-shadow: 0 0 0 var\(--rvr-focus-ring-width\) var\(--rvr-focus-ring-inner\)/);
   });
-
   it('self-hosts the pixel font with font-display swap', () => {
     const skin = read('styles/skin.css');
     expect(skin).toMatch(/font-display:\s*swap/);

@@ -14,3 +14,4 @@ coverage/
 .hypothesis/
 deps-audit.json
 build/
+docs/ui-reference/

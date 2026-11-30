@@ -306,6 +306,8 @@ export interface StripStats {
   direction?: 'receiving' | 'sending';
   /** Present for the restored window: strip 2 shows lag or "fallback" instead of the rate. */
   restored?: { lagSec: number | null; fallback: boolean };
+  /** Collapse the double spaces between the fields of strip 1 (used only when the text is too wide). */
+  compact?: boolean;
 }
 
 function nonNegative(n: number | null | undefined): number {
@@ -321,7 +323,8 @@ export function formatFps(fps: number | null | undefined): string {
 }
 
 export function statusStrips(s: StripStats): { strip1: string; strip2: string } {
-  const strip1 = `${formatFps(s.fps)} fps  *${s.state}*  (${Math.round(nonNegative(s.fpsCap))} cap)`;
+  const gap = s.compact ? ' ' : '  ';
+  const strip1 = `${formatFps(s.fps)} fps${gap}*${s.state}*${gap}(${Math.round(nonNegative(s.fpsCap))} cap)`;
   let strip2: string;
   if (s.restored) {
     strip2 = s.restored.fallback ? 'fallback' : `Lag ${nonNegative(s.restored.lagSec).toFixed(1)}s`;

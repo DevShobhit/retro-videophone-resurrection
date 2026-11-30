@@ -1,6 +1,6 @@
 import { statusStrips } from '@rvr/core/desktop';
 import type { Frame } from '@rvr/core/types';
-import { useEffect, useRef, type ReactElement } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import { PixelSprite } from '../ui/PixelSprite';
 import {
   PICTURE_ICON_SPRITE,
@@ -140,7 +140,7 @@ export function VideoPanel({
   onTransmission,
 }: VideoPanelProps): ReactElement {
   const hasVideo = stream !== null || frame !== null;
-  const strips = statusStrips({
+  const stripInput = {
     fps: stats?.fps ?? 0,
     kbps: stats?.kbps ?? 0,
     fpsCap,
@@ -148,7 +148,28 @@ export function VideoPanel({
     state: stateText ?? videoState({ hasVideo, noSignal, reconnecting }),
     direction,
     ...(restored ? { restored } : {}),
-  });
+  };
+  const fullStrip1 = statusStrips(stripInput).strip1;
+  // Strip 1 keeps its double spaces unless that text is wider than the strip; then the spaces between
+  // the fields collapse, so the text is never clipped.
+  const strip1Ref = useRef<HTMLDivElement>(null);
+  const measureRef = useRef<HTMLSpanElement>(null);
+  const [compact, setCompact] = useState(false);
+  useLayoutEffect(() => {
+    const strip = strip1Ref.current;
+    const measure = measureRef.current;
+    if (!strip || !measure) return undefined;
+    const update = (): void => {
+      const available = strip.clientWidth - 4; // 2 px padding on each side
+      setCompact(available > 0 && measure.offsetWidth > available);
+    };
+    update();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(update);
+    ro.observe(strip);
+    return () => ro.disconnect();
+  }, [fullStrip1]);
+  const strips = statusStrips({ ...stripInput, compact });
   // The rate text is wider than the 160 px strip, so it breaks before the cap. The second line is short
   // and ends before the grow box; textContent stays the one-line text.
   const cut = strips.strip2.indexOf('(');
@@ -171,7 +192,7 @@ export function VideoPanel({
           {announcement}
         </p>
       )}
-      <div className="rvr-video-strip rvr-video-strip1" data-testid="video-strip-1">
+      <div ref={strip1Ref} className="rvr-video-strip rvr-video-strip1" data-testid="video-strip-1">
         <div className="rvr-video-icons">
           <StripIcon
             label="Picture Adjust"
@@ -195,6 +216,9 @@ export function VideoPanel({
         </div>
         <div className="rvr-video-strip-text">{strips.strip1}</div>
       </div>
+      <span ref={measureRef} aria-hidden="true" className="rvr-video-strip-measure">
+        {fullStrip1}
+      </span>
       <div className="rvr-video-strip rvr-video-strip2" data-testid="video-strip-2">
         <span className="rvr-video-strip-text">
           {strip2Lines.map((line) => (

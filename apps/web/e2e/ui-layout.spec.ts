@@ -21,6 +21,23 @@ function nearBox(actual: Box, expected: Box, what: string): void {
   near(actual.height, expected.height, `${what} height`);
 }
 const win = (page: Page, key: string) => page.getByTestId(`window-${key}`);
+/** Enables restoration in the stored settings, reloads, and chooses Conference > Side By Side. */
+async function openRestored(page: Page) {
+  await page.evaluate(() => {
+    const key = 'rvr.settings';
+    const stored = JSON.parse(localStorage.getItem(key) ?? '{"version":1,"state":{}}');
+    stored.state = { ...stored.state, restorationEnabled: true };
+    localStorage.setItem(key, JSON.stringify(stored));
+  });
+  await page.reload();
+  await page.evaluate(() => document.fonts.ready);
+  await page.getByTestId('demo-label').waitFor();
+  await page.getByRole('menubar', { name: 'Menu bar' }).getByRole('menuitem', { name: 'Conference', exact: true }).click();
+  await page.getByRole('menu', { name: 'Conference' }).getByRole('menuitemradio', { name: 'Side By Side' }).click();
+  const w = win(page, 'restored');
+  await w.waitFor();
+  return w;
+}
 
 for (const vp of VIEWPORTS) {
   test.describe(`${vp.width}x${vp.height}`, () => {
@@ -82,6 +99,20 @@ for (const vp of VIEWPORTS) {
       }
     });
 
+    test('restored window: strip 1 text is not clipped and clear of the icons', async ({ page }) => {
+      const w = await openRestored(page);
+      const strip = w.getByTestId('video-strip-1');
+      const clipped = await strip.evaluate((el) => el.scrollWidth > el.clientWidth);
+      expect(clipped, 'restored strip 1 text is clipped').toBe(false);
+      const text = await rectOf(strip.locator('.rvr-video-strip-text'));
+      const strip1 = await rectOf(strip);
+      expect(text.x, 'text starts inside strip 1').toBeGreaterThanOrEqual(strip1.x - TOL);
+      expect(text.x + text.width, 'text ends inside strip 1').toBeLessThanOrEqual(strip1.x + strip1.width + TOL);
+      for (const icon of await strip.locator('.rvr-video-icon').all()) {
+        const i = await rectOf(icon);
+        expect(i.y + i.height, 'icons sit above the text row').toBeLessThanOrEqual(text.y + TOL);
+      }
+    });
     test('chrome sizes: title bars, video windows, scrollbar and buttons', async ({ page }) => {
       for (const key of WINDOW_KEYS) {
         const title = await rectOf(win(page, key).locator('.rvr-titlebar'));

@@ -217,6 +217,11 @@ describe('status strips and titles', () => {
       'Sending:  34 Kbps(0 cap)',
     );
   });
+  it('compact strip 1 collapses the double spaces only', () => {
+    const base = { fps: 15, fpsCap: 15, state: 'RESTORED' };
+    expect(statusStrips(base).strip1).toBe('15 fps  *RESTORED*  (15 cap)');
+    expect(statusStrips({ ...base, compact: true }).strip1).toBe('15 fps *RESTORED* (15 cap)');
+  });
   it('restored strip 2 shows lag or fallback', () => {
     expect(statusStrips({ state: 'OK', restored: { lagSec: 2.44, fallback: false } }).strip2).toBe('Lag 2.4s');
     expect(statusStrips({ state: 'OK', restored: { lagSec: 2.4, fallback: true } }).strip2).toBe('fallback');

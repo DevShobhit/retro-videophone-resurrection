@@ -41,5 +41,12 @@ export const SignalErrorSchema = z.strictObject({
   sessionId: z.string().nullable().optional(),
 });
 
+export const TokenMessageSchema = z.strictObject({
+  type: z.literal('SESSION_TOKEN').default('SESSION_TOKEN'),
+  token: z.string(),
+  expiresAt: z.number().int(),
+});
+
 export type SignalMessage = z.infer<typeof SignalMessageSchema>;
 export type SignalError = z.infer<typeof SignalErrorSchema>;
+export type TokenMessage = z.infer<typeof TokenMessageSchema>;

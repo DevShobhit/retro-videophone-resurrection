@@ -1,6 +1,6 @@
 import type { z } from 'zod';
 import type { components } from './api';
-import { SignalErrorSchema, SignalMessageSchema } from './signaling';
+import { SignalErrorSchema, SignalMessageSchema, TokenMessageSchema } from './signaling';
 
 /**
  * Type-level check only (nothing runs): the zod schemas must produce the types that the
@@ -17,4 +17,7 @@ export const signalMessageCheck = SignalMessageSchema satisfies z.ZodType<
 >;
 export const signalErrorCheck = SignalErrorSchema satisfies z.ZodType<
   WithOptional<Schemas['SignalError'], 'sessionId'>
+>;
+export const tokenMessageCheck = TokenMessageSchema satisfies z.ZodType<
+  WithOptional<Schemas['TokenMessage'], 'type'>
 >;

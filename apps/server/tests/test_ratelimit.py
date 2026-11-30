@@ -8,7 +8,15 @@ from structlog.testing import capture_logs
 
 from rvr_server.clock import ManualClock, MonotonicClock
 from rvr_server.cost import CostLedger
-from rvr_server.ratelimit import Allowed, Rejected, SessionCounts, SlidingWindowRateLimiter
+from rvr_server.ratelimit import (
+    Allowed,
+    ConnectionCaps,
+    IceRateLimiter,
+    Rejected,
+    SessionCounts,
+    SlidingWindowRateLimiter,
+    TokenBucket,
+)
 from rvr_server.registry import SessionRegistry
 
 
@@ -112,3 +120,107 @@ def test_ledger_logs_record_then_forgets() -> None:
     )
     assert logs[0]["session_id"] == "s" and logs[0]["accepted"] == 1
     assert limiter.counts("s") == SessionCounts(0, 0)
+
+
+def test_token_bucket_starts_full_and_refills() -> None:
+    clock = ManualClock()
+    bucket = TokenBucket(3, 2.0, clock)
+    assert [bucket.try_take() for _ in range(4)] == [True, True, True, False]
+    clock.advance(499)
+    assert bucket.try_take() is False
+    clock.advance(1)  # 0.5 s at 2/s: exactly one token
+    assert bucket.try_take() is True
+    assert bucket.try_take() is False
+    clock.advance(60_000)  # refill is capped at capacity
+    assert [bucket.try_take() for _ in range(4)] == [True, True, True, False]
+
+
+def test_token_bucket_rejects_bad_arguments() -> None:
+    for capacity, rate in ((0, 1.0), (1, 0.0)):
+        try:
+            TokenBucket(capacity, rate, ManualClock())
+        except ValueError:
+            continue
+        raise AssertionError("expected ValueError")
+
+
+def test_caps_per_ip_boundary_and_independence() -> None:
+    caps = ConnectionCaps(2, 10)
+    assert caps.try_acquire("a") and caps.try_acquire("a")
+    assert caps.try_acquire("a") is False
+    assert caps.try_acquire("b") is True  # other address unaffected
+    assert (caps.count("a"), caps.count("b"), caps.total) == (2, 1, 3)
+
+
+def test_caps_global_boundary_and_release() -> None:
+    caps = ConnectionCaps(5, 2)
+    assert caps.try_acquire("a") and caps.try_acquire("b")
+    assert caps.try_acquire("c") is False
+    caps.release("a")
+    assert caps.try_acquire("c") is True
+    assert caps.total == 2
+
+
+def test_caps_release_without_acquire_is_noop() -> None:
+    caps = ConnectionCaps(1, 1)
+    caps.release("a")
+    assert caps.total == 0
+    assert caps.try_acquire("a")
+    caps.release("a")
+    caps.release("a")  # second release must not free another connection's slot
+    assert caps.try_acquire("b") is True
+    assert caps.try_acquire("a") is False
+    assert caps.total == 1
+
+
+def test_caps_takeover_transfer_semantics() -> None:
+    caps = ConnectionCaps(1, 1)
+    assert caps.try_acquire("a")
+    # Same IP: the route moves the slot by flag, no caps call, counters unchanged.
+    assert (caps.count("a"), caps.total) == (1, 1)
+    # Different IP while full: refusal leaves the old slot untouched.
+    assert caps.try_acquire("b") is False
+    assert (caps.count("a"), caps.total) == (1, 1)
+    # Different IP with room: acquire new, then release old moves one slot.
+    roomy = ConnectionCaps(1, 2)
+    assert roomy.try_acquire("a")
+    assert roomy.try_acquire("b")
+    roomy.release("a")
+    assert (roomy.count("a"), roomy.count("b"), roomy.total) == (0, 1, 1)
+
+
+def _ice(clock: ManualClock) -> IceRateLimiter:
+    return IceRateLimiter(
+        SlidingWindowRateLimiter(3, clock, window_ms=60_000),
+        SlidingWindowRateLimiter(2, clock, window_ms=10_000),
+    )
+
+
+def test_ice_limiter_retry_after_is_max_of_both_windows() -> None:
+    clock = ManualClock()
+    ice = _ice(clock)
+    assert ice.try_acquire("a") == Allowed(1)
+    assert ice.try_acquire("a") == Allowed(2)
+    assert ice.try_acquire("a") == Rejected(10)  # burst rejects, sustained would allow
+    clock.advance(10_000)
+    assert ice.try_acquire("a") == Rejected(50)  # sustained full, burst window reopened
+    assert ice.try_acquire("a") == Rejected(50)  # burst also rejects (10 s), max is 50
+
+
+def test_ice_limiter_counts_request_in_both_windows() -> None:
+    clock = ManualClock()
+    sustained = SlidingWindowRateLimiter(3, clock, window_ms=60_000)
+    burst = SlidingWindowRateLimiter(1, clock, window_ms=10_000)
+    ice = IceRateLimiter(sustained, burst)
+    assert isinstance(ice.try_acquire("a"), Allowed)
+    assert isinstance(ice.try_acquire("a"), Rejected)  # burst rejects
+    assert sustained.counts("a") == SessionCounts(2, 0)  # still counted by the other window
+    assert burst.counts("a") == SessionCounts(1, 1)
+
+
+def test_ice_limiter_is_per_ip() -> None:
+    ice = _ice(ManualClock())
+    for _ in range(3):
+        ice.try_acquire("a")
+    assert isinstance(ice.try_acquire("a"), Rejected)
+    assert ice.try_acquire("b") == Allowed(1)

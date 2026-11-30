@@ -106,7 +106,8 @@ describe('baked-in border crop', () => {
   });
   it('puts the crop before the letterbox and into the options signature', () => {
     const crop = { w: 640, h: 300, x: 0, y: 30 };
-    const vf = ffmpegArgs('i', 'o', 20, crop)[ffmpegArgs('i', 'o', 20, crop).indexOf('-vf') + 1];
+    const args = ffmpegArgs('i', 'o', 20, crop);
+    const vf = args[args.indexOf('-vf') + 1] ?? '';
     expect(vf.startsWith('crop=640:300:0:30,scale=')).toBe(true);
     expect(cropFilter(null)).toBe('');
     expect(optionsSignature(20, crop)).not.toBe(optionsSignature(20));

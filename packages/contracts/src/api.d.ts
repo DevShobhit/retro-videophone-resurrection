@@ -115,6 +115,14 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /**
+         * IceErrorBody
+         * @description Body of the 401 and 429 responses.
+         */
+        IceErrorBody: {
+            /** Detail */
+            detail: string;
+        };
         /** IceServer */
         IceServer: {
             /** Credential */
@@ -263,7 +271,9 @@ export interface operations {
             query: {
                 participantId: string;
             };
-            header?: never;
+            header?: {
+                authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -278,6 +288,15 @@ export interface operations {
                     "application/json": components["schemas"]["IceServersResponse"];
                 };
             };
+            /** @description Missing, malformed, expired or wrong token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IceErrorBody"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -285,6 +304,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Rate limited, with a Retry-After header */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IceErrorBody"];
                 };
             };
         };

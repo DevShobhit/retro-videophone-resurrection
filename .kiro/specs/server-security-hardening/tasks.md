@@ -54,7 +54,7 @@ Conventions that apply to every task:
 - [ ] 3. Checkpoint - settings and app factory
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 4. Pure security modules: tokens, redaction, client IP, limiters
+- [x] 4. Pure security modules: tokens, redaction, client IP, limiters
   - [x] 4.1 Create `apps/server/src/rvr_server/tokens.py`
     - Implement `TokenPayload`, `issue`, `encode`, `verify`, and the `TokenSigner` wrapper (`issue_and_encode`, `verify`) exactly as the design specifies: base64url JSON payload `{"exp","pid","v":1}` with sorted keys, HMAC-SHA256 signature over the encoded payload, `hmac.compare_digest`, injected `now_s`, `None` for every failure and no unhandled exception on malformed input.
     - Standard library only.
@@ -64,7 +64,7 @@ Conventions that apply to every task:
     - File: `apps/server/tests/test_prop_71_token_roundtrip.py`
     - Include a unit test asserting `hmac.compare_digest` is called during verification.
     - **Validates: Requirements 4.2, 4.3, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6**
-  - [ ] 4.3 Extend redaction by token shape in `apps/server/src/rvr_server/logging.py`
+  - [x] 4.3 Extend redaction by token shape in `apps/server/src/rvr_server/logging.py`
     - Redact any string matching the Session_Token shape (two base64url segments joined by one dot) from every structured log event regardless of field name, in addition to the existing secret-value redaction.
     - _Requirements: 4.6, 7.5, 13.1_
   - [x] 4.4 Create `apps/server/src/rvr_server/clientip.py`
@@ -74,7 +74,7 @@ Conventions that apply to every task:
     - **Property 78: Client_IP resolution**
     - File: `apps/server/tests/test_prop_78_client_ip.py`
     - **Validates: Requirements 11.1, 11.2, 11.3, 11.4, 11.5, 11.6**
-  - [ ] 4.6 Add `TokenBucket`, `ConnectionCaps`, and `IceRateLimiter` to `apps/server/src/rvr_server/ratelimit.py`
+  - [x] 4.6 Add `TokenBucket`, `ConnectionCaps`, and `IceRateLimiter` to `apps/server/src/rvr_server/ratelimit.py`
     - `TokenBucket(capacity, rate_per_s, clock)` with `try_take()`. `ConnectionCaps(per_ip, global_cap)` with lock-guarded `try_acquire`/`release` (release is a no-op when nothing was acquired). `IceRateLimiter(sustained, burst)` that always calls both limiters and returns `Rejected` with the larger `retry_after_sec`. `SlidingWindowRateLimiter` stays unchanged.
     - _Requirements: 8.1, 8.3, 9.1, 10.1, 10.4_
   - [ ]* 4.7 Write example tests for the new limiters

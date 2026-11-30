@@ -190,12 +190,12 @@ Conventions that apply to every task:
     - In `apps/server/tests/integration/test_live_server.py`: token delivered over a real WebSocket, `/ice` returns 401 without a token and 200 with it, and the per-IP cap closes the third connection with 1008.
     - _Requirements: 4.1, 7.1, 7.2, 7.4, 10.3, 12.7_
 
-- [ ] 10. Deployment configuration and documentation
+- [x] 10. Deployment configuration and documentation
   - [x] 10.1 Update deploy config files
     - Add `--no-access-log` to the `CMD` in `apps/server/Dockerfile` and set `access_log: False` in `uvicorn_options()` of `apps/server/src/rvr_server/__main__.py`, so the `token` query parameter never reaches an access log line. Check any start command in `render.yaml` or `fly.toml` that bypasses the Dockerfile CMD.
     - In `apps/server/fly.toml` and `render.yaml`, set `APP_ENV=production` and `TRUSTED_PROXY=true`, and comment that `SIGNING_SECRET` is a platform secret (`fly secrets set`, Render secret env var) and is never committed.
     - _Requirements: 1.5, 11.7, 14.3_
-  - [ ] 10.2 Document the settings and the security notes in `docs/deploy-server.md`
+  - [x] 10.2 Document the settings and the security notes in `docs/deploy-server.md`
     - Document `APP_ENV`, `SIGNING_SECRET`, `TRUSTED_PROXY`, Token_Lifetime, the ICE rate limit, the message rate limit, and the connection caps with defaults, plus that docs paths return 404 in production, that the access log is disabled so the `token` query parameter is not logged, and that `uv run python -m rvr_server` defaults to `APP_ENV=development` (set `APP_ENV=production` explicitly, with `SIGNING_SECRET` and `TURN_SHARED_SECRET` rather than static TURN, to test production behaviour locally). Mention the same in `.env.example`.
     - Add a short "Security notes" section that states the residual risk (a caller can claim a participant id that no connection holds or whose Session_Token has expired) and that the Origin allowlist is a browser-only control, not authentication.
     - _Requirements: 1.4, 6.5, 6.6, 14.1, 14.4_

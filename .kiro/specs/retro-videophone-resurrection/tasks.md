@@ -815,14 +815,14 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Add `packages/core/src/demo-restore-filter.ts` (`restoreFilter`: 2x bilinear upscale plus 3x3 unsharp convolution, pure)
     - In `apps/web/src/demo`, pass the remote clip frames through the existing scaling, `encodeFrame`, and frame rate cap before the remote canvas; sample the degraded frame, apply `restoreFilter`, and return it from `DemoRestorationClient` with `DemoClock` so `step`, `mayRequest`, and `classify` produce lag, late frames, and fallback
     - _Requirements: 30.15, 30.17_
-  - [-] 23.4 Add the demo audio path
+  - [x] 23.4 Add the demo audio path
     - Feed the remote clip audio through the LPC-10 encoder and decoder as the authentic voice, play the original clip audio on the restored side, and start Demo Mode with the speaker mute on
     - _Requirements: 30.18_
-  - [~] 23.5 Add the Playwright clip spec gated on `clips.json`
+  - [x] 23.5 Add the Playwright clip spec gated on `clips.json`
     - In `apps/web/e2e/demo-clips.spec.ts`: `test.skip` unless `apps/web/public/demo/clips.json` exists; select a clip, assert remote frames have non-uniform pixels, the restored window shows a `Lag` value, no request goes to signaling, `/restore/*`, or `/ice`, and the attribution text is visible
     - Keep the screenshot baselines of task 21.18 on the test pattern
     - _Requirements: 30.16, 30.17, 30.20, 30.21_
-  - [~] 23.6 Checkpoint - Ensure all tests pass
+  - [-] 23.6 Checkpoint - Ensure all tests pass
     - Ensure all tests pass, ask the user if questions arise.
   - [ ]* 23.7 Write property test for the restoration filter
     - **Property 63: Local restoration filter output has the restored size and is deterministic**

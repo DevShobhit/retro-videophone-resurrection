@@ -10,13 +10,14 @@ const CLOCK_START = new Date('2000-01-01T00:00:00Z');
 /** Fake time at which the page clock is paused (the demo clock ticks every 100 ms). */
 const PAUSE_AT = new Date(CLOCK_START.getTime() + 10_000);
 /**
- * Opens `/?demo=1` at the given viewport with a fake page clock. The clock is paused at a fixed
+ * Opens `/?demo=1&clips=off` at the given viewport with a fake page clock. The clock is paused at a fixed
  * fake time once the page has loaded, so the animated test pattern and the demo statistics are deterministic.
  */
 export async function openDemo(page: Page, viewport: { width: number; height: number }): Promise<void> {
   await page.setViewportSize(viewport);
   await page.clock.install({ time: CLOCK_START });
-  await page.goto('/?demo=1');
+  // clips=off: prepared clips in public/demo/ must not change the deterministic test-pattern baselines.
+  await page.goto('/?demo=1&clips=off');
   await page.evaluate(() => document.fonts.ready);
   await page.getByTestId('demo-label').waitFor();
   await page.clock.pauseAt(PAUSE_AT);

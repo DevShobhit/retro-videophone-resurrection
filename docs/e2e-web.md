@@ -42,3 +42,7 @@ Everything uses 127.0.0.1. `buildIceServers` falls back to `stun:stun.l.google.c
 - A second run does nothing when each output is newer than its input and the ffmpeg options are unchanged (state in `.demo-prepare-state.json` in the output directory).
 - A missing `ffmpeg`, curated directory, manifest, or clip file prints one line per problem and exits with status 1.
 - CI does not run it. The Playwright clip test runs only when `apps/web/public/demo/clips.json` exists, and the screenshot baselines stay on the test pattern.
+
+### Demo clips and the screenshot specs
+
+With prepared clips in `apps/web/public/demo/`, `?demo=1` plays them. The screenshot and geometry specs open `/?demo=1&clips=off` (see `openDemo` in `apps/web/e2e/ui-helpers.ts`). The `clips=off` flag keeps the deterministic test pattern, makes no `/demo/` request and hides the File > Demo Clip group, so the baselines are the same with or without clips.

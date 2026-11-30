@@ -7,7 +7,7 @@ whiteboard payloads.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Collection
+from collections.abc import Awaitable, Callable, Collection
 from dataclasses import dataclass
 
 from rvr_server.models.signaling import (
@@ -43,6 +43,10 @@ class Connection:
         self.participant_id = participant_id
         self.outbound: asyncio.Queue[str] = asyncio.Queue(maxsize=max_queue)
         self.overflowed = False
+        self.client_ip: str | None = None  # set by the route when it acquires a cap slot
+        self.slot_held = False  # True while this connection owns one ConnectionCaps slot
+        self.replaced = False  # set by SignalingHub.replace
+        self.close: Callable[[int, str], Awaitable[None]] | None = None  # optional, set by route
 
     def enqueue(self, frame: str) -> bool:
         """Queue a frame without waiting. A full queue marks the connection as overflowed."""
@@ -67,6 +71,25 @@ class SignalingHub:
         connection = Connection(participant_id, self._max_queue)
         self._connections[participant_id] = connection
         return connection
+
+    def get(self, participant_id: str) -> Connection | None:
+        return self._connections.get(participant_id)
+
+    def replace(self, participant_id: str) -> tuple[Connection, Connection] | None:
+        """Atomically swap in a new connection for a held id: returns (new, old), or None.
+
+        Synchronous (no await), so no other coroutine observes an intermediate state. The hub
+        never closes the old socket; the route does.
+        """
+        old = self._connections.get(participant_id)
+        if old is None:
+            return None
+        new = Connection(participant_id, self._max_queue)
+        old.replaced = True
+        self._connections[participant_id] = new
+        for session_id in self._registry.sessions_for(participant_id):
+            self._registry.close(session_id)
+        return new, old
 
     def unregister(self, connection: Connection) -> None:
         """Remove a connection and close the sessions of its participant in the registry."""

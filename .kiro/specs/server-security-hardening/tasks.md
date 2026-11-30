@@ -191,7 +191,7 @@ Conventions that apply to every task:
     - _Requirements: 4.1, 7.1, 7.2, 7.4, 10.3, 12.7_
 
 - [ ] 10. Deployment configuration and documentation
-  - [ ] 10.1 Update deploy config files
+  - [x] 10.1 Update deploy config files
     - Add `--no-access-log` to the `CMD` in `apps/server/Dockerfile` and set `access_log: False` in `uvicorn_options()` of `apps/server/src/rvr_server/__main__.py`, so the `token` query parameter never reaches an access log line. Check any start command in `render.yaml` or `fly.toml` that bypasses the Dockerfile CMD.
     - In `apps/server/fly.toml` and `render.yaml`, set `APP_ENV=production` and `TRUSTED_PROXY=true`, and comment that `SIGNING_SECRET` is a platform secret (`fly secrets set`, Render secret env var) and is never committed.
     - _Requirements: 1.5, 11.7, 14.3_

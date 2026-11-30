@@ -299,6 +299,8 @@ def _check_environment(settings: Settings) -> None:
         _log.warning(
             "generated an ephemeral SIGNING_SECRET; Session_Tokens become invalid on restart"
         )
+
+
 def startup(env: Mapping[str, str]) -> StartupResult:
     """Load settings once. Exit with status 1 on any issue (13.11). A missing key or provider
     is logged by variable name and starts Unavailable mode (14.7, 14.11)."""

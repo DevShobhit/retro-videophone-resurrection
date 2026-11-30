@@ -66,6 +66,8 @@ def no_external_network(
     yield attempts
     external = [a for a in attempts if not _is_loopback(a)]
     assert not external, f"non-loopback connections: {external!r}"
+
+
 @pytest.fixture(autouse=True)
 def development_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     """Default tests to development so `create_app()` and `startup()` need no signing secret.

@@ -262,3 +262,17 @@ test('a resized window follows the pointer and the video image scales', async ({
   const rendering = await w.locator('.rvr-video-canvas').evaluate((el) => getComputedStyle(el).imageRendering);
   expect(['pixelated', 'crisp-edges']).toContain(rendering);
 });
+test('a long title ends in an ellipsis before the zoom box, which stays inside the window', async ({ page }) => {
+  await openDemo(page, VIEWPORTS[0]!);
+  const w = await openRestored(page);
+  const frame = await rectOf(w);
+  const zoom = await rectOf(w.locator('.rvr-zoom-box'));
+  const close = await rectOf(w.locator('.rvr-close-box'));
+  const plate = w.locator('.rvr-title-plate');
+  const plateBox = await rectOf(plate);
+  expect(zoom.x + zoom.width, 'zoom box right edge').toBeLessThanOrEqual(frame.x + frame.width + TOL);
+  expect(plateBox.x, 'title starts after the close box').toBeGreaterThanOrEqual(close.x + close.width - TOL);
+  expect(plateBox.x + plateBox.width, 'title ends before the zoom box').toBeLessThanOrEqual(zoom.x + TOL);
+  expect(await plate.evaluate((el) => [getComputedStyle(el).textOverflow, el.scrollWidth > el.clientWidth])).toEqual(['ellipsis', true]);
+  await expect(w.getByRole('button', { name: 'Zoom Demo Caller 2 (Restored)' })).toBeVisible();
+});

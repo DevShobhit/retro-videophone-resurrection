@@ -7,6 +7,8 @@ export const CLIP_FPS = 20;
 export interface ClipSource {
   readonly entry: DemoClipEntry;
   readonly canvas: HTMLCanvasElement;
+  /** The hidden element that plays the clip; the demo audio path taps its sound. */
+  readonly video: HTMLVideoElement;
   /** `canvas.captureStream()` of the drawn clip. */
   readonly stream: MediaStream;
   /** Resolves when the first frame is drawn; rejects on a load, decode or playback error. */
@@ -24,7 +26,7 @@ export interface ClipSourceOptions {
 /**
  * Plays a clip in a hidden, muted, looping video element and draws it to a 320x240 canvas
  * with smoothing off (the same drawing path as the test pattern). The canvas stream is the
- * clip's picture. Audio is not used here; the audio path is a separate task (30.18).
+ * clip's picture. The element stays muted; the demo audio path (`demoAudio.ts`) taps its sound.
  */
 export function createClipSource(entry: DemoClipEntry, opts: ClipSourceOptions): ClipSource {
   const { clock } = opts;
@@ -84,6 +86,7 @@ export function createClipSource(entry: DemoClipEntry, opts: ClipSourceOptions):
   return {
     entry,
     canvas,
+    video,
     stream,
     ready,
     pullFrame() {

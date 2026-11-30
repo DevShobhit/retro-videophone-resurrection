@@ -10,9 +10,14 @@ import {
   TITLES,
   buildIndex,
   checkFfmpeg,
+  cropFilter,
+  detectCrop,
+  effectiveCrop,
+  ffmpegArgs,
   isAllowedLicense,
   optionsSignature,
   parseArgs,
+  parseCropdetect,
   prepare,
   selectAllowed,
   shouldConvert,
@@ -88,6 +93,26 @@ describe('idempotence decision', () => {
   });
 });
 
+describe('baked-in border crop', () => {
+  const log = 'x crop=320:200:0:20\nx crop=316:176:2:32\n';
+  it('takes the last cropdetect result and rejects degenerate ones', () => {
+    expect(parseCropdetect(log)).toEqual({ w: 316, h: 176, x: 2, y: 32 });
+    expect(parseCropdetect('no result')).toBeNull();
+    expect(parseCropdetect('crop=16:16:0:0')).toBeNull();
+  });
+  it('ignores a crop that removes nothing', () => {
+    expect(effectiveCrop({ w: 640, h: 360, x: 0, y: 0 }, 640, 360)).toBeNull();
+    expect(effectiveCrop({ w: 640, h: 300, x: 0, y: 30 }, 640, 360)).not.toBeNull();
+  });
+  it('puts the crop before the letterbox and into the options signature', () => {
+    const crop = { w: 640, h: 300, x: 0, y: 30 };
+    const vf = ffmpegArgs('i', 'o', 20, crop)[ffmpegArgs('i', 'o', 20, crop).indexOf('-vf') + 1];
+    expect(vf.startsWith('crop=640:300:0:30,scale=')).toBe(true);
+    expect(cropFilter(null)).toBe('');
+    expect(optionsSignature(20, crop)).not.toBe(optionsSignature(20));
+    expect(optionsSignature(20, null)).toBe(optionsSignature(20));
+  });
+});
 describe('options and failures', () => {
   it('uses the documented defaults and lets options win over the environment', () => {
     const d = parseArgs([], {}, '/repo');
@@ -115,6 +140,16 @@ describe('options and failures', () => {
 });
 
 describe.skipIf(!checkFfmpeg())('real ffmpeg conversion', () => {
+  it('detects black bars baked into the source', () => {
+    const dir = tmp();
+    const f = join(dir, 'bars.mkv');
+    const gen = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=size=160x90:rate=10:duration=1,pad=200:120:20:15:black', '-c:v', 'libx264', f], { encoding: 'utf8' });
+    expect(gen.status).toBe(0);
+    const d = detectCrop(f, 1);
+    expect(d?.crop).not.toBeNull();
+    expect(d!.crop!.w).toBeLessThanOrEqual(164);
+    expect(d!.crop!.h).toBeLessThanOrEqual(94);
+  }, 30_000);
   it('converts a tiny generated clip to 320x240 VP9 + Opus and is idempotent', () => {
     const cur = tmp();
     const out = tmp();

@@ -134,8 +134,8 @@ Conventions that apply to every task:
     - Cap-slot transfer tests in `apps/server/tests/test_ratelimit.py`: same-IP takeover leaves the `ConnectionCaps` counters unchanged, different-IP takeover moves one slot, and the replaced connection's `finally` does not release (via the `slot_held` flag).
     - _Requirements: 6.8, 6.9, 6.10_
 
-- [ ] 6. `/ice` authentication and rate limiting
-  - [-] 6.1 Change `apps/server/src/rvr_server/routers/ice.py`
+- [x] 6. `/ice` authentication and rate limiting
+  - [x] 6.1 Change `apps/server/src/rvr_server/routers/ice.py`
     - Take `ice_limiter`, `token_signer`, and `trusted_proxy`. Order: resolve Client_IP, apply the ICE rate limit (429, `Retry-After`, no TURN call), then verify `Authorization: Bearer <token>` against `participantId` (401 with the fixed body `{"detail": "invalid or expired session token"}` for every cause), then return the unchanged `IceServersResponse`. No token or TURN credential is logged.
     - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 8.1, 8.3, 8.4, 8.5, 8.6_
   - [ ]* 6.2 Write property test for `/ice` ordering and response

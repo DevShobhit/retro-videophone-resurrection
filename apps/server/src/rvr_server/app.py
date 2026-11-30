@@ -137,9 +137,16 @@ def create_app(
     else:
         _log_availability(settings)
     if settings.signing_secret is None or not settings.signing_secret.get_secret_value():
-        # Settings built outside `startup` (tests, eval harness): never sign with an empty key.
-        settings.signing_secret = SecretStr(_secrets.token_urlsafe(32))
+        # Settings built outside `startup` (tests, eval harness). Production fails closed, as
+        # `startup` does; development never signs with an empty key.
+        if settings.app_env == "production":
+            raise RuntimeError("SIGNING_SECRET is required when APP_ENV is production")
+        settings = settings.model_copy(
+            update={"signing_secret": SecretStr(_secrets.token_urlsafe(32))}
+        )
         _log.warning("generated an ephemeral SIGNING_SECRET; Session_Tokens expire on restart")
+    signing_secret = settings.signing_secret
+    assert signing_secret is not None  # set above: from settings or ephemeral (development)
     current.append(settings)
     config = settings
 
@@ -170,7 +177,7 @@ def create_app(
         connection_caps=ConnectionCaps(
             settings.connection_cap_per_ip, settings.connection_cap_global
         ),
-        token_signer=TokenSigner(settings.signing_secret, settings.token_lifetime_seconds),
+        token_signer=TokenSigner(signing_secret, settings.token_lifetime_seconds),
         trusted_proxy=settings.trusted_proxy,
         ledger=ledger,
         adapter=adapter,

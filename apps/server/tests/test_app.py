@@ -369,3 +369,8 @@ def test_development_without_secret_gets_a_working_ephemeral_signer() -> None:
     assert second.token_signer.verify(token, "alice", 1.0) is None
     assert first.settings.signing_secret is not None
     assert first.settings.signing_secret.get_secret_value() in first.secrets()
+
+
+def test_production_without_secret_fails_closed() -> None:
+    with pytest.raises(RuntimeError, match="SIGNING_SECRET"):
+        make_app(app_env="production", signing_secret=None)

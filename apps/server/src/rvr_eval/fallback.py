@@ -354,6 +354,7 @@ async def run_scenario(spec: ScenarioSpec) -> dict[str, Any]:
     clock = ManualClock()
     runnable = _FaultyRunnable(clock)
     values: dict[str, Any] = {
+        "app_env": "development",  # offline harness: no SIGNING_SECRET needed
         "restoration_provider": "replicate",
         "allowed_origins": [ORIGIN],
         "latency_budget_ms": BUDGET_MS,

@@ -799,12 +799,12 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
 
 - [ ] 23. Demo Mode with the curated clips
   - Design: "Demo clips" under Demo Mode. Clips come from the task 16.13 output in `apps/server/build/curated/` and are converted offline. The converted files are git-ignored and never committed. No task in this group uses the network.
-  - [~] 23.1 Add the `pnpm demo:prepare` script, the gitignore entry, and the docs
+  - [x] 23.1 Add the `pnpm demo:prepare` script, the gitignore entry, and the docs
     - Add `scripts/demo-prepare.mjs`: read the curated manifest, keep only public-domain and CC0-1.0 clips, convert each `segment.mkv` with local ffmpeg to 320x240 letterboxed 20 s WebM (VP9 and Opus) in `apps/web/public/demo/`, write `clips.json` (id, title, file, license, attribution_text, source_url, duration), skip unchanged outputs, exit 1 with a clear message when ffmpeg, the manifest, or a clip is missing
     - Add the `demo:prepare` script to the root `package.json` (no new dependency) and `apps/web/public/demo/` to `.gitignore`
     - Document the command in `docs/e2e-web.md`
     - _Requirements: 30.10, 30.11, 30.12, 30.13_
-  - [~] 23.2 Add the clip source, the Demo Clip menu, the info window, and the fallback
+  - [-] 23.2 Add the clip source, the Demo Clip menu, the info window, and the fallback
     - Add `apps/web/src/demo/clips.ts` (`parseClipsIndex`, `isAllowedLicense`, `selectClips`), `clipSource.ts` (hidden muted looping video drawn to a canvas, `captureStream`), and `clipMenu.ts`
     - Add the File > Demo Clip submenu and the "Demo Clip Info" secondary window with the attribution text; defaults are nasa-apollo13-splashdown (remote) and nasa-apollo11-prelaunch (local, or the next clip when equal)
     - Load `/demo/clips.json` from the same origin in `createRuntime(true)`; on any failure use the test pattern and show the menu items disabled with the description "Run pnpm demo:prepare"

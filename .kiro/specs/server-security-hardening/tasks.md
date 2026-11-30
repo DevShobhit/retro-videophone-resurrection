@@ -36,8 +36,8 @@ Conventions that apply to every task:
     - Extend `apps/server/tests/test_settings.py`: production static TURN exit naming the variable, production missing `SIGNING_SECRET` exit, development ephemeral secret warning, no secret value in captured output, invalid `APP_ENV` exit.
     - _Requirements: 1.3, 2.1, 2.2, 2.5, 2.6_
 
-- [ ] 2. App factory: API documentation exposure
-  - [ ] 2.1 Gate docs paths and the CSP exception on `app_env`
+- [x] 2. App factory: API documentation exposure
+  - [x] 2.1 Gate docs paths and the CSP exception on `app_env`
     - In `apps/server/src/rvr_server/app.py`, pass `docs_url=None, redoc_url=None, openapi_url=None` to `FastAPI(...)` only when `app_env == "production"`.
     - In `apps/server/src/rvr_server/middleware.py`, give `SecurityHeadersMiddleware` an `app_env: str` argument and omit the CSP header for `/docs` and `/redoc` only when `app_env == "development"`.
     - Use `os.environ.setdefault("APP_ENV", "development")` in `_default_app()` of `rvr_server/contracts.py` (Contract_Generation) and in `main()` of `rvr_server/__main__.py` (local dev command), so an explicit `APP_ENV` still wins and nothing needs to be set in CI. Leave the rest of `contracts.py` unchanged so `openapi.json` is byte-identical to the pre-feature output and CI (`pnpm exec turbo run gen:contracts`, then the git diff check) passes with `APP_ENV` unset in the job environment.

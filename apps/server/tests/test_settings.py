@@ -118,12 +118,19 @@ def test_budget_in_range_accepted(value: int) -> None:
 
 def test_production_requires_signing_secret_and_hmac_turn() -> None:
     with pytest.raises(SystemExit) as exit_info:
-        startup({})
+        startup({"APP_ENV": "production"})
     assert exit_info.value.code == 1
-    ok = startup({"SIGNING_SECRET": "s" * 32})
+    ok = startup({"APP_ENV": "production", "SIGNING_SECRET": "s" * 32})
     assert ok.settings.app_env == "production"
     with pytest.raises(SystemExit):
-        startup({"SIGNING_SECRET": "x", "TURN_USERNAME": "u", "TURN_CREDENTIAL": "c"})
+        startup(
+            {
+                "APP_ENV": "production",
+                "SIGNING_SECRET": "x",
+                "TURN_USERNAME": "u",
+                "TURN_CREDENTIAL": "c",
+            }
+        )
 
 
 def test_development_generates_ephemeral_secret_and_invalid_env_exits() -> None:

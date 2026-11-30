@@ -23,7 +23,9 @@ def make_app() -> FastAPI:
 
 def test_signaling_models_merged_into_components() -> None:
     schemas = contracts.install_signaling_schemas(make_app()).openapi()["components"]["schemas"]
-    assert {"SignalMessage", "SignalError", "SignalType", "ProxyErrorBody"} <= set(schemas)
+    assert {"SignalMessage", "SignalError", "TokenMessage", "SignalType", "ProxyErrorBody"} <= set(
+        schemas
+    )
     ref = schemas["SignalMessage"]["properties"]["type"]["$ref"]
     assert ref == "#/components/schemas/SignalType"
 

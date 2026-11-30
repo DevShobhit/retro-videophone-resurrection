@@ -44,6 +44,14 @@ class SignalError(WireModel):
     session_id: str | None = None
 
 
+class TokenMessage(WireModel):
+    """Server-to-client Session_Token delivery; never routed through the hub."""
+
+    type: Literal["SESSION_TOKEN"] = "SESSION_TOKEN"
+    token: str
+    expires_at: int  # unix seconds, ``expiresAt`` on the wire
+
+
 ERR_UNKNOWN_PARTICIPANT = 4404
 ERR_SPOOFED_SENDER = 4403
 WS_POLICY_VIOLATION = 1008  # rejected handshake or duplicate participant

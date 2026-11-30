@@ -219,7 +219,9 @@ def create_app(
         if adapter is not None or settings.usable_chain()[0]
         else None
     )
-    app.include_router(create_signaling_router(state.hub, settings.allowed_origins))
+    app.include_router(
+        create_signaling_router(lambda: get_state_from_app(app), settings.allowed_origins)
+    )
     app.include_router(create_ice_router(lambda: get_state_from_app(app).turn_provider, time.time))
     app.include_router(
         create_restore_router(

@@ -17,6 +17,8 @@ import { fakeRestoreFilter, patternPixels, frameIndexAt, PATTERN_HEIGHT, PATTERN
 export const DEMO_BUDGET_MS = 3000;
 /** Interval between sampled frames in the demo. */
 export const DEMO_SAMPLE_MS = 1000;
+/** Retry interval while a clip is playing but has no degraded frame yet. */
+const SOURCE_WAIT_MS = 100;
 
 /**
  * Demo time source. Time moves only through `advance`, which `run` calls from a timer tick, so
@@ -116,6 +118,11 @@ export function createDemoRestoredView(opts: {
   budgetMs?: number;
   /** Frame to restore, e.g. the degraded clip frame. Null or absent means the test-pattern frame. */
   sampleFrame?: () => Frame | null;
+  /**
+   * True while a clip source is playing. Sampling then waits for its first degraded frame instead
+   * of restoring a test-pattern frame, which would linger in the window.
+   */
+  sourceActive?: () => boolean;
 }): DemoRestoredView {
   const { clock } = opts;
   const budgetMs = opts.budgetMs ?? DEMO_BUDGET_MS;
@@ -139,8 +146,13 @@ export function createDemoRestoredView(opts: {
       return;
     }
     const startedAt = clock.now();
+    const clipSample = opts.sampleFrame?.() ?? null;
+    if (clipSample === null && opts.sourceActive?.() === true) {
+      timer = clock.schedule(SOURCE_WAIT_MS, sample);
+      return;
+    }
     const idx = frameIndexAt(startedAt);
-    const frame: Frame = opts.sampleFrame?.() ?? {
+    const frame: Frame = clipSample ?? {
       seq: seq++,
       width: PATTERN_WIDTH,
       height: PATTERN_HEIGHT,

@@ -25,4 +25,27 @@ describe('restored view with a clip frame source', () => {
     expect(sawFallback).toBe(true);
     view.stop();
   });
+
+  it('waits for the first clip frame instead of restoring a test-pattern frame', async () => {
+    const clock = new DemoClock();
+    const px = new Uint8ClampedArray(8 * 6 * 4).fill(120);
+    const source: Frame = { seq: 7, width: 8, height: 6, pixels: px, receivedAt: 0 };
+    let ready: Frame | null = null;
+    const client = createDemoRestorationClient(clock, undefined, undefined, (f) => restoreFilter(f));
+    const view = createDemoRestoredView({
+      clock,
+      client,
+      sampleFrame: () => ready,
+      sourceActive: () => true,
+    });
+    view.start();
+    clock.advance(3000);
+    await Promise.resolve();
+    expect(view.state.frame).toBeNull();
+    ready = source;
+    clock.advance(3000);
+    await Promise.resolve();
+    expect([view.state.frame?.width, view.state.frame?.height]).toEqual([16, 12]);
+    view.stop();
+  });
 });

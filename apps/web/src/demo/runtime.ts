@@ -126,7 +126,12 @@ export async function createRuntime(
     const client = createDemoRestorationClient(clock, undefined, undefined, (f) =>
       active?.owns(f) ? restoreFilter(f) : { ...f, pixels: fakeRestoreFilter(f.pixels) },
     );
-    const restored = createDemoRestoredView({ clock, client, sampleFrame: clipFrame });
+    const restored = createDemoRestoredView({
+      clock,
+      client,
+      sampleFrame: clipFrame,
+      sourceActive: () => clips?.streams.remote != null,
+    });
     pattern.start();
     restored.start();
     clock.run();

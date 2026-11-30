@@ -51,7 +51,7 @@ Conventions that apply to every task:
     - Extend `apps/server/tests/test_app.py` for 404 on `/docs`, `/redoc`, `/openapi.json` in production and 200 in development. Extend `apps/server/tests/test_contracts_artifacts.py` to assert generated `openapi.json` is unchanged from the committed file when `APP_ENV` is unset in the test environment.
     - _Requirements: 3.2, 3.3, 3.6, 3.7_
 
-- [ ] 3. Checkpoint - settings and app factory
+- [x] 3. Checkpoint - settings and app factory
   - Ensure all tests pass, ask the user if questions arise.
 
 - [x] 4. Pure security modules: tokens, redaction, client IP, limiters
@@ -155,7 +155,7 @@ Conventions that apply to every task:
     - Update `apps/server/tests/test_security_ice.py`: 401 fixed body is byte-identical for missing, malformed, expired, and wrong-participant tokens and has no `iceServers`; 429 carries `Retry-After` and makes no TURN provider call; 200 shape is unchanged with a valid token; forged `X-Forwarded-For` is ignored while `trusted_proxy` is false.
     - _Requirements: 7.2, 7.3, 7.4, 8.3, 8.4, 8.5, 11.2_
 
-- [ ] 7. Checkpoint - server complete
+- [x] 7. Checkpoint - server complete
   - Ensure all tests pass, ask the user if questions arise.
 
 - [x] 8. Web client
@@ -203,7 +203,7 @@ Conventions that apply to every task:
     - Add `apps/server/tests/test_deploy_config.py`: parse `apps/server/fly.toml` and `render.yaml` for `APP_ENV=production` and `TRUSTED_PROXY=true`, assert no `SIGNING_SECRET` value is committed in either, and assert `docs/deploy-server.md` and `apps/server/.env.example` mention every new setting and the two security statements.
     - _Requirements: 11.7, 14.1, 14.2, 14.3, 14.4_
 
-- [ ] 11. Final checkpoint - full verification
+- [x] 11. Final checkpoint - full verification
   - Run `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy`, `uv run pytest` in `apps/server`; `pnpm gen:contracts` then confirm `git diff --exit-code -- packages/contracts`; `pnpm typecheck`, `pnpm lint`, `pnpm test`; `pnpm audit:deps` reports 0 failures; the `verify-no-secrets` test passes; the e2e suite passes against the Development_Mode server. Ensure all tests pass, ask the user if questions arise.
   - _Requirements: 3.7, 12.7, 13.3, 15.1, 15.2, 15.4, 15.5, 15.6_
 

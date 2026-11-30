@@ -1737,6 +1737,53 @@ stores/demoStore.ts       enabled flag, toggle(), initial value from the URL
 
 **Verification.** A unit test with spies on `fetch`, `XMLHttpRequest`, `WebSocket`, `navigator.sendBeacon`, `EventSource`, and `RTCPeerConnection` runs the whole demo (enable, open every window, Connect, view modes, chat, phone book edits, disable) and asserts zero calls, and that `SignalingClient` and `RestorationClient` constructors are never called. A second unit test with `fake-indexeddb` spies on `indexedDB.open` and asserts that demo phone book edits cause no open and leave a pre-seeded real database unchanged. A Playwright test in Demo Mode records every request through `page.on('request')` and asserts that none goes to a signaling, ICE, or restoration route or to another origin. The screenshot specs use the same `buildDemoData` output (30.9).
 
+#### Demo clips (Requirement 30.10 to 30.21)
+
+Demo Mode can play the curated dataset clips instead of the test pattern. The clips are produced offline, never committed, and read only from the same origin. The test pattern stays as the fallback and as the source for the screenshot baselines (30.21).
+
+```text
+scripts/demo-prepare.mjs            the Demo_Prepare_Script (Node, child_process ffmpeg, no network)
+apps/web/public/demo/               git-ignored output: <id>.webm and clips.json
+apps/web/src/demo/
+  clips.ts                          parseClipsIndex, isAllowedLicense, selectClips (pure)
+  clipSource.ts                     ClipSource: hidden video element, canvas, MediaStream, audio element
+  clipMenu.ts                       menu model for File > Demo Clip and the Demo Clip Info window
+packages/core/src/demo-restore-filter.ts   restoreFilter(frame): pure upscale, smooth, sharpen
+```
+
+**Prepare script.** `pnpm demo:prepare` (root `package.json` script `demo:prepare`) runs `scripts/demo-prepare.mjs`. It reads `apps/server/build/curated/manifest.json` (field `samples`, each with `id`, `source_url`, `license`, `attribution_text`) and, for each sample whose `license` is `public-domain` or `CC0-1.0` and whose `downloads/<id>/segment.mkv` exists, runs the local `ffmpeg` with `-t 20`, a scale-and-pad filter to 320x240 (aspect ratio kept, black letterbox), `-c:v libvpx-vp9`, and `-c:a libopus`, writing `apps/web/public/demo/<id>.webm`. A fixed title table maps the four known ids to titles (the manifest has no title field); an unknown allowed id uses its id as the title. The script skips a clip whose output is newer than its input and whose index entry is unchanged, so a second run is a no-op with identical output (30.11). It writes `clips.json` sorted by id. Before any work it checks that `ffmpeg` runs (`ffmpeg -version`), that the manifest exists, and that every allowed clip file exists. On a missing item it prints one line naming the item and the command to fix it, and exits with status 1 (30.12). It opens no socket and imports no HTTP module (30.13). `apps/web/public/demo/` is listed in `.gitignore`. A short section in `docs/e2e-web.md` documents the command, the prerequisites, and the fact that CI does not run it.
+
+**Clips_Index shape.**
+
+```ts
+interface DemoClipEntry {
+  id: string; title: string; file: string;          // file is relative to /demo/, for example "nasa-apollo13-splashdown.webm"
+  license: 'public-domain' | 'CC0-1.0';
+  attribution_text: string; source_url: string; duration: number; // seconds
+}
+interface DemoClipsIndex { clips: DemoClipEntry[] }
+```
+
+`parseClipsIndex(json)` validates the shape and drops every entry whose license is not allowed (`isAllowedLicense`), so a hand-edited index cannot enable a disallowed clip. It returns an empty list for malformed input.
+
+**Selection.** `selectClips(index, remoteId?)` returns `{ remote, local }`. The remote default is `nasa-apollo13-splashdown` when it is in the index, else the first entry. The local clip is `nasa-apollo11-prelaunch` when it differs from the remote clip, else the next entry after the remote clip in index order, wrapping around. With a single clip, local and remote share it. With no clips the result is `null` and the test pattern is used (30.14, 30.15, 30.19).
+
+**ClipSource.** `createClipSource(entry, clock)` creates a hidden `HTMLVideoElement` (`muted`, `loop`, `playsInline`, `src = /demo/<file>`), starts `play()` once it is ready, and draws each frame to a 320x240 canvas with `imageSmoothingEnabled = false` (the same drawing path as `testPattern.ts`). It exposes `canvas.captureStream(fps)` as the `MediaStream` and a `pullFrame()` that returns the current `Frame`. A load or decode error rejects `ready` and the demo runtime then switches that window to the test pattern. The local window shows the local clip stream as the sent signal. The clip stream replaces the test-pattern stream inside `createRuntime(true).media`, so the status strips, scaling, and resizing code are unchanged.
+
+**Authentic path reuse.** The remote clip frame goes through the same transform a real receive uses: scaling to the Compression_Profile size, `encodeFrame(frame, colorMode)` from `packages/core/src/frame.ts`, and the frame rate cap of the transmission settings (the existing frame limiter), before it reaches the remote canvas. A grayscale 4-bit setting therefore shows 16 gray levels, and changing the Transmission Control panel changes the picture. The status strips keep using the seeded demo stats.
+
+**Local restoration filter.** `restoreFilter(frame: Frame): Frame` is a pure function in `packages/core/src/demo-restore-filter.ts`. It upscales the degraded frame to twice the width and height with bilinear smoothing, then applies a 3x3 unsharp (sharpen) convolution with edge clamping, and clamps channels to 0..255. The output has exactly `2 * width` by `2 * height` pixels and depends only on the input, so the same input gives the same output. The demo runtime samples the degraded authentic frame at the restoration cadence, calls `restoreFilter`, and returns the result from `DemoRestorationClient` after the scripted lag. The restoration controller (`step`, `mayRequest`, `classify`) and `DemoClock` run unchanged, so the restored window shows `Lag n.ns`, late frames, Degraded or Unavailable with `fallback` to the authentic frame, and recovery (30.17). No network is involved and the restored image is clearly a local filter, not a provider output.
+
+**Audio path.** The remote clip's audio track feeds the LPC-10 encoder and decoder in `packages/core` through the existing audio pipeline (a `MediaElementAudioSourceNode` in the AudioWorklet graph), and the decoded result is the authentic voice. The restored side plays the original clip audio. Demo Mode starts with the speaker mute on, so the browser autoplay policy and the tests are not affected (30.18). The hidden video element stays muted for picture playback and the audio is taken from a separate muted-by-default path that the Audio panel speaker button unmutes.
+
+**Fallback.** `createRuntime(true)` fetches `/demo/clips.json` once (same origin). A network error, a 404, a parse failure, an empty list after license filtering, or a clip `error` event selects the test pattern for that window, keeps the Demo Clip items disabled, and sets their accessible description to "Run pnpm demo:prepare" (30.19). Playwright baselines run without the clips and therefore always take this path, which keeps them deterministic (30.21).
+
+**Menu and attribution.** `File` gains a `Demo Clip` submenu, shown only while Demo Mode is on, with one radio item per clip titled by `title` and a final item "Demo Clip Info...". Choosing an item sets the remote clip through `selectClips` and restarts the `ClipSource` objects. "Demo Clip Info..." opens a secondary Mac_Window that lists, for the local and remote clip, the title, `attribution_text`, `license`, and `source_url` as text (30.16). The menu follows the existing arrow-key and Escape rules. The menu items carry the clip title as their accessible name and the attribution as their accessible description.
+
+**Network rule.** The only requests added are same-origin GETs for `/demo/clips.json` and `/demo/<file>.webm`. The Property 60 request filter treats these as allowed static assets and still fails on any signaling, `/restore/*`, or `/ice` request (30.20).
+
+**Verification.** Unit tests cover `parseClipsIndex`, `selectClips`, `restoreFilter`, and the prepare script's argument checks with a fake ffmpeg. A Playwright spec (`apps/web/e2e/demo-clips.spec.ts`) calls `test.skip` unless `apps/web/public/demo/clips.json` exists. It starts with `?demo=1`, selects a clip from File > Demo Clip, reads the remote canvas and asserts non-uniform pixel data, asserts the restored window shows a `Lag` value, records `page.on('request')` and asserts no signaling, restore, or ICE request, and asserts the attribution text is visible in the Demo Clip Info window.
+
 ### Changes to already-merged code
 
 This document changes no code. The tasks that follow from it change the merged UI as listed here.
@@ -2488,5 +2535,45 @@ For any sequence of add, update, and remove operations on the demo Phone Book, n
 For any seed, `buildDemoData(seed)` called twice returns equal values, and for any seed every participant name, peer identifier, chat sender, and contact name carries the fictional demo marker and does not satisfy `looksLikeIp`. For any two times, the test-pattern frame index is a pure function of the `DemoClock` time.
 
 **Validates: Requirements 30.5, 30.9, 29.55**
+
+**Test location:** TypeScript, fast-check, `apps/web` and `packages/core`
+
+### Property 63: Local restoration filter output has the restored size and is deterministic
+
+For any frame with width and height between 1 and 64 and any pixel values, `restoreFilter(frame)` returns a frame of exactly twice the width and twice the height with every channel in 0..255, and calling it twice on equal input returns equal output.
+
+**Validates: Requirements 30.17**
+
+**Test location:** TypeScript, fast-check, `packages/core`
+
+### Property 64: Clip selection never picks a clip with a disallowed licence
+
+For any clips index whose entries have any licence strings, `parseClipsIndex` returns only entries whose licence is public-domain or CC0-1.0, and `selectClips` returns only clips from that filtered list. The same holds for the Demo_Prepare_Script's clip filter applied to any manifest.
+
+**Validates: Requirements 30.10, 30.14, 30.15**
+
+**Test location:** TypeScript, fast-check, `apps/web/src/demo` and `scripts`
+
+### Property 65: Local clip differs from the remote clip when more than one clip exists
+
+For any clips index with two or more allowed entries and any selected remote clip, `selectClips` returns a local clip whose id differs from the remote id, equal to nasa-apollo11-prelaunch when that id is allowed and differs from the remote id, and otherwise the next entry after the remote in index order.
+
+**Validates: Requirements 30.15**
+
+**Test location:** TypeScript, fast-check, `apps/web/src/demo`
+
+### Property 66: Missing or invalid clips always fall back to the test pattern
+
+For any clips index input that is absent, unparseable, structurally invalid, or empty after licence filtering, and for any clip load error, the demo runtime selects the test pattern for the affected windows, marks every Demo Clip menu item disabled, and gives each the accessible description "Run pnpm demo:prepare".
+
+**Validates: Requirements 30.19**
+
+**Test location:** TypeScript, fast-check, `apps/web` (jsdom)
+
+### Property 67: The authentic clip path applies the transmission settings
+
+For any frame, Color_Mode, and frame rate cap, the frame shown in the remote authentic window equals `encodeFrame(frame, colorMode)`, and the number of frames shown in any one second never exceeds the cap.
+
+**Validates: Requirements 30.17**
 
 **Test location:** TypeScript, fast-check, `apps/web` and `packages/core`

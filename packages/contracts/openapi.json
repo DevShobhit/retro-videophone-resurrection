@@ -14,6 +14,20 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "IceErrorBody": {
+        "description": "Body of the 401 and 429 responses.",
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "IceErrorBody",
+        "type": "object"
+      },
       "IceServer": {
         "additionalProperties": false,
         "properties": {
@@ -363,6 +377,22 @@
               "title": "Participantid",
               "type": "string"
             }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
           }
         ],
         "responses": {
@@ -376,6 +406,16 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IceErrorBody"
+                }
+              }
+            },
+            "description": "Missing, malformed, expired or wrong token"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -385,6 +425,16 @@
               }
             },
             "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IceErrorBody"
+                }
+              }
+            },
+            "description": "Rate limited, with a Retry-After header"
           }
         },
         "summary": "Get Ice"

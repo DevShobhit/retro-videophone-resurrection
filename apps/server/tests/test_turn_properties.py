@@ -18,7 +18,7 @@ from rvr_server.turn import (
     build_turn_provider,
 )
 from tests.support.asgi import http_request
-from tests.test_security_ice import _settings, make_app
+from tests.test_security_ice import _settings, auth, make_app
 
 # The fixed prefix keeps a secret from matching incidentally inside reprs or base64 output.
 secrets_st = st.text(
@@ -69,7 +69,10 @@ async def test_property_43_secret_absent_from_ice_response(
     **Validates: Requirements 22.5**
     """
     provider = HmacTurnProvider(["turn:t.example:3478"], SecretStr(secret), ttl)
-    res = await http_request(make_app(provider), "GET", "/ice", query=f"participantId={pid}")
+    app = make_app(provider)
+    res = await http_request(
+        app, "GET", "/ice", query=f"participantId={pid}", headers=auth(app, pid)
+    )
     assert res.status == 200
     # The router fixes now at 1000.0; the shared secret itself must never be returned.
     assert res.json()["iceServers"][0]["username"] == f"{1000 + ttl}:{pid}"

@@ -18,7 +18,7 @@ _BASE_HEADERS: tuple[tuple[bytes, bytes], ...] = (
     (b"strict-transport-security", b"max-age=15552000"),
 )
 CORS_ALLOW_METHODS = ["GET", "POST", "OPTIONS"]
-CORS_ALLOW_HEADERS = ["Content-Type", "X-Session-Id", "X-Frame-Seq", "X-Clip-Seq"]
+CORS_ALLOW_HEADERS = ["Authorization", "Content-Type", "X-Session-Id", "X-Frame-Seq", "X-Clip-Seq"]
 CORS_EXPOSE_HEADERS = ["Retry-After"]
 
 

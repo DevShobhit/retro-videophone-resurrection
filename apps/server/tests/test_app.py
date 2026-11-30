@@ -91,10 +91,15 @@ async def test_signaling_origin_check() -> None:
         assert not ws.accepted
 
 
+def _bearer(app: Any, pid: str = "a") -> list[tuple[str, str]]:
+    token = app.state.rvr.token_signer.issue_and_encode(pid, 0.0)[1]
+    return [("authorization", f"Bearer {token}")]
+
+
 async def test_ice_uses_wall_clock_for_hmac_expiry() -> None:
     app = make_app(turn_urls="turn:turn.test:3478", turn_shared_secret="shh", turn_ttl_seconds=3600)
     before = int(time.time())
-    resp = await http_request(app, "GET", "/ice", query="participantId=a")
+    resp = await http_request(app, "GET", "/ice", query="participantId=a", headers=_bearer(app))
     assert resp.status == 200
     username = resp.json()["iceServers"][0]["username"]
     expiry = int(username.split(":")[0])
@@ -103,7 +108,8 @@ async def test_ice_uses_wall_clock_for_hmac_expiry() -> None:
 
 
 async def test_ice_without_turn_is_empty() -> None:
-    resp = await http_request(make_app(), "GET", "/ice", query="participantId=a")
+    app = make_app()
+    resp = await http_request(app, "GET", "/ice", query="participantId=a", headers=_bearer(app))
     assert resp.json() == {"iceServers": []}
 
 
@@ -300,7 +306,21 @@ async def test_real_uvicorn_server(monkeypatch: pytest.MonkeyPatch) -> None:
                 assert (r.status, await r.json()) == (200, {"status": "ok"})
                 assert r.headers["X-Content-Type-Options"] == "nosniff"
             async with http.get(f"http://{base}/ice", params={"participantId": "a"}) as r:
-                assert (r.status, await r.json()) == (200, {"iceServers": []})
+                assert (r.status, await r.json()) == (
+                    401,
+                    {"detail": "invalid or expired session token"},
+                )
+            async with websockets.connect(
+                f"ws://{base}/signal?participantId=a",
+                origin=TEST_ORIGIN,  # type: ignore[arg-type]
+            ) as ws:
+                token = json.loads(await asyncio.wait_for(ws.recv(), 2.0))["token"]
+                async with http.get(
+                    f"http://{base}/ice",
+                    params={"participantId": "a"},
+                    headers={"Authorization": f"Bearer {token}"},
+                ) as r:
+                    assert (r.status, await r.json()) == (200, {"iceServers": []})
         async with websockets.connect(f"ws://{base}/signal?participantId=a", origin=TEST_ORIGIN):  # type: ignore[arg-type]
             pass
         with pytest.raises((InvalidStatus, ConnectionClosed)):

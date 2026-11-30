@@ -135,7 +135,14 @@ async def test_ice_config_and_healthz_without_rate_limiting() -> None:
             async with http.get(live.url("/healthz")) as r:
                 assert (r.status, await r.json()) == (200, {"status": "ok"})
         async with http.get(live.url("/ice"), params={"participantId": "alice"}) as r:
-            assert (r.status, await r.json()) == (200, {"iceServers": []})
+            assert r.status == 401  # no token
+        async with await connect(live, "alice", skip_token=False) as ws:
+            token = (await recv_json(ws))["token"]
+            headers = {"Authorization": f"Bearer {token}"}
+            async with http.get(
+                live.url("/ice"), params={"participantId": "alice"}, headers=headers
+            ) as r:
+                assert (r.status, await r.json()) == (200, {"iceServers": []})
         async with http.get(live.url("/restore/config")) as r:
             body = await r.json()
             assert r.status == 200

@@ -99,6 +99,18 @@ for (const vp of VIEWPORTS) {
       }
     });
 
+    test('restored window opens beside the remote window', async ({ page }) => {
+      const w = await openRestored(page);
+      const r = await rectOf(w);
+      if (vp.width >= 766 && vp.height >= 403) {
+        nearBox(r, { x: 484, y: 36, width: 162, height: 186 }, 'restored window');
+        const remote = await rectOf(win(page, 'remote'));
+        expect(remote.x + remote.width, 'restored does not overlap remote').toBeLessThanOrEqual(r.x);
+      } else {
+        expect(r.x + r.width, 'restored inside the viewport').toBeLessThanOrEqual(vp.width + TOL);
+        expect(r.y + r.height, 'restored inside the viewport').toBeLessThanOrEqual(vp.height + TOL);
+      }
+    });
     test('restored window: strip 1 text is not clipped and clear of the icons', async ({ page }) => {
       const w = await openRestored(page);
       const strip = w.getByTestId('video-strip-1');

@@ -120,11 +120,26 @@ describe('default layout', () => {
     expect(right).toBeLessThanOrEqual(766);
     expect(bottom).toBeLessThanOrEqual(403);
   });
-  it('cascades the secondary windows from (40,40) in 16 px steps', () => {
+  it('cascades the other secondary windows from (40,40) in 16 px steps', () => {
     const l = defaultMacLayout();
-    expect([l.restored.x, l.restored.y]).toEqual([40, 40]);
     expect([l.phonebook.x, l.phonebook.y]).toEqual([56, 56]);
     expect([l.picture.x, l.picture.y]).toEqual([72, 72]);
+  });
+  it('places the restored window beside the remote window without overlap', () => {
+    const l = defaultMacLayout();
+    expect(l.restored).toEqual({ x: 484, y: 36, width: 162, height: 186, collapsed: false });
+    expect(l.restored.x - (l.remote.x + l.remote.width)).toBe(16);
+    for (const id of ['video', 'remote', 'audio', 'talk', 'participants'] as const) {
+      const w = l[id];
+      const apart =
+        l.restored.x >= w.x + w.width ||
+        w.x >= l.restored.x + l.restored.width ||
+        l.restored.y >= w.y + w.height ||
+        w.y >= l.restored.y + l.restored.height;
+      expect(apart, id).toBe(true);
+    }
+    expect(l.restored.x + l.restored.width).toBeLessThanOrEqual(766);
+    expect(l.restored.y + l.restored.height).toBeLessThanOrEqual(403);
   });
   it('keeps every window inside a 1024x768 desktop area', () => {
     const a = desktopArea({ width: 1024, height: 768 });

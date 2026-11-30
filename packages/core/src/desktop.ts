@@ -162,7 +162,9 @@ export function defaultOpenWindows(): MacWindowId[] {
   return [...DEFAULT_OPEN];
 }
 
-/** Default grid: 16 px margins below the menu bar. Secondary windows cascade from (40, 40). */
+/** Restored window: fixed default beside the remote window (ends at x = 468), 16 px gap. */
+export const RESTORED_DEFAULT_RECT = { x: 484, y: 36, width: 162, height: 186 } as const;
+/** Default grid: 16 px margins below the menu bar. Other secondary windows cascade from (40, 40). */
 export function defaultMacLayout(): MacLayout {
   const out: MacLayout = {
     video: rect(128, 36, 162, 186),
@@ -177,6 +179,9 @@ export function defaultMacLayout(): MacLayout {
     const p = cascade(n, size, area);
     out[id] = rect(p.x, p.y, p.width, p.height);
   });
+  // The restored window keeps its cascade slot (so the others stay where they were) but has a fixed rect.
+  const r = RESTORED_DEFAULT_RECT;
+  out.restored = rect(r.x, r.y, r.width, r.height);
   return out;
 }
 function validMacRect(v: unknown): v is MacRect {

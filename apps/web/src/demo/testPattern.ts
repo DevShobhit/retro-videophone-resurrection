@@ -3,6 +3,8 @@ import type { Clock } from '@rvr/core/clock';
 export const PATTERN_WIDTH = 160;
 export const PATTERN_HEIGHT = 120;
 export const PATTERN_FPS = 10;
+/** Frame shown by `?pattern=static`: a fixed frame, so screenshots do not depend on timing. */
+export const STATIC_PATTERN_INDEX = 25;
 
 /** Frame index as a pure function of clock time: identical on every run. */
 export function frameIndexAt(timeMs: number, fps: number = PATTERN_FPS): number {
@@ -70,6 +72,8 @@ export interface TestPatternOptions {
   clock: Clock;
   fps?: number;
   canvas?: HTMLCanvasElement;
+  /** Draw this frame index on every tick instead of following the clock (`?pattern=static`). */
+  fixedIndex?: number;
 }
 
 export function createTestPattern(opts: TestPatternOptions): TestPattern {
@@ -84,7 +88,7 @@ export function createTestPattern(opts: TestPatternOptions): TestPattern {
   let handle: number | null = null;
   let last = -1;
   const draw = (): void => {
-    last = frameIndexAt(clock.now(), fps);
+    last = opts.fixedIndex ?? frameIndexAt(clock.now(), fps);
     if (!ctx) return;
     const img = ctx.createImageData(PATTERN_WIDTH, PATTERN_HEIGHT);
     img.data.set(patternPixels(last));

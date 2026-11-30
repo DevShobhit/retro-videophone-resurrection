@@ -13,7 +13,7 @@ import { CLIPS_INDEX_URL, parseClipsIndex, type DemoClipEntry } from './clips';
 import { buildDemoData, type DemoData } from './demoData';
 import { createDemoPhoneBook } from './demoPhoneBook';
 import { createDemoRestorationClient, createDemoRestoredView, DemoClock, type DemoRestoredView } from './demoRestoration';
-import { fakeRestoreFilter, createTestPattern, type TestPattern } from './testPattern';
+import { fakeRestoreFilter, createTestPattern, STATIC_PATTERN_INDEX, type TestPattern } from './testPattern';
 
 export interface RuntimeMedia {
   /** Local stream: the test pattern in Demo Mode, the camera otherwise. */
@@ -35,8 +35,14 @@ export type ClipsMode = 'auto' | 'off';
 export function clipsModeFromSearch(search: string): ClipsMode {
   return new URLSearchParams(search).get('clips') === 'off' ? 'off' : 'auto';
 }
+/** `?pattern=static` freezes the test pattern at one fixed frame (screenshot tests only). */
+export type PatternMode = 'animated' | 'static';
+export function patternModeFromSearch(search: string): PatternMode {
+  return new URLSearchParams(search).get('pattern') === 'static' ? 'static' : 'animated';
+}
 export interface DemoRuntimeOptions {
   clips?: ClipsMode;
+  pattern?: PatternMode;
 }
 /** One same-origin GET of the clips index. Any failure or an empty index gives no clips. */
 async function loadClipEntries(): Promise<DemoClipEntry[]> {
@@ -102,7 +108,8 @@ export async function createRuntime(
     const entries = options.clips === 'off' ? [] : await loadClipEntries();
     const data = buildDemoData();
     const clock = new DemoClock();
-    const pattern = createTestPattern({ clock });
+    const fixedIndex = options.pattern === 'static' ? STATIC_PATTERN_INDEX : undefined;
+    const pattern = createTestPattern({ clock, ...(fixedIndex === undefined ? {} : { fixedIndex }) });
     let clips: ClipController | null = null;
     let degrade: DegradePipeline | null = null;
     if (entries.length === 0) {
@@ -131,6 +138,7 @@ export async function createRuntime(
       client,
       sampleFrame: clipFrame,
       sourceActive: () => clips?.streams.remote != null,
+      ...(fixedIndex === undefined ? {} : { fixedPatternIndex: fixedIndex }),
     });
     pattern.start();
     restored.start();

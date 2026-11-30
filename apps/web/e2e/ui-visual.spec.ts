@@ -4,7 +4,7 @@ import { openDemo } from './ui-helpers';
 
 /**
  * Screenshot baselines of our own UI in Demo Mode (Requirements 29.37, 30.9). Baselines live in
- * `e2e/__screenshots__/`. The test pattern and the demo data are deterministic (fake page clock).
+ * `e2e/__screenshots__/`. The test pattern is frozen at one frame (`pattern=static` in `openDemo`) and the demo data is deterministic (fake page clock).
  * Nothing here is compared with the files in docs/ui-reference/.
  */
 const VIEWPORTS = [
@@ -50,10 +50,5 @@ test('demo Phone Book window 1280x800 classic', async ({ page }) => {
     (document.activeElement as HTMLElement | null)?.blur();
     return document.fonts.ready;
   });
-  // Only the Phone Book window: it no longer covers the remote video, whose moving test-pattern marker
-  // can be one frame apart after the menu interaction. The desktop baselines cover the other windows.
-  await expect(page.getByTestId('window-phonebook')).toHaveScreenshot('phonebook-1280x800-classic.png', {
-    animations: 'disabled',
-    caret: 'hide',
-  });
+  await expect(page).toHaveScreenshot('phonebook-1280x800-classic.png', { animations: 'disabled', caret: 'hide' });
 });

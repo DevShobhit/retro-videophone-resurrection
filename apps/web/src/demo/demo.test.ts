@@ -109,6 +109,21 @@ describe('test pattern', () => {
     expect(ctx.putImageData.mock.calls.length).toBeGreaterThan(5);
     p.stop();
   });
+  it('draws one fixed frame with fixedIndex, whatever the clock says', () => {
+    const ctx = { imageSmoothingEnabled: true, createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+      putImageData: vi.fn(),
+    };
+    const canvas = {
+      getContext: () => ctx,
+      captureStream: () => ({}) as MediaStream,
+    } as unknown as HTMLCanvasElement;
+    const clock = new FakeClock();
+    const p = createTestPattern({ clock, canvas, fixedIndex: 25 });
+    p.start();
+    clock.advance(5000);
+    expect(p.lastIndex).toBe(25);
+    p.stop();
+  });
 });
 
 describe('fake restored view', () => {

@@ -57,6 +57,8 @@ export function createDemoAppRuntime(demo: Runtime): AppRuntime {
     const kbps = store.getState().receiveStats?.kbps ?? 0;
     store.setState({ receiveStats: { fps, kbps } });
   });
+  // The VU meter shows the real output level of the authentic voice.
+  parts.audio?.onLevel((output) => store.setState({ outputLevel: output }));
   showRestored(parts.restored.state);
   parts.restored.subscribe(showRestored);
   return {

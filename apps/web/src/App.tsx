@@ -31,6 +31,7 @@ import { RestoredVideoPanel } from './panels/RestoredVideoPanel';
 import { VideoPanel } from './panels/VideoPanel';
 import { useSettingsStore } from './stores/settingsStore';
 import { installViewModeBridge } from './stores/viewModeBridge';
+import { useTalkStore } from './stores/talkStore';
 import { WhiteboardPanel } from './whiteboard/WhiteboardPanel';
 import { WindowHost } from './windows/WindowHost';
 import { useLayoutStore } from './windows/layoutStore';
@@ -300,6 +301,9 @@ export function App(props: AppProps): ReactElement {
     let cancelled = false;
     let disposeDemo: (() => void) | null = null;
     const realMessages = useChatStore.getState().messages;
+    // Demo Mode starts with the speaker muted (Requirement 30.18); leaving it restores the user's choice.
+    const realSpeakerMuted = useTalkStore.getState().speakerMuted;
+    useTalkStore.getState().setSpeakerMuted(true);
     void createRuntime(true, undefined, { clips: clipsModeFromSearch(location.search) }).then((rt) => {
       if (cancelled) {
         rt.dispose();
@@ -315,6 +319,7 @@ export function App(props: AppProps): ReactElement {
       cancelled = true;
       disposeDemo?.();
       useChatStore.setState({ messages: realMessages });
+      useTalkStore.getState().setSpeakerMuted(realSpeakerMuted);
       setSession(null);
     };
   }, [demo]);

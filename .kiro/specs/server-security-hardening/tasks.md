@@ -165,7 +165,7 @@ Conventions that apply to every task:
     - Add a separate counter of consecutive 1006 closes that happen before the socket opens, per Participant_Id, reset when a socket opens. On the fifth consecutive failure stop retrying, set status `failed`, and show the Reflector Message dialog with the fixed message `"Could not connect to the signaling server."`.
     - Update existing reconnection tests in `apps/web/src/session/signaling-client.test.ts` that close with 1006 more than 5 times in a row, so they still pass under the new cap.
     - _Requirements: 6.11, 10.5, 10.6, 10.7, 12.1, 12.2, 12.3_
-  - [ ] 8.2 Send the Bearer token on `/ice` and handle 401 and 429
+  - [-] 8.2 Send the Bearer token on `/ice` and handle 401 and 429
     - In `apps/web/src/session/ice-client.ts`, attach `Authorization: Bearer <stored token>`. A 401 or 429 response returns `null` through the existing `!res.ok` branch, which keeps the STUN-only fallback and the TURN hint message.
     - _Requirements: 12.4, 12.5_
   - [ ] 8.3 Order signaling before `/ice` in `apps/web/src/app/compose.ts`

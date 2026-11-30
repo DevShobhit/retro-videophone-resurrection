@@ -33,5 +33,6 @@ USER rvr
 EXPOSE 8080
 # One worker and one instance only: the session registry and the rate limiter are in memory.
 # No --reload (that is `python -m rvr_server`, for development).
+# --no-access-log keeps the `token` query parameter out of access log lines.
 # Secrets (provider tokens, TURN_SHARED_SECRET) come from the platform at run time, never the image.
-CMD ["sh", "-c", "exec uvicorn rvr_server.app:create_app --factory --host 0.0.0.0 --port ${PORT:-8080} --ws websockets-sansio --ws-max-size 65536 --workers 1"]
+CMD ["sh", "-c", "exec uvicorn rvr_server.app:create_app --factory --host 0.0.0.0 --port ${PORT:-8080} --ws websockets-sansio --ws-max-size 65536 --workers 1 --no-access-log"]

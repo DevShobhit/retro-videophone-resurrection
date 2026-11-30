@@ -21,6 +21,7 @@ def uvicorn_options(host: str = "127.0.0.1", *, reload: bool = False) -> dict[st
 
     ``log_config=None`` leaves logging to ``configure_logging`` so uvicorn logs are redacted.
     ``ws="websockets-sansio"`` avoids the deprecated legacy ``websockets`` implementation.
+    ``access_log=False`` keeps the ``token`` query parameter out of access log lines.
     One worker, because the registry and the rate limiter are in memory.
     """
     settings, _issues = load_settings(environment_with_dotenv(os.environ))
@@ -32,6 +33,7 @@ def uvicorn_options(host: str = "127.0.0.1", *, reload: bool = False) -> dict[st
         "ws": "websockets-sansio",
         "ws_max_size": MAX_WS_MESSAGE_BYTES,
         "log_config": None,
+        "access_log": False,
         "workers": 1,
         "reload": reload,
     }

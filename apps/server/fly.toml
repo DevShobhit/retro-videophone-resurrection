@@ -1,6 +1,8 @@
 # Fly.io config. Deploy from the repository root:
 #   fly deploy --config apps/server/fly.toml apps/server
 # Set secrets with `fly secrets set NAME=value`, never in this file.
+# SIGNING_SECRET and TURN_SHARED_SECRET are platform secrets: `fly secrets set SIGNING_SECRET=...`.
+# They are never committed. Production uses TURN_SHARED_SECRET, not static TURN variables.
 app = "rvr-server"
 primary_region = "iad"
 
@@ -9,6 +11,9 @@ primary_region = "iad"
 
 [env]
   PORT = "8080"
+  APP_ENV = "production"
+  # Fly sets Fly-Client-IP at its edge.
+  TRUSTED_PROXY = "true"
 
 [http_service]
   internal_port = 8080

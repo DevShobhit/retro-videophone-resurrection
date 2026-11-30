@@ -55,4 +55,5 @@ class TokenMessage(WireModel):
 ERR_UNKNOWN_PARTICIPANT = 4404
 ERR_SPOOFED_SENDER = 4403
 WS_POLICY_VIOLATION = 1008  # rejected handshake or duplicate participant
+REPLACED_REASON = "replaced by a new connection"  # close reason for a taken-over connection
 WS_INVALID_PAYLOAD = 1007  # frame that is not a valid SignalMessage

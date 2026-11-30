@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import logging
+import re
 import sys
 from collections.abc import Callable, Iterable, Mapping
 from typing import Any
@@ -29,6 +30,17 @@ STDLIB_LOGGERS = (
 
 _HANDLER_NAME = "rvr-structlog"
 
+# Session_Token shape (see tokens.encode): <b64url(json)>.<b64url(HMAC-SHA256)>.
+# - Signature: exactly 43 chars (32-byte digest, base64url, no padding).
+# - Payload: at least 32 chars. The shortest JSON body {"exp":N,"pid":"","v":1} is 24 bytes,
+#   which encodes to 32 base64url chars, so every real token matches. Ordinary dotted strings
+#   (module paths, versions, hostnames, file names, timestamps) have no 43-char segment.
+# - Boundaries: the match may not touch other base64url characters, so it is not carved out of
+#   a longer run, but it is found inside URLs, query strings and prose.
+TOKEN_SHAPE = re.compile(
+    r"(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{32,}\.[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])"
+)
+
 
 def _forms(secret: str) -> set[str]:
     raw = secret.encode()
@@ -42,7 +54,7 @@ def _forms(secret: str) -> set[str]:
 
 
 def redact(text: str, secrets: Iterable[str]) -> str:
-    """Replace each non-empty secret and its URL-encoded and base64 forms with '[REDACTED]'."""
+    """Replace each non-empty secret (with its encoded forms) and any token-shaped string."""
     forms: set[str] = set()
     for secret in secrets:
         if secret:
@@ -51,7 +63,7 @@ def redact(text: str, secrets: Iterable[str]) -> str:
     for form in sorted(forms, key=len, reverse=True):
         if form:
             text = text.replace(form, REDACTED)
-    return text
+    return TOKEN_SHAPE.sub(REDACTED, text)
 
 
 def _scrub(value: object, secrets: list[str]) -> object:

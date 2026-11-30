@@ -48,8 +48,9 @@ export const MAC_WINDOW_IDS = [
   'transmission',
   'phonebook',
   'whiteboard',
+  'clipinfo',
 ] as const;
-export type MacWindowId = WindowId | 'remote' | 'restored' | 'participants';
+export type MacWindowId = WindowId | 'remote' | 'restored' | 'participants' | 'clipinfo';
 
 export interface Point {
   x: number;
@@ -133,6 +134,7 @@ const CASCADE_SIZES = {
   transmission: { width: 240, height: 160 },
   local: { width: 200, height: 180 },
   whiteboard: { width: 400, height: 300 },
+  clipinfo: { width: 360, height: 320 },
 } as const;
 const CASCADE_ORDER = [
   'restored',
@@ -141,6 +143,7 @@ const CASCADE_ORDER = [
   'transmission',
   'local',
   'whiteboard',
+  'clipinfo',
 ] as const;
 /** Rectangle of the n-th cascaded window: (40, 40) plus 16 px per step, kept inside the area. */
 export function cascade(n: number, size: { width: number; height: number }, area: Rect): Rect {

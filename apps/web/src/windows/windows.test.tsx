@@ -68,7 +68,7 @@ describe('WindowHost', () => {
   it('renders every window with a focusable title bar and shows only the default five', () => {
     render(<WindowHost />);
     const bars = screen.getAllByRole('group', { hidden: true });
-    expect(bars).toHaveLength(11);
+    expect(bars).toHaveLength(12);
     for (const b of bars) expect(b.tabIndex).toBe(0);
     const openIds = ['video', 'remote', 'audio', 'talk', 'participants'];
     for (const id of openIds) expect(screen.getByTestId(`window-${id}`).getAttribute('data-open')).toBe('true');

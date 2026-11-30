@@ -8,7 +8,7 @@ import { Button } from './components/ui/button';
 import type { AppRuntime } from './app/compose';
 import type { AppState } from './app/app-store';
 import { createDemoAppRuntime } from './demo/demoAppRuntime';
-import { createRuntime } from './demo/runtime';
+import { clipsModeFromSearch, createRuntime } from './demo/runtime';
 import { ConnectDialog } from './dialogs/ConnectDialog';
 import { ReflectorDialog } from './dialogs/ReflectorDialog';
 import { Desktop } from './desktop/Desktop';
@@ -17,7 +17,9 @@ import { MenuBar } from './menus/MenuBar';
 import { createAppStore } from './app/app-store';
 import { createPhoneBookStore, type PhoneBookState } from './stores/phoneBookStore';
 import { useChatStore } from './stores/chatStore';
+import { useClipStore } from './stores/clipStore';
 import { useDemoStore } from './stores/demoStore';
+import { ClipInfoPanel } from './panels/ClipInfoPanel';
 import { AudioPanel } from './panels/AudioPanel';
 import { CallerIdDialog } from './panels/CallerIdDialog';
 import { LocalPanel } from './panels/LocalPanel';
@@ -92,6 +94,7 @@ function RemoteVideoWindow({ runtime }: ViewProps): ReactElement {
   const callState = useApp(runtime, (s) => s.callState);
   const stats = useApp(runtime, (s) => s.receiveStats);
   const localStream = useApp(runtime, (s) => s.localStream);
+  const remoteStream = useApp(runtime, (s) => s.remoteStream);
   const reconnecting = useApp(runtime, (s) => s.reconnecting);
   const demo = useDemoStore((s) => s.enabled);
   const fpsCap = useSettingsStore((s) => s.fps);
@@ -103,8 +106,8 @@ function RemoteVideoWindow({ runtime }: ViewProps): ReactElement {
     <div style={{ filter, width: '100%', height: '100%' }}>
       <VideoPanel
         direction="receiving"
-        // Demo Mode shows the test pattern in both video windows.
-        stream={demo ? localStream : null}
+        // Demo Mode shows the test pattern or the remote clip.
+        stream={demo ? (remoteStream ?? localStream) : null}
         frame={frame}
         stats={stats}
         fpsCap={fpsCap}
@@ -124,6 +127,7 @@ function RestoredVideoWindow({ runtime }: ViewProps): ReactElement {
   const rateLimited = useApp(runtime, (s) => s.rateLimited);
   const unavailable = useApp(runtime, (s) => s.restorationUnavailable);
   const localStream = useApp(runtime, (s) => s.localStream);
+  const remoteStream = useApp(runtime, (s) => s.remoteStream);
   const demo = useDemoStore((s) => s.enabled);
   const fpsCap = useSettingsStore((s) => s.fps);
   const kbpsCap = useSettingsStore((s) => s.kbps);
@@ -135,7 +139,7 @@ function RestoredVideoWindow({ runtime }: ViewProps): ReactElement {
       <RestoredVideoPanel
         frame={pane?.frame ?? null}
         // Demo Mode falls back to the test pattern, which stands for the live signal.
-        stream={demo && fallback ? localStream : null}
+        stream={demo && fallback ? (remoteStream ?? localStream) : null}
         lagSec={pane?.lagSec ?? null}
         fallback={fallback}
         rateLimited={rateLimited}
@@ -261,6 +265,7 @@ function AppView({ runtime, phoneBookStore }: ViewProps): ReactElement {
             />
           ),
           whiteboard: <WhiteboardWindow runtime={runtime} />,
+          clipinfo: <ClipInfoPanel />,
         }}
       />
     </>
@@ -295,7 +300,7 @@ export function App(props: AppProps): ReactElement {
     let cancelled = false;
     let disposeDemo: (() => void) | null = null;
     const realMessages = useChatStore.getState().messages;
-    void createRuntime(true).then((rt) => {
+    void createRuntime(true, undefined, { clips: clipsModeFromSearch(location.search) }).then((rt) => {
       if (cancelled) {
         rt.dispose();
         return;
@@ -321,6 +326,9 @@ export function App(props: AppProps): ReactElement {
   const viewMode = useSettingsStore((s) => s.viewMode);
   const restorationEnabled = useSettingsStore((s) => s.restorationEnabled);
   const matchedFrame = useSettingsStore((s) => s.matchedFrame);
+  const clipStatus = useClipStore((s) => s.status);
+  const clipEntries = useClipStore((s) => s.entries);
+  const clipRemoteId = useClipStore((s) => s.remoteId);
   const hangUp = (): void => {
     active?.hangUp();
   };
@@ -337,6 +345,7 @@ export function App(props: AppProps): ReactElement {
               hasSession: callState !== 'None',
               matchedFrame,
               demo,
+              clips: { status: clipStatus, entries: clipEntries, remoteId: clipRemoteId },
             }}
             onAction={(id) => dispatchMenuAction(id, { hangUp })}
           />

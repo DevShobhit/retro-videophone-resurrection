@@ -1,5 +1,6 @@
 import fc from 'fast-check';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { clipStore } from '../stores/clipStore';
 import { dialogStore } from '../stores/dialogStore';
 import { demoStore } from '../stores/demoStore';
 import { useSettingsStore } from '../stores/settingsStore';
@@ -15,10 +16,11 @@ const base: MenuState = {
   matchedFrame: false,
   demo: false,
 };
+/** Actions of every non-separator item. `demo.clip:<id>` actions are dispatched by prefix, not listed. */
 const actionsOf = (s: MenuState): string[] => {
   const { menus, themeItem } = buildMenus(s);
   return [...menus.flatMap((m) => m.items), themeItem]
-    .filter((i) => i.kind !== 'separator')
+    .filter((i) => i.kind !== 'separator' && i.kind !== 'heading' && !i.action.startsWith('demo.clip:'))
     .map((i) => i.action);
 };
 beforeEach(() => {
@@ -29,7 +31,7 @@ beforeEach(() => {
 });
 describe('menuActions', () => {
   it('has exactly one handler for every action the menu model produces', () => {
-    const produced = new Set(actionsOf(base));
+    const produced = new Set(actionsOf({ ...base, demo: true }));
     expect(new Set(Object.keys(menuActions))).toEqual(produced);
   });
   it('property: the action set does not depend on the menu state', () => {
@@ -46,7 +48,11 @@ describe('menuActions', () => {
           demo: fc.boolean(),
         }),
         (s) => {
-          expect(new Set(actionsOf(s as MenuState))).toEqual(expected);
+          // The Demo Clip group (and its Info action) exists only while Demo Mode is on.
+          const got = new Set(actionsOf(s as MenuState));
+          for (const a of got) expect(expected.has(a)).toBe(true);
+          if (s.demo) expect(got).toEqual(expected);
+
         },
       ),
       { numRuns: 100 },
@@ -88,6 +94,18 @@ describe('menuActions', () => {
     dispatchMenuAction(viewModeAction('Authentic_Only'), ctx);
     expect(useLayoutStore.getState().open).not.toContain('restored');
     expect(useLayoutStore.getState().layout.remote.collapsed).toBeFalsy();
+  });
+  it('Demo Clip actions select the remote clip and open the info window', () => {
+    clipStore.getState().reset();
+    clipStore.getState().set({
+      status: 'ready',
+      entries: [{ id: 'a', title: 'A', file: 'a.webm', license: 'CC0-1.0', attribution_text: 'x', source_url: 'u', duration: 20 }],
+    });
+    dispatchMenuAction('demo.clip:a', { hangUp: vi.fn() });
+    expect(clipStore.getState().remoteId).toBe('a');
+    dispatchMenuAction('window.open:clipinfo', { hangUp: vi.fn() });
+    expect(useLayoutStore.getState().open).toContain('clipinfo');
+    clipStore.getState().reset();
   });
   it('ignores unknown action ids', () => {
     expect(() => dispatchMenuAction('nope', { hangUp: vi.fn() })).not.toThrow();

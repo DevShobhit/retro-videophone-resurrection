@@ -14,6 +14,8 @@ import { demoStore } from '../stores/demoStore';
 import { dialogStore } from '../stores/dialogStore';
 
 const counts = { fetch: 0, xhr: 0, ws: 0, beacon: 0, es: 0, rtc: 0 };
+/** Requests the Property 60 filter allows: same-origin GETs under /demo/ (prepared clips). */
+const demoGets: string[] = [];
 const restore: Array<() => void> = [];
 
 function stubGlobal(name: string, value: unknown): void {
@@ -29,7 +31,13 @@ function stubGlobal(name: string, value: unknown): void {
 
 beforeEach(() => {
   for (const k of Object.keys(counts)) (counts as Record<string, number>)[k] = 0;
-  stubGlobal('fetch', () => {
+  demoGets.length = 0;
+  stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(String(input), 'http://localhost/');
+    if (url.origin === 'http://localhost' && url.pathname.startsWith('/demo/') && (init?.method ?? 'GET') === 'GET') {
+      demoGets.push(url.pathname);
+      return Promise.resolve(new Response('', { status: 404 }));
+    }
     counts.fetch++;
     throw new Error('network');
   });
@@ -107,5 +115,7 @@ describe('Demo Mode in the App makes no network or storage calls', () => {
     expect(restorationSpy).not.toHaveBeenCalled();
     expect(counts).toEqual({ fetch: 0, xhr: 0, ws: 0, beacon: 0, es: 0, rtc: 0 });
     expect(open).not.toHaveBeenCalled();
+    // Only the clips index is requested, and a missing index leaves the test pattern.
+    expect(demoGets).toEqual(['/demo/clips.json']);
   });
 });

@@ -22,7 +22,8 @@ export function createDemoAppRuntime(demo: Runtime): AppRuntime {
     callState: 'Active',
     peerName: peer?.displayName ?? null,
     participants: [DEMO_REMOTE_ID],
-    localStream: parts.pattern.stream,
+    localStream: parts.clips?.streams.local ?? parts.pattern.stream,
+    remoteStream: parts.clips?.streams.remote ?? parts.pattern.stream,
     measured: first ? { fps: first.local.fps ?? 0, kbps: first.local.kbps ?? 0 } : null,
     receiveStats: first ? { fps: first.remote.fps ?? 0, kbps: first.remote.kbps ?? 0 } : null,
     availableKbps: DEMO_AVAILABLE_KBPS,
@@ -37,6 +38,13 @@ export function createDemoAppRuntime(demo: Runtime): AppRuntime {
       fallback: r.fallback,
     });
   };
+  // A ready clip replaces the test pattern in its window; a failed clip falls back to the pattern.
+  parts.clips?.subscribe((streams) => {
+    store.setState({
+      localStream: streams.local ?? parts.pattern.stream,
+      remoteStream: streams.remote ?? parts.pattern.stream,
+    });
+  });
   showRestored(parts.restored.state);
   parts.restored.subscribe(showRestored);
   return {

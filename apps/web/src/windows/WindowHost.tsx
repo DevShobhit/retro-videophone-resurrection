@@ -16,6 +16,7 @@ export const WINDOW_TITLES: Record<MacWindowId, string> = {
   transmission: 'Transmission',
   phonebook: 'Phone Book',
   whiteboard: 'Whiteboard',
+  clipinfo: 'Demo Clip Info',
 };
 
 export interface WindowHostProps {
@@ -45,6 +46,7 @@ export function WindowHost({ panels = {}, titles = {}, participants = [] }: Wind
     transmission: null,
     phonebook: null,
     whiteboard: null,
+    clipinfo: null,
     ...panels,
   };
   return (

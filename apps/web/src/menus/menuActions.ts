@@ -1,5 +1,7 @@
 import type { MacWindowId } from '@rvr/core/desktop';
 import type { ViewMode } from '@rvr/core/types';
+import { clipIdOfAction } from '../demo/clipMenu';
+import { clipStore } from '../stores/clipStore';
 import { dialogStore } from '../stores/dialogStore';
 import { demoStore } from '../stores/demoStore';
 import { useSettingsStore } from '../stores/settingsStore';
@@ -22,7 +24,14 @@ export interface MenuContext {
 }
 export type MenuHandler = (ctx: MenuContext) => void;
 /** Windows opened from File, Edit and Conference. */
-const OPENABLE: readonly MacWindowId[] = ['phonebook', 'picture', 'local', 'transmission', 'whiteboard'];
+const OPENABLE: readonly MacWindowId[] = [
+  'phonebook',
+  'picture',
+  'local',
+  'transmission',
+  'whiteboard',
+  'clipinfo',
+];
 /** Windows toggled from the Participants menu (the video pair has its own handler). */
 const TOGGLEABLE: readonly MacWindowId[] = ['audio', 'talk', 'participants', 'restored'];
 const open = (id: MacWindowId): MenuHandler => () => {
@@ -66,5 +75,11 @@ export const menuActions: Readonly<Record<string, MenuHandler>> = {
 };
 /** Runs the handler for a menu action id. Unknown ids are ignored. */
 export function dispatchMenuAction(actionId: string, ctx: MenuContext): void {
+  // File > Demo Clip items carry the clip id in the action, so they have no fixed entry above.
+  const clipId = clipIdOfAction(actionId);
+  if (clipId !== null) {
+    clipStore.getState().select(clipId);
+    return;
+  }
   menuActions[actionId]?.(ctx);
 }

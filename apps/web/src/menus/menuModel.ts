@@ -1,6 +1,7 @@
 import type { ThemeId } from '@rvr/core/theme';
 import type { MacWindowId } from '@rvr/core/desktop';
 import type { ViewMode } from '@rvr/core/types';
+import { buildClipMenuItems, NO_CLIPS, type ClipMenuState } from '../demo/clipMenu';
 
 /** Everything `buildMenus` needs. Plain data so the model is testable without a DOM. */
 export interface MenuState {
@@ -15,9 +16,11 @@ export interface MenuState {
   matchedFrame: boolean;
   /** True while Demo Mode is on (Requirement 30.4). */
   demo: boolean;
+  /** Demo clips (Requirement 30.16). Missing means none are available. */
+  clips?: ClipMenuState;
 }
 
-export type MenuItemKind = 'action' | 'checkbox' | 'radio' | 'separator';
+export type MenuItemKind = 'action' | 'checkbox' | 'radio' | 'separator' | 'heading';
 
 export interface MenuItem {
   id: string;
@@ -113,6 +116,7 @@ export function buildMenus(state: MenuState): MenuModel {
         enabled: true,
         checked: state.demo,
       },
+      ...(state.demo && state.clips?.status !== 'off' ? [sep('file.sep.clips'), ...buildClipMenuItems(state.clips ?? NO_CLIPS)] : []),
       sep('file.sep2'),
       act('file.hangup', 'Hang Up', ACTION_HANG_UP, state.hasSession, NO_SESSION_DESCRIPTION),
     ],

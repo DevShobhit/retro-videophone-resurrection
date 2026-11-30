@@ -69,8 +69,8 @@ describe('buildMenus', () => {
         const items = [...menus.flatMap((x) => x.items), themeItem];
         expect(new Set(items.map((i) => i.id)).size).toBe(items.length);
         for (const i of items) {
-          if (i.kind === 'action' || i.kind === 'separator') expect(i.checked).toBeUndefined();
-          if (i.kind !== 'separator') expect(i.action).not.toBe('');
+          if (i.kind === 'action' || i.kind === 'separator' || i.kind === 'heading') expect(i.checked).toBeUndefined();
+          if (i.kind !== 'separator' && i.kind !== 'heading') expect(i.action).not.toBe('');
         }
         const radios = menus.find((x) => x.id === 'conference')!.items.filter((i) => i.kind === 'radio');
         expect(radios.filter((r) => r.checked)).toHaveLength(1);

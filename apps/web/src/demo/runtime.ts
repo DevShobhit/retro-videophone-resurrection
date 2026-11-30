@@ -2,6 +2,10 @@ import type { Clock } from '@rvr/core/clock';
 import type { PhoneBook } from '../phone-book/idb-store';
 import type { RestorationClient } from '../restoration/restoration-client';
 import type { SignalingClient, WebSocketLike } from '../session/signaling-client';
+import { systemClock } from '../app/system-clock';
+import { clipStore } from '../stores/clipStore';
+import { createClipController, type ClipController } from './clipController';
+import { CLIPS_INDEX_URL, parseClipsIndex, type DemoClipEntry } from './clips';
 import { buildDemoData, type DemoData } from './demoData';
 import { createDemoPhoneBook } from './demoPhoneBook';
 import { createDemoRestoredView, DemoClock, type DemoRestoredView } from './demoRestoration';
@@ -17,6 +21,26 @@ export interface DemoParts {
   clock: DemoClock;
   pattern: TestPattern;
   restored: DemoRestoredView;
+  /** Clip streams, or null when the clips are off. A window without a clip stream shows the pattern. */
+  clips: ClipController | null;
+}
+/** `?clips=off` keeps Demo Mode on the test pattern even when prepared clips exist (screenshot tests). */
+export type ClipsMode = 'auto' | 'off';
+export function clipsModeFromSearch(search: string): ClipsMode {
+  return new URLSearchParams(search).get('clips') === 'off' ? 'off' : 'auto';
+}
+export interface DemoRuntimeOptions {
+  clips?: ClipsMode;
+}
+/** One same-origin GET of the clips index. Any failure or an empty index gives no clips. */
+async function loadClipEntries(): Promise<DemoClipEntry[]> {
+  try {
+    const res = await fetch(CLIPS_INDEX_URL, { method: 'GET', credentials: 'same-origin' });
+    if (!res.ok) return [];
+    return parseClipsIndex(await res.json()).clips;
+  } catch {
+    return [];
+  }
 }
 
 export interface Runtime {
@@ -62,8 +86,14 @@ function createDemoSignaling(): SignalingClient {
  * `SignalingClient` or `RestorationClient` constructors, and the real modules are imported only
  * in the non-demo branch, so a `?demo=1` page never loads that code.
  */
-export async function createRuntime(demo: boolean, real?: RealRuntimeOptions): Promise<Runtime> {
+export async function createRuntime(
+  demo: boolean,
+  real?: RealRuntimeOptions,
+  options: DemoRuntimeOptions = {},
+): Promise<Runtime> {
   if (demo) {
+    clipStore.getState().reset();
+    const entries = options.clips === 'off' ? [] : await loadClipEntries();
     const data = buildDemoData();
     const clock = new DemoClock();
     const pattern = createTestPattern({ clock });
@@ -71,14 +101,23 @@ export async function createRuntime(demo: boolean, real?: RealRuntimeOptions): P
     pattern.start();
     restored.start();
     clock.run();
+    let clips: ClipController | null = null;
+    if (entries.length === 0) {
+      clipStore.getState().set({ status: options.clips === 'off' ? 'off' : 'unavailable' });
+    } else {
+      clipStore.getState().set({ status: 'ready', entries });
+      clips = createClipController({ entries, store: clipStore, clock: systemClock });
+    }
     return {
       demo: true,
       signaling: createDemoSignaling(),
       restorationClient: null,
       phoneBook: createDemoPhoneBook(data.phoneBook),
       media: { getLocalStream: async () => pattern.stream },
-      demoParts: { data, clock, pattern, restored },
+      demoParts: { data, clock, pattern, restored, clips },
       dispose() {
+        clips?.dispose();
+        clipStore.getState().reset();
         clock.dispose();
         pattern.stop();
         restored.stop();

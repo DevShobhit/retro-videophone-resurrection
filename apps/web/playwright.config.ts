@@ -46,6 +46,7 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 60_000,
       env: {
+        APP_ENV: 'development', // the CLI start path defaults to production, which needs SIGNING_SECRET
         PORT: String(SERVER_PORT),
         ALLOWED_ORIGINS: WEB_ORIGIN,
       },

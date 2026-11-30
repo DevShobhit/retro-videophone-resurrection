@@ -168,7 +168,7 @@ Conventions that apply to every task:
   - [x] 8.2 Send the Bearer token on `/ice` and handle 401 and 429
     - In `apps/web/src/session/ice-client.ts`, attach `Authorization: Bearer <stored token>`. A 401 or 429 response returns `null` through the existing `!res.ok` branch, which keeps the STUN-only fallback and the TURN hint message.
     - _Requirements: 12.4, 12.5_
-  - [ ] 8.3 Order signaling before `/ice` in `apps/web/src/app/compose.ts`
+  - [-] 8.3 Order signaling before `/ice` in `apps/web/src/app/compose.ts`
     - Wait for the first `SESSION_TOKEN` (or a short timeout) before the first `fetchRuntimeTurn` call in normal mode. Demo Mode keeps making no signaling, `/ice`, or token requests.
     - _Requirements: 12.1, 12.6_
   - [ ]* 8.4 Write property test for token pass-through

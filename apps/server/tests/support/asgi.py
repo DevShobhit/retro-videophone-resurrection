@@ -86,9 +86,10 @@ async def http_request(
 
 
 class WebSocketClosed(Exception):  # noqa: N818
-    def __init__(self, code: int) -> None:
+    def __init__(self, code: int, reason: str = "") -> None:
         super().__init__(f"websocket closed with code {code}")
         self.code = code
+        self.reason = reason
 
 
 @dataclass
@@ -111,7 +112,7 @@ class WebSocketSession:
         message = await asyncio.wait_for(self._from_app.get(), timeout)
         if message["type"] == "websocket.close":
             self.close_code = message.get("code", 1000)
-            raise WebSocketClosed(self.close_code)
+            raise WebSocketClosed(self.close_code, message.get("reason") or "")
         return message
 
     async def receive_text(self, timeout: float = 5.0) -> str:

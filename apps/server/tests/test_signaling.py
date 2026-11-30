@@ -6,10 +6,12 @@ import asyncio
 import json
 from collections.abc import AsyncIterator
 from contextlib import AsyncExitStack, asynccontextmanager
+from typing import cast
 
 import pytest
 from fastapi import FastAPI
 
+from rvr_server.app import AppState
 from rvr_server.hub import SignalingHub, origin_allowed
 from rvr_server.models.signaling import (
     ERR_SPOOFED_SENDER,
@@ -20,18 +22,17 @@ from rvr_server.models.signaling import (
     SignalType,
 )
 from rvr_server.registry import SessionRegistry
-from rvr_server.routers.signaling import create_signaling_router
+from tests.support.apps import TEST_ORIGIN
+from tests.support.apps import make_app as build_app
 from tests.support.asgi import WebSocketClosed, WebSocketSession, websocket_connect
 
-ORIGIN = "https://app.example"
+ORIGIN = TEST_ORIGIN
 
 
 def make_app() -> tuple[FastAPI, SignalingHub, SessionRegistry]:
     registry = SessionRegistry()
-    hub = SignalingHub(registry)
-    app = FastAPI()
-    app.include_router(create_signaling_router(hub, {ORIGIN}))
-    return app, hub, registry
+    app = build_app(registry=registry)
+    return app, cast(AppState, app.state.rvr).hub, registry
 
 
 def msg(kind: str, frm: str, to: str, session: str = "s1") -> str:
@@ -48,13 +49,28 @@ def msg(kind: str, frm: str, to: str, session: str = "s1") -> str:
 
 @asynccontextmanager
 async def connect(
-    app: FastAPI, pid: str, origin: str | None = ORIGIN
+    app: FastAPI,
+    pid: str,
+    origin: str | None = ORIGIN,
+    *,
+    query: str = "",
+    skip_token: bool = True,
+    client: tuple[str, int] = ("127.0.0.1", 50000),
 ) -> AsyncIterator[WebSocketSession]:
+    """Connect; by default consume the SESSION_TOKEN frame an accepted connection receives first."""
     headers = [("origin", origin)] if origin else []
     async with websocket_connect(
-        app, "/signal", headers=headers, query=f"participantId={pid}"
+        app, "/signal", headers=headers, query=f"participantId={pid}{query}", client=client
     ) as ws:
+        if skip_token:
+            assert json.loads(await ws.receive_text(timeout=1.0))["type"] == "SESSION_TOKEN"
         yield ws
+
+
+async def close_of(ws: WebSocketSession) -> tuple[int, str]:
+    with pytest.raises(WebSocketClosed) as exc:
+        await ws.receive(timeout=1.0)
+    return exc.value.code, exc.value.reason
 
 
 async def settle() -> None:
@@ -114,7 +130,7 @@ async def test_invalid_frame_closes_1007() -> None:
 @pytest.mark.parametrize("origin", [None, "https://evil.example"])
 async def test_bad_origin_closed_before_accept(origin: str | None) -> None:
     app, hub, _ = make_app()
-    async with connect(app, "alice", origin) as a:
+    async with connect(app, "alice", origin, skip_token=False) as a:
         with pytest.raises(WebSocketClosed) as exc:
             await a.receive(timeout=1.0)
         assert exc.value.code == WS_POLICY_VIOLATION
@@ -126,10 +142,9 @@ async def test_duplicate_id_rejected_and_reconnect_after_close() -> None:
     app, hub, registry = make_app()
     async with connect(app, "alice") as first:
         await settle()
-        async with connect(app, "alice") as dup:
-            with pytest.raises(WebSocketClosed) as exc:
-                await dup.receive(timeout=1.0)
-            assert exc.value.code == WS_POLICY_VIOLATION
+        async with connect(app, "alice", skip_token=False) as dup:
+            assert await close_of(dup) == (WS_POLICY_VIOLATION, "participant id in use")
+            assert dup.accepted
         assert hub.is_connected("alice")
         async with connect(app, "bob") as b:
             await settle()
@@ -146,7 +161,7 @@ async def test_duplicate_id_rejected_and_reconnect_after_close() -> None:
 
 async def test_invalid_participant_id_rejected() -> None:
     app, hub, _ = make_app()
-    async with connect(app, "bad id!") as a:
+    async with connect(app, "bad id!", skip_token=False) as a:
         with pytest.raises(WebSocketClosed) as exc:
             await a.receive(timeout=1.0)
         assert exc.value.code == WS_POLICY_VIOLATION

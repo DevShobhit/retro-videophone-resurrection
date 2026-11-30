@@ -10,16 +10,18 @@ plain string comparison written independently of ``origin_allowed``.
 from __future__ import annotations
 
 import asyncio
+from typing import cast
 
 import pytest
 from fastapi import FastAPI
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
-from rvr_server.hub import SignalingHub, origin_allowed
+from rvr_server.app import AppState
+from rvr_server.hub import origin_allowed
 from rvr_server.models.signaling import WS_POLICY_VIOLATION
-from rvr_server.registry import SessionRegistry
 from rvr_server.routers.signaling import create_signaling_router
+from tests.support.apps import make_app
 from tests.support.asgi import WebSocketClosed, websocket_connect
 
 LABEL = st.text(alphabet="abcdefghijklmnopqrstuvwxyz", min_size=1, max_size=6)
@@ -86,9 +88,10 @@ def test_property_37_origin_allowed_matches_reference(case: tuple[list[str], str
 
 async def _handshake(allowed: list[str], origin: str | None) -> tuple[bool, int | None, bool]:
     """Return (accepted, close code if refused, participant registered after the handshake)."""
-    hub = SignalingHub(SessionRegistry())
+    state = cast(AppState, make_app().state.rvr)
+    hub = state.hub
     app = FastAPI()
-    app.include_router(create_signaling_router(hub, allowed))
+    app.include_router(create_signaling_router(lambda: state, allowed))
     headers = [] if origin is None else [("origin", origin)]
     code: int | None = None
     async with websocket_connect(

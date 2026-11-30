@@ -14,7 +14,7 @@ Conventions that apply to every task:
 ## Tasks
 
 - [ ] 1. Settings and startup validation
-  - [ ] 1.1 Add the new settings and startup checks in `apps/server/src/rvr_server/settings.py`
+  - [x] 1.1 Add the new settings and startup checks in `apps/server/src/rvr_server/settings.py`
     - Add `AppEnv = Literal["production", "development"]` and the fields `app_env` (default `production`), `signing_secret: SecretStr | None`, `token_lifetime_seconds` (default 300), `trusted_proxy` (default false), `ice_rate_limit_per_min` (30), `ice_rate_limit_window_s` (60), `ice_rate_limit_burst` (10), `ice_rate_limit_burst_window_s` (10), `message_rate_limit_per_s` (10), `message_rate_limit_burst` (20), `connection_cap_per_ip` (5), `connection_cap_global` (100). Integer settings use the existing `StrictDigitsInt` with `ge=1`.
     - An invalid `APP_ENV` makes `load_settings` exit with status 1 and a message naming `APP_ENV`.
     - In `startup`, when `app_env == "production"`: exit 1 naming `TURN_USERNAME`/`TURN_CREDENTIAL` when static TURN is set without `TURN_SHARED_SECRET`; exit 1 naming `SIGNING_SECRET` when it is missing or empty. In development with no `SIGNING_SECRET`, generate `secrets.token_urlsafe(32)` and log a warning that Session_Tokens become invalid on restart. Production accepts HMAC_TURN only, development accepts static TURN.
@@ -55,7 +55,7 @@ Conventions that apply to every task:
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 4. Pure security modules: tokens, redaction, client IP, limiters
-  - [ ] 4.1 Create `apps/server/src/rvr_server/tokens.py`
+  - [x] 4.1 Create `apps/server/src/rvr_server/tokens.py`
     - Implement `TokenPayload`, `issue`, `encode`, `verify`, and the `TokenSigner` wrapper (`issue_and_encode`, `verify`) exactly as the design specifies: base64url JSON payload `{"exp","pid","v":1}` with sorted keys, HMAC-SHA256 signature over the encoded payload, `hmac.compare_digest`, injected `now_s`, `None` for every failure and no unhandled exception on malformed input.
     - Standard library only.
     - _Requirements: 4.2, 4.3, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 15.3_
@@ -67,7 +67,7 @@ Conventions that apply to every task:
   - [ ] 4.3 Extend redaction by token shape in `apps/server/src/rvr_server/logging.py`
     - Redact any string matching the Session_Token shape (two base64url segments joined by one dot) from every structured log event regardless of field name, in addition to the existing secret-value redaction.
     - _Requirements: 4.6, 7.5, 13.1_
-  - [ ] 4.4 Create `apps/server/src/rvr_server/clientip.py`
+  - [x] 4.4 Create `apps/server/src/rvr_server/clientip.py`
     - Implement `resolve_client_ip(peer, headers, trusted_proxy)`: peer address when `trusted_proxy` is false; otherwise a valid `Fly-Client-IP`, else the right-most valid `X-Forwarded-For` entry, else the peer. Validate with `ipaddress.ip_address`.
     - _Requirements: 11.2, 11.3, 11.4, 11.5, 11.6_
   - [ ]* 4.5 Write property test for Client_IP resolution

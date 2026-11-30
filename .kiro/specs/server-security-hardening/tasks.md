@@ -159,7 +159,7 @@ Conventions that apply to every task:
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 8. Web client
-  - [ ] 8.1 Add token storage and send it on signaling reconnect
+  - [-] 8.1 Add token storage and send it on signaling reconnect
     - Create `apps/web/src/session/session-token.ts` with get/set/clear for `{token, expiresAt}` in `sessionStorage` under `rvr.sessionToken`, replacing any earlier value.
     - In `apps/web/src/session/signaling-client.ts`, handle a `SESSION_TOKEN` message (validate with `TokenMessageSchema` from `@rvr/contracts`), store it, expose an `onToken` callback and a promise for the first token, and add `token` as a second query parameter on (re)connect when one is stored. Pass the 1008 close reason from `ev.reason` to the existing Reflector Message path so cap and rate-limit refusals show the dialog. Treat a 1008 close with a non-empty reason as terminal: status `failed`, no retry, `failureReason` is the reason text. A 1008 with an empty reason keeps the existing retry cap of 5. Add `REPLACED_REASON = 'replaced by a new connection'` and handle it before the generic branch: a 1008 close with that reason is terminal with status `closed`, `failureReason` stays `null`, no retry, queue cleared, retry counters reset, and `onRefusal` / `reflectorMessage()` are not called (no dialog).
     - Add a separate counter of consecutive 1006 closes that happen before the socket opens, per Participant_Id, reset when a socket opens. On the fifth consecutive failure stop retrying, set status `failed`, and show the Reflector Message dialog with the fixed message `"Could not connect to the signaling server."`.

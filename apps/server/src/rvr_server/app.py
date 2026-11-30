@@ -222,7 +222,7 @@ def create_app(
     app.include_router(
         create_signaling_router(lambda: get_state_from_app(app), settings.allowed_origins)
     )
-    app.include_router(create_ice_router(lambda: get_state_from_app(app).turn_provider, time.time))
+    app.include_router(create_ice_router(lambda: get_state_from_app(app), time.time))
     app.include_router(
         create_restore_router(
             chain=chain,

@@ -180,7 +180,7 @@ Conventions that apply to every task:
     - _Requirements: 6.11, 10.5, 10.6, 10.7, 12.2, 12.3, 12.4, 12.5, 12.6_
 
 - [ ] 9. Test fixtures, e2e, and schemathesis
-  - [ ] 9.1 Update the live-server and e2e configuration
+  - [-] 9.1 Update the live-server and e2e configuration
     - In `apps/web/playwright.config.ts`, set `APP_ENV=development`, a fixed test `SIGNING_SECRET`, `CONNECTION_CAP_PER_IP=10`, `ICE_RATE_LIMIT_PER_MIN=1000`, and `ICE_RATE_LIMIT_BURST=100` in the server `webServer` env, and add `--no-access-log` to the server command. The raised cap (default is 5) keeps parallel specs and the three-context refusal test in `apps/web/e2e/call.spec.ts` from hitting a cap refusal that would hide the slot-full dialog. Defaults stay unchanged.
     - In `apps/server/tests/support/live_server.py` and `apps/server/tests/integration/conftest.py`, start the live server with `APP_ENV=development` and a test `SIGNING_SECRET`. Update `apps/server/tests/integration/test_live_server.py` so `/ice` calls send a token obtained from the signaling connection, and change `test_duplicate_participant_id_is_rejected` there to expect an accepted handshake followed by a 1008 close with reason `"participant id in use"` (no `InvalidStatus` 403).
     - Make any schemathesis-based tests build the app with `make_app(app_env="development")`.

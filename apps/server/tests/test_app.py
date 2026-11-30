@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import socket
 import time
 from pathlib import Path
@@ -248,6 +249,29 @@ def test_uvicorn_options(monkeypatch: pytest.MonkeyPatch) -> None:
     assert options["port"] == 9123 and options["host"] == "127.0.0.1"
     monkeypatch.setenv("PORT", "not-a-port")
     assert uvicorn_options()["port"] == 8080
+
+
+def test_main_keeps_explicit_app_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    import rvr_server.__main__ as entry
+
+    monkeypatch.setattr("uvicorn.run", lambda *a, **k: None)
+    monkeypatch.setenv("APP_ENV", "production")
+    entry.main()
+    assert os.environ["APP_ENV"] == "production"
+    uvicorn_options()
+    assert os.environ["APP_ENV"] == "production"
+    monkeypatch.delenv("APP_ENV")
+    entry.main()
+    assert os.environ["APP_ENV"] == "development"
+    monkeypatch.delenv("APP_ENV")
+
+
+async def test_docs_paths_404_in_production_and_served_in_development() -> None:
+    prod = make_app(app_env="production")
+    dev = make_app(app_env="development")
+    for path in ("/docs", "/redoc", "/openapi.json"):
+        assert (await http_request(prod, "GET", path)).status == 404
+        assert (await http_request(dev, "GET", path)).status == 200
 
 
 async def test_real_uvicorn_server(monkeypatch: pytest.MonkeyPatch) -> None:

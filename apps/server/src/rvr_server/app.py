@@ -158,12 +158,19 @@ def create_app(
                     state.adapter = None
                 state.session = None
 
-    app = FastAPI(title="Retro Videophone Resurrection", lifespan=lifespan)
+    production = settings.app_env == "production"
+    app = FastAPI(
+        title="Retro Videophone Resurrection",
+        lifespan=lifespan,
+        docs_url=None if production else "/docs",
+        redoc_url=None if production else "/redoc",
+        openapi_url=None if production else "/openapi.json",
+    )
     app.state.rvr = state
 
     # Starlette makes the last middleware added the outermost: security headers wrap CORS.
     add_cors(app, settings.allowed_origins)
-    app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(SecurityHeadersMiddleware, app_env=settings.app_env)
 
     chain = (
         cast(Adapter, _StateChain(app))

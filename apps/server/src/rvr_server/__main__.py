@@ -38,6 +38,7 @@ def uvicorn_options(host: str = "127.0.0.1", *, reload: bool = False) -> dict[st
 
 
 def main() -> None:
+    os.environ.setdefault("APP_ENV", "development")
     uvicorn.run(APP_TARGET, **uvicorn_options(reload=True))
 
 

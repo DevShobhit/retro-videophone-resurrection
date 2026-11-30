@@ -114,3 +114,28 @@ def test_startup_exits_on_issue_and_unavailable_on_missing_key() -> None:
 def test_budget_in_range_accepted(value: int) -> None:
     s, issues = load_settings({"LATENCY_BUDGET_MS": str(value)})
     assert issues == [] and s is not None and s.latency_budget_ms == value
+
+
+def test_production_requires_signing_secret_and_hmac_turn() -> None:
+    with pytest.raises(SystemExit) as exit_info:
+        startup({"APP_ENV": "production"})
+    assert exit_info.value.code == 1
+    ok = startup({"APP_ENV": "production", "SIGNING_SECRET": "s" * 32})
+    assert ok.settings.app_env == "production"
+    with pytest.raises(SystemExit):
+        startup(
+            {
+                "APP_ENV": "production",
+                "SIGNING_SECRET": "x",
+                "TURN_USERNAME": "u",
+                "TURN_CREDENTIAL": "c",
+            }
+        )
+
+
+def test_development_generates_ephemeral_secret_and_invalid_env_exits() -> None:
+    settings = startup({"APP_ENV": "development"}).settings
+    assert settings.signing_secret is not None
+    assert settings.signing_secret.get_secret_value() in settings.secret_values()
+    with pytest.raises(SystemExit):
+        startup({"APP_ENV": "staging"})

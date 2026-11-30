@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import math
 import re
+import secrets
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -26,6 +27,7 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 from rvr_server.models.restoration import PublicRestorationConfig
 
 ProviderId = Literal["replicate", "huggingface"]
+AppEnv = Literal["production", "development"]
 ParamValue = str | int | float | bool
 
 # Optional dotenv files, read from the working directory. A later file overrides an earlier one,
@@ -88,6 +90,18 @@ class Settings(BaseSettings):
     """Validated server configuration. Secrets are ``SecretStr`` and never print."""
 
     model_config = SettingsConfigDict(extra="ignore", case_sensitive=False)
+    app_env: AppEnv = "production"
+    signing_secret: SecretStr | None = None
+    token_lifetime_seconds: StrictDigitsInt = Field(300, ge=1)
+    trusted_proxy: bool = False
+    ice_rate_limit_per_min: StrictDigitsInt = Field(30, ge=1)
+    ice_rate_limit_window_s: StrictDigitsInt = Field(60, ge=1)
+    ice_rate_limit_burst: StrictDigitsInt = Field(10, ge=1)
+    ice_rate_limit_burst_window_s: StrictDigitsInt = Field(10, ge=1)
+    message_rate_limit_per_s: StrictDigitsInt = Field(10, ge=1)
+    message_rate_limit_burst: StrictDigitsInt = Field(20, ge=1)
+    connection_cap_per_ip: StrictDigitsInt = Field(5, ge=1)
+    connection_cap_global: StrictDigitsInt = Field(100, ge=1)
 
     port: int = 8080
     allowed_origins: Annotated[list[str], NoDecode] = []
@@ -156,6 +170,7 @@ class Settings(BaseSettings):
             self.hf_api_token,
             self.turn_credential,
             self.turn_shared_secret,
+            self.signing_secret,
         )
         return [s.get_secret_value() for s in secrets if s is not None and s.get_secret_value()]
 
@@ -266,6 +281,26 @@ class StartupResult:
     dropped_variables: list[str]  # variables missing for dropped fallbacks
 
 
+def _check_environment(settings: Settings) -> None:
+    """Production-only checks; in development, generate an ephemeral signing secret."""
+    if settings.app_env == "production":
+        static_turn = settings.turn_username is not None or _has_secret(settings.turn_credential)
+        if static_turn and not _has_secret(settings.turn_shared_secret):
+            _log.error(
+                "static TURN credentials are not allowed in production",
+                variables=["TURN_USERNAME", "TURN_CREDENTIAL", "TURN_SHARED_SECRET"],
+            )
+            raise SystemExit(1)
+        if not _has_secret(settings.signing_secret):
+            _log.error("SIGNING_SECRET is required in production", variable="SIGNING_SECRET")
+            raise SystemExit(1)
+    elif not _has_secret(settings.signing_secret):
+        settings.signing_secret = SecretStr(secrets.token_urlsafe(32))
+        _log.warning(
+            "generated an ephemeral SIGNING_SECRET; Session_Tokens become invalid on restart"
+        )
+
+
 def startup(env: Mapping[str, str]) -> StartupResult:
     """Load settings once. Exit with status 1 on any issue (13.11). A missing key or provider
     is logged by variable name and starts Unavailable mode (14.7, 14.11)."""
@@ -276,6 +311,7 @@ def startup(env: Mapping[str, str]) -> StartupResult:
                 "invalid configuration", field=issue.field, reason=issue.reason, value=issue.value
             )
         raise SystemExit(1)
+    _check_environment(settings)
     unavailable = False
     missing = settings.key_missing
     if missing is not None:

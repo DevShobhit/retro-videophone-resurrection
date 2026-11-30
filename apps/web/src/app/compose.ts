@@ -42,6 +42,7 @@ import type { RestorationPipeline, createRestorationPipeline } from '../restorat
 
 export const ALERT_BUFFER_LIMIT = 64;
 export const STATE_POLL_MS = 250;
+export const FIRST_TOKEN_WAIT_MS = 3_000;
 export const CAMERA_UNAVAILABLE = 'Camera unavailable.';
 const TURN_HINT = 'A TURN server may be required';
 
@@ -68,6 +69,8 @@ export interface AppRuntimeDeps {
   ui?: SessionUi;
   newSessionId(): string;
   createPipeline?: typeof createRestorationPipeline;
+  /** How long the first `/ice` fetch waits for the first SESSION_TOKEN. Defaults to 3 s. */
+  firstTokenWaitMs?: number;
 }
 
 export interface AppRuntime {
@@ -161,11 +164,22 @@ export function createAppRuntime(deps: AppRuntimeDeps): AppRuntime {
         void signaling.firstToken.then((t) => check(t.token));
       }),
   };
+  // Requirement 12.1: no /ice request goes out before the first SESSION_TOKEN. Without one after
+  // the bounded wait, /ice is skipped and the STUN-only fallback applies; a later call uses the
+  // token once it has arrived.
   const refreshTurn = async (): Promise<void> => {
-    latestTurn =
-      env.proxyUrl !== undefined
-        ? await fetchRuntimeTurn(env.proxyUrl, selfId, deps.fetchFn, { tokenSource: iceTokens })
-        : null;
+    if (env.proxyUrl === undefined) {
+      latestTurn = null;
+      return;
+    }
+    if (signaling.currentToken() === null) {
+      const first = await iceTokens.next(null, deps.firstTokenWaitMs ?? FIRST_TOKEN_WAIT_MS);
+      if (first === null) {
+        latestTurn = null;
+        return;
+      }
+    }
+    latestTurn = await fetchRuntimeTurn(env.proxyUrl, selfId, deps.fetchFn, { tokenSource: iceTokens });
   };
 
   const mediaDevices = {

@@ -1,3 +1,5 @@
+import json
+
 import pytest
 from pydantic import ValidationError
 
@@ -14,6 +16,7 @@ from rvr_server.models.signaling import (
     SignalError,
     SignalMessage,
     SignalType,
+    TokenMessage,
 )
 
 VALID = {
@@ -60,6 +63,17 @@ def test_signal_error_and_codes() -> None:
     err = SignalError(error_code=ERR_UNKNOWN_PARTICIPANT, message="no")
     assert err.model_dump(by_alias=True)["errorCode"] == 4404
     assert ERR_SPOOFED_SENDER == 4403
+
+
+def test_token_message_round_trip_and_wire_names() -> None:
+    msg = TokenMessage(token="t", expires_at=123)
+    wire = json.loads(msg.model_dump_json(by_alias=True))
+    assert wire == {"type": "SESSION_TOKEN", "token": "t", "expiresAt": 123}
+    assert TokenMessage.model_validate(wire) == msg
+    with pytest.raises(ValidationError):
+        TokenMessage.model_validate({**wire, "expiresAt": "x"})
+    with pytest.raises(ValidationError):
+        SignalMessage.model_validate({**VALID, "type": "SESSION_TOKEN"})
 
 
 def test_proxy_error_body_alias() -> None:

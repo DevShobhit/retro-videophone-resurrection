@@ -118,5 +118,14 @@
       "sessionId": "session-1",
       "type": "ERROR"
     }
+  },
+  {
+    "name": "session token message",
+    "schema": "TokenMessage",
+    "value": {
+      "expiresAt": 1700000300,
+      "token": "abc.def",
+      "type": "SESSION_TOKEN"
+    }
   }
 ]

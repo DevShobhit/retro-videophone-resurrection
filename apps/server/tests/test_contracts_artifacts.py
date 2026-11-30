@@ -53,5 +53,7 @@ def test_committed_openapi_lists_routes_and_schemas() -> None:
         "/restore/health",
     } <= paths
     schemas = doc["components"]["schemas"]
-    assert {"SignalMessage", "SignalError", "SignalType", "ProxyErrorBody"} <= set(schemas)
+    assert {"SignalMessage", "SignalError", "TokenMessage", "SignalType", "ProxyErrorBody"} <= set(
+        schemas
+    )
     assert set(schemas["ProxyErrorCode"]["enum"]) == {code.value for code in ProxyErrorCode}

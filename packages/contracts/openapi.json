@@ -252,6 +252,32 @@
         "title": "SignalType",
         "type": "string"
       },
+      "TokenMessage": {
+        "additionalProperties": false,
+        "description": "Server-to-client Session_Token delivery; never routed through the hub.",
+        "properties": {
+          "expiresAt": {
+            "title": "Expiresat",
+            "type": "integer"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          },
+          "type": {
+            "const": "SESSION_TOKEN",
+            "default": "SESSION_TOKEN",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "expiresAt"
+        ],
+        "title": "TokenMessage",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {

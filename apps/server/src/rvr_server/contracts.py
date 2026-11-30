@@ -20,7 +20,7 @@ from fastapi.openapi.utils import get_openapi
 from pydantic import TypeAdapter, ValidationError
 from pydantic.json_schema import models_json_schema
 
-from rvr_server.models.signaling import SignalError, SignalMessage
+from rvr_server.models.signaling import SignalError, SignalMessage, TokenMessage
 
 OPENAPI_FILE: Final = "openapi.json"
 SIGNALING_SCHEMA_FILE: Final = "signaling.schema.json"
@@ -37,7 +37,7 @@ def signaling_json_schema() -> dict[str, Any]:
 def signaling_components() -> dict[str, Any]:
     """Schemas of the signaling models, with refs rewritten to ``#/components/schemas/*``."""
     _, definitions = models_json_schema(
-        [(SignalMessage, "validation"), (SignalError, "validation")],
+        [(SignalMessage, "validation"), (SignalError, "validation"), (TokenMessage, "validation")],
         ref_template=_COMPONENT_REF,
     )
     return cast(dict[str, Any], definitions.get("$defs", {}))
@@ -129,6 +129,11 @@ def _valid_vectors() -> list[dict[str, Any]]:
                 "sessionId": "session-1",
             },
         },
+        {
+            "name": "session token message",
+            "schema": "TokenMessage",
+            "value": {"type": "SESSION_TOKEN", "token": "abc.def", "expiresAt": 1_700_000_300},
+        },
     ]
     return vectors
 
@@ -167,12 +172,23 @@ def _invalid_vectors() -> list[dict[str, Any]]:
             "schema": "SignalError",
             "value": {"type": "ERROR", "errorCode": 4404},
         },
+        {
+            "name": "token expiresAt not an integer",
+            "schema": "TokenMessage",
+            "value": {"type": "SESSION_TOKEN", "token": "t", "expiresAt": "soon"},
+        },
+        {
+            "name": "token with wrong type literal",
+            "schema": "TokenMessage",
+            "value": {"type": "TOKEN", "token": "t", "expiresAt": 1},
+        },
     ]
 
 
-_MODELS: Final[dict[str, type[SignalMessage] | type[SignalError]]] = {
+_MODELS: Final[dict[str, type[SignalMessage] | type[SignalError] | type[TokenMessage]]] = {
     "SignalMessage": SignalMessage,
     "SignalError": SignalError,
+    "TokenMessage": TokenMessage,
 }
 
 

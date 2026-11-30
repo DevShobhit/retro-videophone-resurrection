@@ -72,3 +72,54 @@ def test_configure_logging_redacts_structlog_and_stdlib(capsys: pytest.CaptureFi
     assert "hello" in err and "uvicorn.access" in err and "failed" in err
     assert secret not in err
     assert REDACTED in err
+
+
+def _real_token(pid: str = "peer-1") -> str:
+    from pydantic import SecretStr
+
+    from rvr_server.tokens import TokenSigner
+
+    return TokenSigner(SecretStr("k" * 32), 300).issue_and_encode(pid, 1_700_000_000.0)[1]
+
+
+@pytest.mark.parametrize("pid", ["", "a", "peer-1", "x" * 64])
+def test_token_shape_redacted_in_any_field_and_nested(pid: str) -> None:
+    """**Validates: Requirements 4.6, 7.5, 13.1**"""
+    token = _real_token(pid)
+    out = cast(
+        dict[str, Any],
+        redaction_processor(lambda: [])(
+            cast(Any, None),
+            "info",
+            {"event": f"got {token}", "note": token, "nested": {"a": [token, {"b": token}]}},
+        ),
+    )
+    assert token not in repr(out)
+    assert out["note"] == REDACTED
+    assert out["nested"] == {"a": [REDACTED, {"b": REDACTED}]}
+
+
+def test_token_in_url_query_redacted() -> None:
+    """**Validates: Requirements 4.6, 7.5, 13.1**"""
+    token = _real_token()
+    out = redact(f"/signal?participantId=x&token={token}&y=1", [])
+    assert out == f"/signal?participantId=x&token={REDACTED}&y=1"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "rvr_server.app",
+        "rvr_server.routers.signaling",
+        "1.2.3",
+        "2025-01-02T03:04:05.123456Z",
+        "3.14159",
+        "example.com",
+        "api.eu-west-1.fly.dev",
+        "apps/server/tests/test_logging.py",
+        "restoration-proxy-eu-west-1-production.internal",
+        "a" * 40 + ".txt",
+    ],
+)
+def test_ordinary_dotted_strings_untouched(text: str) -> None:
+    assert redact(text, []) == text

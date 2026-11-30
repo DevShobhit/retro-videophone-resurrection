@@ -33,7 +33,9 @@ export function MenuBar({ state, onAction }: MenuBarProps) {
   const itemRefs = useRef<Array<HTMLElement | null>>([]);
 
   const navigable = (i: number) =>
-    menus[i]?.items.map((it, idx) => ({ it, idx })).filter((x) => x.it.kind !== 'separator') ?? [];
+    menus[i]?.items
+      .map((it, idx) => ({ it, idx }))
+      .filter((x) => x.it.kind !== 'separator' && x.it.kind !== 'heading') ?? [];
 
   useEffect(() => {
     if (focusTick === 0) return;
@@ -143,6 +145,10 @@ export function MenuBar({ state, onAction }: MenuBarProps) {
                   {menu.items.map((item, ii) =>
                     item.kind === 'separator' ? (
                       <div key={item.id} role="separator" className="rvr-menu-sep" />
+                    ) : item.kind === 'heading' ? (
+                      <div key={item.id} role="presentation" className="rvr-menu-heading">
+                        {item.label}
+                      </div>
                     ) : (
                       <div
                         key={item.id}

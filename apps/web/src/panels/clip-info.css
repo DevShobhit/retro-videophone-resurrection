@@ -1,0 +1,24 @@
+/* Demo Clip Info window content. Tokens only, 1x pixels. */
+.rvr-clipinfo {
+  height: 100%;
+  overflow: auto;
+  user-select: text;
+}
+.rvr-clipinfo-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.rvr-clipinfo-section + .rvr-clipinfo-section {
+  padding-top: 8px;
+  border-top: 1px solid var(--rvr-outline);
+}
+.rvr-clipinfo-role {
+  margin: 0;
+  font: inherit;
+  font-weight: 700;
+}
+.rvr-clipinfo-title {
+  font-weight: 700;
+}

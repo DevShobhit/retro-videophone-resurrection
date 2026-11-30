@@ -89,6 +89,13 @@
   background: transparent;
   color: var(--rvr-title-inactive-text);
 }
+.rvr-menu-heading {
+  height: 19px;
+  padding: 0 14px 0 16px;
+  line-height: 19px;
+  white-space: nowrap;
+  color: var(--rvr-title-inactive-text);
+}
 .rvr-menu-sep {
   height: 0;
   margin: 2px 0;

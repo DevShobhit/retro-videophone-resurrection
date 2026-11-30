@@ -34,3 +34,11 @@ Everything uses 127.0.0.1. `buildIceServers` falls back to `stun:stun.l.google.c
 - The own peer id has no visible field. `e2e/session.ts` reads it from the screen-reader status header; call state is read from the visible Participant List footer.
 - Task 21.1 replaced the font that Chromium rejected (`cmap: Range glyph reference too high`) with Pixel Operator.
 - Failure traces are written to `apps/web/dist/e2e-results`.
+
+## Demo clips (task 23.1, Requirements 30.10 to 30.13)
+`pnpm demo:prepare` runs `scripts/demo-prepare.mjs`. It converts the curated clips with the local `ffmpeg` (VP9 video, Opus audio, 320x240 letterboxed, 20 s) into `apps/web/public/demo/<id>.webm` and writes `apps/web/public/demo/clips.json`. Only clips with the licence `public-domain` or `CC0-1.0` are converted. The output directory is git-ignored and never committed, and the script uses no network.
+- Prerequisites: `ffmpeg` with libvpx-vp9 and libopus on the PATH, and the curated dataset from task 16.13 in `apps/server/build/curated/` (`manifest.json` and `downloads/<id>/segment.mkv`).
+- Options: `--curated-dir DIR` and `--out-dir DIR`, or the environment variables `DEMO_CURATED_DIR` and `DEMO_OUT_DIR`. For a git worktree without `build/`, point `--curated-dir` at the main checkout.
+- A second run does nothing when each output is newer than its input and the ffmpeg options are unchanged (state in `.demo-prepare-state.json` in the output directory).
+- A missing `ffmpeg`, curated directory, manifest, or clip file prints one line per problem and exits with status 1.
+- CI does not run it. The Playwright clip test runs only when `apps/web/public/demo/clips.json` exists, and the screenshot baselines stay on the test pattern.

@@ -39,8 +39,14 @@ def signal(kind: str, sender: str, target: str, payload: str = "x") -> str:
     )
 
 
-async def connect(live: LiveServer, participant: str) -> ClientConnection:
-    return await websockets.connect(live.ws(participant), origin=TEST_ORIGIN)  # type: ignore[arg-type]
+async def connect(
+    live: LiveServer, participant: str, *, skip_token: bool = True
+) -> ClientConnection:
+    """Open a signaling socket; by default consume the SESSION_TOKEN frame sent on accept."""
+    ws = await websockets.connect(live.ws(participant), origin=TEST_ORIGIN)  # type: ignore[arg-type]
+    if skip_token:
+        assert (await recv_json(ws))["type"] == "SESSION_TOKEN"
+    return ws
 
 
 async def recv_json(ws: ClientConnection) -> dict[str, Any]:
@@ -113,9 +119,10 @@ async def test_disallowed_origin_is_refused(live_server: LiveServer) -> None:
 
 async def test_duplicate_participant_id_is_rejected(live_server: LiveServer) -> None:
     async with await connect(live_server, "alice"):
-        with pytest.raises((InvalidStatus, ConnectionClosed)):
-            async with await connect(live_server, "alice") as second:
+        async with await connect(live_server, "alice", skip_token=False) as second:
+            with pytest.raises(ConnectionClosed):
                 await asyncio.wait_for(second.recv(), WAIT)
+            assert (second.close_code, second.close_reason) == (1008, "participant id in use")
         assert live_server.state.hub.is_connected("alice")  # the first connection is untouched
 
 

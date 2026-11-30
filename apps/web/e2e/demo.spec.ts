@@ -25,3 +25,13 @@ test('?demo=1 makes no signaling, /restore/* or /ice request', async ({ page, ba
     expect(pathname, `request ${url} is not an API call`).not.toMatch(/^\/(restore|ice)(\/|$)/);
   }
 });
+
+/** Requirement 30.21: `clips=off` (the screenshot specs) never touches `/demo/`, with or without prepared clips. */
+test('?demo=1&clips=off&pattern=static makes no /demo/ request', async ({ page }) => {
+  const paths: string[] = [];
+  page.on('request', (r) => paths.push(new URL(r.url()).pathname));
+  await page.goto('/?demo=1&clips=off&pattern=static');
+  await page.getByTestId('demo-label').waitFor();
+  await page.waitForTimeout(1_000);
+  expect(paths.filter((p) => p.startsWith('/demo/'))).toEqual([]);
+});

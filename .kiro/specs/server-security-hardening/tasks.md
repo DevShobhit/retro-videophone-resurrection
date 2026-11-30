@@ -13,14 +13,14 @@ Conventions that apply to every task:
 
 ## Tasks
 
-- [ ] 1. Settings and startup validation
+- [x] 1. Settings and startup validation
   - [x] 1.1 Add the new settings and startup checks in `apps/server/src/rvr_server/settings.py`
     - Add `AppEnv = Literal["production", "development"]` and the fields `app_env` (default `production`), `signing_secret: SecretStr | None`, `token_lifetime_seconds` (default 300), `trusted_proxy` (default false), `ice_rate_limit_per_min` (30), `ice_rate_limit_window_s` (60), `ice_rate_limit_burst` (10), `ice_rate_limit_burst_window_s` (10), `message_rate_limit_per_s` (10), `message_rate_limit_burst` (20), `connection_cap_per_ip` (5), `connection_cap_global` (100). Integer settings use the existing `StrictDigitsInt` with `ge=1`.
     - An invalid `APP_ENV` makes `load_settings` exit with status 1 and a message naming `APP_ENV`.
     - In `startup`, when `app_env == "production"`: exit 1 naming `TURN_USERNAME`/`TURN_CREDENTIAL` when static TURN is set without `TURN_SHARED_SECRET`; exit 1 naming `SIGNING_SECRET` when it is missing or empty. In development with no `SIGNING_SECRET`, generate `secrets.token_urlsafe(32)` and log a warning that Session_Tokens become invalid on restart. Production accepts HMAC_TURN only, development accepts static TURN.
     - Add `signing_secret` (and the generated ephemeral value) to `secret_values()` so redaction covers it. No error message or log record contains a secret value.
     - _Requirements: 1.1, 1.2, 1.3, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 4.3, 8.2, 9.2, 10.2, 11.1_
-  - [ ] 1.2 Document the new variables in `apps/server/.env.example`
+  - [x] 1.2 Document the new variables in `apps/server/.env.example`
     - List `APP_ENV`, `SIGNING_SECRET`, `TRUSTED_PROXY`, `TOKEN_LIFETIME_SECONDS`, the ICE rate limit variables, the message rate limit variables, and the connection cap variables with defaults and placeholder values (`CONNECTION_CAP_PER_IP=5`, `CONNECTION_CAP_GLOBAL=100`). No real secret.
     - Do not open or edit `.env`, `.env.local`, or any other real env file.
     - _Requirements: 14.2_

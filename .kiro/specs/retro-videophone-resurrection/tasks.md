@@ -804,7 +804,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Add the `demo:prepare` script to the root `package.json` (no new dependency) and `apps/web/public/demo/` to `.gitignore`
     - Document the command in `docs/e2e-web.md`
     - _Requirements: 30.10, 30.11, 30.12, 30.13_
-  - [-] 23.2 Add the clip source, the Demo Clip menu, the info window, and the fallback
+  - [x] 23.2 Add the clip source, the Demo Clip menu, the info window, and the fallback
     - Add `apps/web/src/demo/clips.ts` (`parseClipsIndex`, `isAllowedLicense`, `selectClips`), `clipSource.ts` (hidden muted looping video drawn to a canvas, `captureStream`), and `clipMenu.ts`
     - Add the File > Demo Clip submenu and the "Demo Clip Info" secondary window with the attribution text; defaults are nasa-apollo13-splashdown (remote) and nasa-apollo11-prelaunch (local, or the next clip when equal)
     - Load `/demo/clips.json` from the same origin in `createRuntime(true)`; on any failure use the test pattern and show the menu items disabled with the description "Run pnpm demo:prepare"

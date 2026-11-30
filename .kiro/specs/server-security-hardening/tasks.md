@@ -81,7 +81,7 @@ Conventions that apply to every task:
     - Extend `apps/server/tests/test_ratelimit.py`: bucket starts full and refills, release without acquire is a no-op, both ICE windows count every request, `Retry-After` is the maximum.
     - _Requirements: 8.1, 9.1, 10.1, 10.4_
 
-- [ ] 5. Signaling hardening
+- [x] 5. Signaling hardening
   - [x] 5.1 Add `TokenMessage` to the signaling models and regenerate contracts
     - In `apps/server/src/rvr_server/models/signaling.py`, add `TokenMessage(WireModel)` with `type: Literal["SESSION_TOKEN"]`, `token: str`, `expires_at: int` (wire name `expiresAt`). Keep it out of the inbound `SignalMessage` union.
     - In `apps/server/src/rvr_server/contracts.py`, add it next to `SignalError` in `signaling_components()` and add one valid and two invalid vectors (non-integer `expiresAt`, wrong `type`) to `_valid_vectors()` and `_invalid_vectors()`.
@@ -94,7 +94,7 @@ Conventions that apply to every task:
     - In `apps/server/src/rvr_server/app.py`, add `ice_limiter`, `message_limiter_factory`, `connection_caps`, and `token_signer` to `AppState`, built once from `Settings` and the injected `Clock` (ICE limiter from two `SlidingWindowRateLimiter` instances, 30 per 60 s and 10 per 10 s by default). Pass them to the ICE and signaling router factories.
     - In `apps/server/tests/support/apps.py`, extend `make_app` with a test signing secret, test-friendly limits, `app_env` (default `production`), and `trusted_proxy` parameters.
     - _Requirements: 4.1, 8.1, 9.1, 10.1, 11.1_
-  - [ ] 5.4 Harden `apps/server/src/rvr_server/routers/signaling.py`
+  - [x] 5.4 Harden `apps/server/src/rvr_server/routers/signaling.py`
     - Add the `token` query parameter. Keep the Origin check unchanged and pre-accept. Resolve Client_IP. When the id is held and the token is missing, invalid, expired, or bound to another id, accept then immediately close with 1008 and the fixed reason `"participant id in use"` (the same for a lost `try_register` race). Then `caps.try_acquire` with accept-then-close 1008 and reason `"maximum number of users exceeded"` when a cap is exceeded.
     - After accept, enqueue the first `TokenMessage` and start `_reissue_loop` (new token every half Token_Lifetime, driven by `AppState.clock`). Build one `TokenBucket` per connection and close with 1008 and reason `"message rate limit exceeded"` on the first breach, before `hub.route`.
     - In the `finally` block, cancel the reissue task and the writer, then `hub.unregister(connection)` and `caps.release(client_ip)`. Close reasons are fixed literals and never contain the token.

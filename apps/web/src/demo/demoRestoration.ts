@@ -123,6 +123,8 @@ export function createDemoRestoredView(opts: {
    * of restoring a test-pattern frame, which would linger in the window.
    */
   sourceActive?: () => boolean;
+  /** Test-pattern frame index to restore instead of the one at the current time (`?pattern=static`). */
+  fixedPatternIndex?: number;
 }): DemoRestoredView {
   const { clock } = opts;
   const budgetMs = opts.budgetMs ?? DEMO_BUDGET_MS;
@@ -151,7 +153,7 @@ export function createDemoRestoredView(opts: {
       timer = clock.schedule(SOURCE_WAIT_MS, sample);
       return;
     }
-    const idx = frameIndexAt(startedAt);
+    const idx = opts.fixedPatternIndex ?? frameIndexAt(startedAt);
     const frame: Frame = clipSample ?? {
       seq: seq++,
       width: PATTERN_WIDTH,

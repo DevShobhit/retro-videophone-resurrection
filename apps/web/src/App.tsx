@@ -8,7 +8,7 @@ import { Button } from './components/ui/button';
 import type { AppRuntime } from './app/compose';
 import type { AppState } from './app/app-store';
 import { createDemoAppRuntime } from './demo/demoAppRuntime';
-import { clipsModeFromSearch, createRuntime } from './demo/runtime';
+import { clipsModeFromSearch, createRuntime, patternModeFromSearch } from './demo/runtime';
 import { ConnectDialog } from './dialogs/ConnectDialog';
 import { ReflectorDialog } from './dialogs/ReflectorDialog';
 import { Desktop } from './desktop/Desktop';
@@ -304,7 +304,10 @@ export function App(props: AppProps): ReactElement {
     // Demo Mode starts with the speaker muted (Requirement 30.18); leaving it restores the user's choice.
     const realSpeakerMuted = useTalkStore.getState().speakerMuted;
     useTalkStore.getState().setSpeakerMuted(true);
-    void createRuntime(true, undefined, { clips: clipsModeFromSearch(location.search) }).then((rt) => {
+    void createRuntime(true, undefined, {
+      clips: clipsModeFromSearch(location.search),
+      pattern: patternModeFromSearch(location.search),
+    }).then((rt) => {
       if (cancelled) {
         rt.dispose();
         return;

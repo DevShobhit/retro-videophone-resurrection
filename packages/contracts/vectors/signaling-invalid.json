@@ -157,5 +157,23 @@
       "errorCode": 4404,
       "type": "ERROR"
     }
+  },
+  {
+    "name": "token expiresAt not an integer",
+    "schema": "TokenMessage",
+    "value": {
+      "expiresAt": "soon",
+      "token": "t",
+      "type": "SESSION_TOKEN"
+    }
+  },
+  {
+    "name": "token with wrong type literal",
+    "schema": "TokenMessage",
+    "value": {
+      "expiresAt": 1,
+      "token": "t",
+      "type": "TOKEN"
+    }
   }
 ]

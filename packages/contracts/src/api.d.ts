@@ -198,6 +198,22 @@ export interface components {
          * @enum {string}
          */
         SignalType: "OFFER" | "ANSWER" | "ICE" | "DECLINE" | "HANGUP";
+        /**
+         * TokenMessage
+         * @description Server-to-client Session_Token delivery; never routed through the hub.
+         */
+        TokenMessage: {
+            /** Expiresat */
+            expiresAt: number;
+            /** Token */
+            token: string;
+            /**
+             * Type
+             * @default SESSION_TOKEN
+             * @constant
+             */
+            type: "SESSION_TOKEN";
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */

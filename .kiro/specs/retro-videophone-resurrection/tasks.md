@@ -797,7 +797,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
 - [x] 22. Final checkpoint for the interface rebuild - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 23. Demo Mode with the curated clips
+- [x] 23. Demo Mode with the curated clips
   - Design: "Demo clips" under Demo Mode. Clips come from the task 16.13 output in `apps/server/build/curated/` and are converted offline. The converted files are git-ignored and never committed. No task in this group uses the network.
   - [x] 23.1 Add the `pnpm demo:prepare` script, the gitignore entry, and the docs
     - Add `scripts/demo-prepare.mjs`: read the curated manifest, keep only public-domain and CC0-1.0 clips, convert each `segment.mkv` with local ffmpeg to 320x240 letterboxed 20 s WebM (VP9 and Opus) in `apps/web/public/demo/`, write `clips.json` (id, title, file, license, attribution_text, source_url, duration), skip unchanged outputs, exit 1 with a clear message when ffmpeg, the manifest, or a clip is missing
@@ -822,7 +822,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - In `apps/web/e2e/demo-clips.spec.ts`: `test.skip` unless `apps/web/public/demo/clips.json` exists; select a clip, assert remote frames have non-uniform pixels, the restored window shows a `Lag` value, no request goes to signaling, `/restore/*`, or `/ice`, and the attribution text is visible
     - Keep the screenshot baselines of task 21.18 on the test pattern
     - _Requirements: 30.16, 30.17, 30.20, 30.21_
-  - [-] 23.6 Checkpoint - Ensure all tests pass
+  - [x] 23.6 Checkpoint - Ensure all tests pass
     - Ensure all tests pass, ask the user if questions arise.
   - [ ]* 23.7 Write property test for the restoration filter
     - **Property 63: Local restoration filter output has the restored size and is deterministic**

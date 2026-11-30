@@ -54,6 +54,7 @@ export function createDemoRestorationClient(
   clock: Clock,
   seed: number = DEMO_SEED,
   budgetMs: number = DEMO_BUDGET_MS,
+  filter: (frame: Frame) => Frame = (f) => ({ ...f, pixels: fakeRestoreFilter(f.pixels) }),
 ): DemoRestorationClient {
   const script = buildLagScript(seed, budgetMs);
   const issued: number[] = [];
@@ -72,7 +73,7 @@ export function createDemoRestorationClient(
     restoreFrame(frame: Frame, signal: AbortSignal) {
       const lag = script[n++ % script.length] as number;
       issued.push(lag);
-      return after(lag, signal, () => ({ ...frame, pixels: fakeRestoreFilter(frame.pixels) }));
+      return after(lag, signal, () => filter(frame));
     },
     restoreAudio(clip: AudioClip, signal: AbortSignal) {
       return after(1500, signal, () => clip);
@@ -106,13 +107,15 @@ export interface DemoRestoredView {
 
 /**
  * Runs the real restoration scheduler (`classify`, `step`, probe schedule) on the demo client and
- * clock, sampling one test-pattern frame per second.
+ * clock, sampling one frame per second: the degraded clip frame when `sampleFrame` gives one, else the test pattern.
  */
 export function createDemoRestoredView(opts: {
   clock: Clock;
   client?: RestorationClient;
   seed?: number;
   budgetMs?: number;
+  /** Frame to restore, e.g. the degraded clip frame. Null or absent means the test-pattern frame. */
+  sampleFrame?: () => Frame | null;
 }): DemoRestoredView {
   const { clock } = opts;
   const budgetMs = opts.budgetMs ?? DEMO_BUDGET_MS;
@@ -137,7 +140,7 @@ export function createDemoRestoredView(opts: {
     }
     const startedAt = clock.now();
     const idx = frameIndexAt(startedAt);
-    const frame: Frame = {
+    const frame: Frame = opts.sampleFrame?.() ?? {
       seq: seq++,
       width: PATTERN_WIDTH,
       height: PATTERN_HEIGHT,

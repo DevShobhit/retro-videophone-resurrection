@@ -58,7 +58,10 @@ export function RndWindow({ id, title, children }: RndWindowProps) {
       data-active={active}
       data-open={isOpen}
       // react-rnd sets display: inline-block inline; the frame needs a box with a definite size.
-      style={{ zIndex: z, display: isOpen ? 'flex' : 'none' }}
+      // Closed windows are hidden with visibility, not display: none. react-rnd measures its offset
+      // from the parent at mount with getBoundingClientRect; a display: none box measures at 0, 0 and
+      // the window would later open at twice its stored position.
+      style={{ zIndex: z, display: 'flex', visibility: isOpen ? 'visible' : 'hidden' }}
       position={{ x: rect.x, y: rect.y - MENU_BAR_HEIGHT }}
       size={{ width: rect.width, height: outerHeight(rect) }}
       minWidth={MIN_WINDOW_SIZE.width}

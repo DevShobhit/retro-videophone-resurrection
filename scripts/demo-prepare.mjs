@@ -41,12 +41,42 @@ export const clipSeconds = (sample) => {
 
 export const outputName = (id) => `${id}.webm`;
 
-export function ffmpegArgs(input, output, seconds) {
+/** Last "crop=w:h:x:y" of an ffmpeg cropdetect log (with reset=0 it is the union over all frames), or null. */
+export function parseCropdetect(log) {
+  const all = [...String(log).matchAll(/crop=(\d+):(\d+):(\d+):(\d+)/g)];
+  if (all.length === 0) return null;
+  const [, w, h, x, y] = all[all.length - 1].map(Number);
+  // Ignore degenerate results (nearly black clip) so a bad detection never destroys the picture.
+  if (w < 64 || h < 48) return null;
+  return { w, h, x, y };
+}
+
+/** Drops a detected crop that does not remove anything from the source frame. */
+export function effectiveCrop(crop, srcWidth, srcHeight) {
+  if (!crop) return null;
+  if (crop.w >= srcWidth && crop.h >= srcHeight) return null;
+  return crop;
+}
+
+export const cropFilter = (crop) => (crop ? `crop=${crop.w}:${crop.h}:${crop.x}:${crop.y},` : '');
+
+/** Finds the baked-in black borders over the clip window. Returns { crop, width, height } or null. */
+export function detectCrop(input, seconds) {
+  const r = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-y', '-t', String(seconds), '-i', input, '-an', '-vf', 'cropdetect=limit=24:round=2:reset=0', '-f', 'null', '-'], { encoding: 'utf8' });
+  if (r.status !== 0) return null;
+  const log = r.stderr ?? '';
+  const size = /Stream #\d+:\d+.*Video:.*?, (\d{2,5})x(\d{2,5})/.exec(log);
+  const crop = parseCropdetect(log);
+  if (!size) return crop ? { crop, width: Infinity, height: Infinity } : null;
+  return { crop: effectiveCrop(crop, Number(size[1]), Number(size[2])), width: Number(size[1]), height: Number(size[2]) };
+}
+
+export function ffmpegArgs(input, output, seconds, crop = null) {
   return [
     '-hide_banner', '-loglevel', 'error', '-y',
     '-i', input,
     '-t', String(seconds),
-    '-vf', `scale=${WIDTH}:${HEIGHT}:force_original_aspect_ratio=decrease,pad=${WIDTH}:${HEIGHT}:(ow-iw)/2:(oh-ih)/2:black,setsar=1`,
+    '-vf', `${cropFilter(crop)}scale=${WIDTH}:${HEIGHT}:force_original_aspect_ratio=decrease,pad=${WIDTH}:${HEIGHT}:(ow-iw)/2:(oh-ih)/2:black,setsar=1`,
     '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '36', '-pix_fmt', 'yuv420p', '-row-mt', '1', '-cpu-used', '4',
     '-c:a', 'libopus', '-b:a', '32k',
     '-f', 'webm',
@@ -55,8 +85,8 @@ export function ffmpegArgs(input, output, seconds) {
 }
 
 /** Signature of everything besides the input file that affects the output. */
-export function optionsSignature(seconds) {
-  return createHash('sha256').update(JSON.stringify(ffmpegArgs('IN', 'OUT', seconds))).digest('hex').slice(0, 16);
+export function optionsSignature(seconds, crop = null) {
+  return createHash('sha256').update(JSON.stringify(ffmpegArgs('IN', 'OUT', seconds, crop))).digest('hex').slice(0, 16);
 }
 
 /** Convert when the output is missing, older than the input, or made with other options. */
@@ -151,7 +181,9 @@ export function prepare({ curatedDir, outDir }, log = () => {}) {
     const input = join(curatedDir, 'downloads', s.id, 'segment.mkv');
     const output = join(outDir, outputName(s.id));
     const seconds = clipSeconds(s);
-    const signature = optionsSignature(seconds);
+    const detected = detectCrop(input, seconds);
+    const crop = detected ? detected.crop : null;
+    const signature = optionsSignature(seconds, crop);
     const outputExists = existsSync(output);
     const need = shouldConvert({
       outputExists,
@@ -165,9 +197,9 @@ export function prepare({ curatedDir, outDir }, log = () => {}) {
       log(`skip ${s.id} (up to date)`);
       continue;
     }
-    log(`convert ${s.id}`);
+    log(`convert ${s.id}${crop ? ` (crop ${crop.w}x${crop.h}+${crop.x}+${crop.y})` : ''}`);
     const tmp = `${output}.tmp`;
-    const r = spawnSync('ffmpeg', ffmpegArgs(input, tmp, seconds), { encoding: 'utf8' });
+    const r = spawnSync('ffmpeg', ffmpegArgs(input, tmp, seconds, crop), { encoding: 'utf8' });
     if (r.status !== 0) {
       rmSync(tmp, { force: true });
       errors.push(`ffmpeg failed for ${s.id} (exit ${r.status}): ${(r.stderr ?? '').trim().split('\n').slice(-3).join(' | ')}`);

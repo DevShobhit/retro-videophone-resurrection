@@ -17,7 +17,7 @@ export function quantizeGray16(r: number, g: number, b: number): [number, number
 }
 
 /** Bilinear resize of an RGBA frame. Returns a copy when the size is unchanged. */
-function resize(f: Frame, w: number, h: number): Frame {
+export function resize(f: Frame, w: number, h: number): Frame {
   const out = new Uint8ClampedArray(w * h * 4);
   const sx = f.width / w;
   const sy = f.height / h;

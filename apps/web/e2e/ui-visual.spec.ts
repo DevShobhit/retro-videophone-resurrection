@@ -50,5 +50,10 @@ test('demo Phone Book window 1280x800 classic', async ({ page }) => {
     (document.activeElement as HTMLElement | null)?.blur();
     return document.fonts.ready;
   });
-  await expect(page).toHaveScreenshot('phonebook-1280x800-classic.png', { animations: 'disabled', caret: 'hide' });
+  // Only the Phone Book window: it no longer covers the remote video, whose moving test-pattern marker
+  // can be one frame apart after the menu interaction. The desktop baselines cover the other windows.
+  await expect(page.getByTestId('window-phonebook')).toHaveScreenshot('phonebook-1280x800-classic.png', {
+    animations: 'disabled',
+    caret: 'hide',
+  });
 });

@@ -1627,15 +1627,15 @@ FUNCTION statusStrips(s) -> (strip1, strip2):
 | remote video | 306 | 36 | 162 | 186 | yes |
 | talk (Chat Window) | 128 | 238 | 402 | 149 | yes |
 | participants | 546 | 238 | 204 | 82 | yes |
-| restored | cascade | cascade | 162 | 186 | no |
+| restored | 484 | 36 | 162 | 186 | no |
 | phonebook | cascade | cascade | 260 | 300 | no |
 | picture, transmission, local, whiteboard | cascade | cascade | per window | per window | no |
 
-This is the Cortland order (Audio, local video, remote video on the top row, Chat Window and Participant List below) with 16 px margins and 16 px gaps below the 20 px bar. No default window overlaps another. The five default windows reach x = 750 and y = 387, so with the 16 px margin they fit any viewport of 766 by 403 or more unchanged. Smaller viewports use `fitLayout`.
+The restored window has a fixed default rect beside the remote window (16 px gap), so Side_By_Side has no overlap at viewports of 766 by 403 or more; the other secondary windows cascade. This is the Cortland order (Audio, local video, remote video on the top row, Chat Window and Participant List below) with 16 px margins and 16 px gaps below the 20 px bar. No default window overlaps another. The five default windows reach x = 750 and y = 387, so with the 16 px margin they fit any viewport of 766 by 403 or more unchanged. Smaller viewports use `fitLayout`.
 
 - *Migration.* `loadMacLayout` returns `null` for a missing key, bad JSON, or a `version` other than 3, and the store then uses the defaults. The old `rvr.layout` and `rvr.layout.v2` values (coordinates in the earlier fixed desktop) are not converted. The store deletes both keys on first load (21.18).
 - *Fit into view.* On load, after every viewport resize (including browser zoom), and when a secondary window opens, the store applies `fitLayout(layout, area)`. A window that does not fit is moved into the Desktop_Area and is shrunk only when it is larger than the Desktop_Area (21.16). Only a user drag, resize, or zoom writes a new rect to localStorage, so a temporarily small viewport does not permanently shrink the saved layout.
-- *Cascade.* A secondary window with no stored rect opens at `cascade(n, size, area)`: (40, 40) for the first and 16 px right and down for each further one, kept inside the Desktop_Area (21.17). `n` is the count of open secondary windows without a stored rect.
+- *Cascade.* A secondary window other than the restored window with no stored rect opens at `cascade(n, size, area)`: (40, 40) for the first and 16 px right and down for each further one, kept inside the Desktop_Area (21.17). `n` is the count of open secondary windows without a stored rect.
 - *Video windows.* The video window ids use `resizable: true` like every other window, and a minimum outer size of 96 by 64. The 160 by 120 canvas is drawn at its native size and stretched to the content box with `image-rendering: pixelated` (nearest-neighbour, 21.19). Property 8 (aspect ratio) still applies to the decoded frame, and the window may be resized to any aspect while the image box keeps the frame aspect ratio.
 
 **Menu bar and menu model.** `menus/menuModel.ts` is pure data: `Menu = { id, label, items: MenuItem[] }`, `MenuItem = { id, label, kind: 'action' | 'checkbox' | 'radio' | 'separator', checked?, disabled?, shortcut? }`. A pure function `buildMenus(state)` derives the items from application state (`sessionActive`, `demo`, `viewMode`, `restorationEnabled`, `matchedFrame`, `open`, `theme`), so tests need no DOM.

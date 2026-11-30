@@ -1,15 +1,19 @@
 import type { Clock } from '@rvr/core/clock';
+import type { Frame } from '@rvr/core/types';
 import type { PhoneBook } from '../phone-book/idb-store';
 import type { RestorationClient } from '../restoration/restoration-client';
 import type { SignalingClient, WebSocketLike } from '../session/signaling-client';
 import { systemClock } from '../app/system-clock';
 import { clipStore } from '../stores/clipStore';
+import { restoreFilter } from '@rvr/core/demo-restore-filter';
+import { useSettingsStore } from '../stores/settingsStore';
 import { createClipController, type ClipController } from './clipController';
+import { createDegradePipeline, type DegradePipeline } from './clipDegrade';
 import { CLIPS_INDEX_URL, parseClipsIndex, type DemoClipEntry } from './clips';
 import { buildDemoData, type DemoData } from './demoData';
 import { createDemoPhoneBook } from './demoPhoneBook';
-import { createDemoRestoredView, DemoClock, type DemoRestoredView } from './demoRestoration';
-import { createTestPattern, type TestPattern } from './testPattern';
+import { createDemoRestorationClient, createDemoRestoredView, DemoClock, type DemoRestoredView } from './demoRestoration';
+import { fakeRestoreFilter, createTestPattern, type TestPattern } from './testPattern';
 
 export interface RuntimeMedia {
   /** Local stream: the test pattern in Demo Mode, the camera otherwise. */
@@ -23,6 +27,8 @@ export interface DemoParts {
   restored: DemoRestoredView;
   /** Clip streams, or null when the clips are off. A window without a clip stream shows the pattern. */
   clips: ClipController | null;
+  /** Authentic path of the remote clip (retro encode and frame cap), or null without clips. */
+  degrade: DegradePipeline | null;
 }
 /** `?clips=off` keeps Demo Mode on the test pattern even when prepared clips exist (screenshot tests). */
 export type ClipsMode = 'auto' | 'off';
@@ -97,25 +103,47 @@ export async function createRuntime(
     const data = buildDemoData();
     const clock = new DemoClock();
     const pattern = createTestPattern({ clock });
-    const restored = createDemoRestoredView({ clock });
-    pattern.start();
-    restored.start();
-    clock.run();
     let clips: ClipController | null = null;
+    let degrade: DegradePipeline | null = null;
     if (entries.length === 0) {
       clipStore.getState().set({ status: options.clips === 'off' ? 'off' : 'unavailable' });
     } else {
       clipStore.getState().set({ status: 'ready', entries });
-      clips = createClipController({ entries, store: clipStore, clock: systemClock });
+      const controller = createClipController({ entries, store: clipStore, clock: systemClock });
+      clips = controller;
+      degrade = createDegradePipeline({
+        pull: () => (controller.streams.remote === null ? null : controller.pullRemoteFrame()),
+        settings: () => {
+          const s = useSettingsStore.getState();
+          return { colorMode: s.colorMode, profile: s.compressionProfile, fps: s.fps };
+        },
+        clock: systemClock,
+      });
     }
+    const active = degrade;
+    const clipFrame = (): Frame | null => (clips?.streams.remote ? (active?.latest() ?? null) : null);
+    // Clip frames get the local restoration filter, the test pattern keeps its fake tint.
+    const client = createDemoRestorationClient(clock, undefined, undefined, (f) =>
+      active?.owns(f) ? restoreFilter(f) : { ...f, pixels: fakeRestoreFilter(f.pixels) },
+    );
+    const restored = createDemoRestoredView({
+      clock,
+      client,
+      sampleFrame: clipFrame,
+      sourceActive: () => clips?.streams.remote != null,
+    });
+    pattern.start();
+    restored.start();
+    clock.run();
     return {
       demo: true,
       signaling: createDemoSignaling(),
       restorationClient: null,
       phoneBook: createDemoPhoneBook(data.phoneBook),
       media: { getLocalStream: async () => pattern.stream },
-      demoParts: { data, clock, pattern, restored, clips },
+      demoParts: { data, clock, pattern, restored, clips, degrade },
       dispose() {
+        degrade?.stop();
         clips?.dispose();
         clipStore.getState().reset();
         clock.dispose();

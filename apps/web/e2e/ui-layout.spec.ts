@@ -21,6 +21,32 @@ function nearBox(actual: Box, expected: Box, what: string): void {
   near(actual.height, expected.height, `${what} height`);
 }
 const win = (page: Page, key: string) => page.getByTestId(`window-${key}`);
+/** Box of the rendered glyphs of an element's text (a Range), not of the element itself. */
+async function glyphBox(locator: ReturnType<Page['locator']>): Promise<Box> {
+  return locator.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const r = range.getBoundingClientRect();
+    return { x: r.x, y: r.y, width: r.width, height: r.height };
+  });
+}
+/** Enables restoration in the stored settings, reloads, and chooses Conference > Side By Side. */
+async function openRestored(page: Page) {
+  await page.evaluate(() => {
+    const key = 'rvr.settings';
+    const stored = JSON.parse(localStorage.getItem(key) ?? '{"version":1,"state":{}}');
+    stored.state = { ...stored.state, restorationEnabled: true };
+    localStorage.setItem(key, JSON.stringify(stored));
+  });
+  await page.reload();
+  await page.evaluate(() => document.fonts.ready);
+  await page.getByTestId('demo-label').waitFor();
+  await page.getByRole('menubar', { name: 'Menu bar' }).getByRole('menuitem', { name: 'Conference', exact: true }).click();
+  await page.getByRole('menu', { name: 'Conference' }).getByRole('menuitemradio', { name: 'Side By Side' }).click();
+  const w = win(page, 'restored');
+  await w.waitFor();
+  return w;
+}
 
 for (const vp of VIEWPORTS) {
   test.describe(`${vp.width}x${vp.height}`, () => {
@@ -82,6 +108,32 @@ for (const vp of VIEWPORTS) {
       }
     });
 
+    test('restored window opens beside the remote window', async ({ page }) => {
+      const w = await openRestored(page);
+      const r = await rectOf(w);
+      if (vp.width >= 766 && vp.height >= 403) {
+        nearBox(r, { x: 484, y: 36, width: 162, height: 186 }, 'restored window');
+        const remote = await rectOf(win(page, 'remote'));
+        expect(remote.x + remote.width, 'restored does not overlap remote').toBeLessThanOrEqual(r.x);
+      } else {
+        expect(r.x + r.width, 'restored inside the viewport').toBeLessThanOrEqual(vp.width + TOL);
+        expect(r.y + r.height, 'restored inside the viewport').toBeLessThanOrEqual(vp.height + TOL);
+      }
+    });
+    test('restored window: strip 1 text is not clipped and clear of the icons', async ({ page }) => {
+      const w = await openRestored(page);
+      const strip = w.getByTestId('video-strip-1');
+      const clipped = await strip.evaluate((el) => el.scrollWidth > el.clientWidth);
+      expect(clipped, 'restored strip 1 text is clipped').toBe(false);
+      const text = await glyphBox(strip.locator('.rvr-video-strip-text'));
+      const strip1 = await rectOf(strip);
+      expect(text.x, 'text starts inside strip 1').toBeGreaterThanOrEqual(strip1.x + 1 - TOL);
+      expect(text.x + text.width, 'text ends inside strip 1').toBeLessThanOrEqual(strip1.x + strip1.width - 1 + TOL);
+      for (const icon of await strip.locator('.rvr-video-icon').all()) {
+        const i = await rectOf(icon);
+        expect(i.y + i.height, 'icons sit above the text row').toBeLessThanOrEqual(text.y + TOL);
+      }
+    });
     test('chrome sizes: title bars, video windows, scrollbar and buttons', async ({ page }) => {
       for (const key of WINDOW_KEYS) {
         const title = await rectOf(win(page, key).locator('.rvr-titlebar'));
@@ -113,6 +165,11 @@ for (const vp of VIEWPORTS) {
           expect(i.x + i.width, `${key} icon inside strip 1 width`).toBeLessThanOrEqual(strip1.x + strip1.width + TOL);
         }
         expect(text.y + text.height, `${key} text inside strip 1`).toBeLessThanOrEqual(strip1.y + strip1.height + TOL);
+        const glyphs = await glyphBox(w.getByTestId('video-strip-1').locator('.rvr-video-strip-text'));
+        expect(glyphs.x, `${key} strip 1 glyphs start inside the strip`).toBeGreaterThanOrEqual(strip1.x + 1 - TOL);
+        expect(glyphs.x + glyphs.width, `${key} strip 1 glyphs end inside the strip`).toBeLessThanOrEqual(
+          strip1.x + strip1.width - 1 + TOL,
+        );
         const grow = await rectOf(w.locator('.rvr-grow-box'));
         for (const line of await w.getByTestId('video-strip-2').locator('.rvr-video-strip-line').all()) {
           const l = await rectOf(line);
@@ -204,4 +261,18 @@ test('a resized window follows the pointer and the video image scales', async ({
   expect(image.height).toBeGreaterThan(120 + dy - 4);
   const rendering = await w.locator('.rvr-video-canvas').evaluate((el) => getComputedStyle(el).imageRendering);
   expect(['pixelated', 'crisp-edges']).toContain(rendering);
+});
+test('a long title ends in an ellipsis before the zoom box, which stays inside the window', async ({ page }) => {
+  await openDemo(page, VIEWPORTS[0]!);
+  const w = await openRestored(page);
+  const frame = await rectOf(w);
+  const zoom = await rectOf(w.locator('.rvr-zoom-box'));
+  const close = await rectOf(w.locator('.rvr-close-box'));
+  const plate = w.locator('.rvr-title-plate');
+  const plateBox = await rectOf(plate);
+  expect(zoom.x + zoom.width, 'zoom box right edge').toBeLessThanOrEqual(frame.x + frame.width + TOL);
+  expect(plateBox.x, 'title starts after the close box').toBeGreaterThanOrEqual(close.x + close.width - TOL);
+  expect(plateBox.x + plateBox.width, 'title ends before the zoom box').toBeLessThanOrEqual(zoom.x + TOL);
+  expect(await plate.evaluate((el) => [getComputedStyle(el).textOverflow, el.scrollWidth > el.clientWidth])).toEqual(['ellipsis', true]);
+  await expect(w.getByRole('button', { name: 'Zoom Demo Caller 2 (Restored)' })).toBeVisible();
 });

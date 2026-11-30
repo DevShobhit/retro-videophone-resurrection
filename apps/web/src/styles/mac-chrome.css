@@ -52,7 +52,11 @@
   color: var(--rvr-title-inactive-text);
 }
 .rvr-title-plate {
-  flex: none;
+  /* Shrinks between the close and zoom boxes and ends in an ellipsis when the title is too long. */
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   box-sizing: border-box;
   height: 17px;
   padding: 0 4px;

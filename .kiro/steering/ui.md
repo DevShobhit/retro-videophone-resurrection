@@ -58,7 +58,8 @@ Five windows open by default in the Cortland order (Audio, local video, remote v
 | Participant List | 546,238,204,82 |
 
 - A window that does not fit the viewport is moved into view (and shrunk only if larger than the desktop area).
-- Secondary windows (Restored video, Phone Book, Picture Adjust, Transmission, Local, Whiteboard) are closed by default, open from the menus, cascade from (40,40) in 16 px steps and stay inside the viewport. The Connect dialog is modal.
+- The Restored video window opens (closed by default) at the fixed rect 484,36,162,186, beside the remote window with a 16 px gap, so Side_By_Side does not overlap at viewports of 766x403 or more.
+- Other secondary windows (Phone Book, Picture Adjust, Transmission, Local, Whiteboard) are closed by default, open from the menus, cascade from (40,40) in 16 px steps and stay inside the viewport. The Connect dialog is modal.
 - The layout store bumps its version and drops older layouts.
 
 ## Menus

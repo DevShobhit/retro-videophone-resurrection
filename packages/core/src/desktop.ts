@@ -162,7 +162,9 @@ export function defaultOpenWindows(): MacWindowId[] {
   return [...DEFAULT_OPEN];
 }
 
-/** Default grid: 16 px margins below the menu bar. Secondary windows cascade from (40, 40). */
+/** Restored window: fixed default beside the remote window (ends at x = 468), 16 px gap. */
+export const RESTORED_DEFAULT_RECT = { x: 484, y: 36, width: 162, height: 186 } as const;
+/** Default grid: 16 px margins below the menu bar. Other secondary windows cascade from (40, 40). */
 export function defaultMacLayout(): MacLayout {
   const out: MacLayout = {
     video: rect(128, 36, 162, 186),
@@ -177,6 +179,9 @@ export function defaultMacLayout(): MacLayout {
     const p = cascade(n, size, area);
     out[id] = rect(p.x, p.y, p.width, p.height);
   });
+  // The restored window keeps its cascade slot (so the others stay where they were) but has a fixed rect.
+  const r = RESTORED_DEFAULT_RECT;
+  out.restored = rect(r.x, r.y, r.width, r.height);
   return out;
 }
 function validMacRect(v: unknown): v is MacRect {
@@ -306,6 +311,12 @@ export interface StripStats {
   direction?: 'receiving' | 'sending';
   /** Present for the restored window: strip 2 shows lag or "fallback" instead of the rate. */
   restored?: { lagSec: number | null; fallback: boolean };
+  /**
+   * How much strip 1 is shortened, used only when the full text is wider than the strip:
+   * 0 full ("12 fps  *LIVE*  (15 cap)"), 1 single spaces between the fields, 2 also no space before
+   * the units ("12fps *LIVE* (15cap)"), 3 also without the cap field ("12fps *LIVE*").
+   */
+  strip1Level?: number;
 }
 
 function nonNegative(n: number | null | undefined): number {
@@ -320,8 +331,14 @@ export function formatFps(fps: number | null | undefined): string {
   return t.startsWith('0.') ? t.slice(1) : t;
 }
 
+/** Number of strip 1 shortening levels (see {@link StripStats.strip1Level}). */
+export const STRIP1_LEVELS = 4;
 export function statusStrips(s: StripStats): { strip1: string; strip2: string } {
-  const strip1 = `${formatFps(s.fps)} fps  *${s.state}*  (${Math.round(nonNegative(s.fpsCap))} cap)`;
+  const level = Math.min(STRIP1_LEVELS - 1, Math.max(0, Math.floor(s.strip1Level ?? 0)));
+  const gap = level >= 1 ? ' ' : '  ';
+  const unit = level >= 2 ? '' : ' ';
+  const fps = `${formatFps(s.fps)}${unit}fps${gap}*${s.state}*`;
+  const strip1 = level >= 3 ? fps : `${fps}${gap}(${Math.round(nonNegative(s.fpsCap))}${unit}cap)`;
   let strip2: string;
   if (s.restored) {
     strip2 = s.restored.fallback ? 'fallback' : `Lag ${nonNegative(s.restored.lagSec).toFixed(1)}s`;

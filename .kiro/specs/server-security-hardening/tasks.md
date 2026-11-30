@@ -90,7 +90,7 @@ Conventions that apply to every task:
   - [x] 5.2 Add `TokenMessageSchema` to `packages/contracts`
     - In `packages/contracts/src/signaling.ts`, add a hand-written zod `TokenMessageSchema`. In `packages/contracts/src/signaling.check.ts`, check its inferred type against `api.d.ts`. Extend `packages/contracts/test/signaling.test.ts` with the new fixture vectors.
     - _Requirements: 4.5_
-  - [-] 5.3 Wire the new members into `AppState` and `create_app`
+  - [x] 5.3 Wire the new members into `AppState` and `create_app`
     - In `apps/server/src/rvr_server/app.py`, add `ice_limiter`, `message_limiter_factory`, `connection_caps`, and `token_signer` to `AppState`, built once from `Settings` and the injected `Clock` (ICE limiter from two `SlidingWindowRateLimiter` instances, 30 per 60 s and 10 per 10 s by default). Pass them to the ICE and signaling router factories.
     - In `apps/server/tests/support/apps.py`, extend `make_app` with a test signing secret, test-friendly limits, `app_env` (default `production`), and `trusted_proxy` parameters.
     - _Requirements: 4.1, 8.1, 9.1, 10.1, 11.1_

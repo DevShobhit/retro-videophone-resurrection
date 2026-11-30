@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import importlib
 import json
+import os
 from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any, Final, cast
@@ -232,6 +233,7 @@ def _default_app() -> FastAPI:
         raise SystemExit(
             "rvr_server.app does not exist yet; cannot build the application"
         ) from None
+    os.environ.setdefault("APP_ENV", "development")
     factory = cast(Callable[[], FastAPI], module.create_app)
     return factory()
 

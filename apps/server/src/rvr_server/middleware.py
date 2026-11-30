@@ -25,8 +25,9 @@ CORS_EXPOSE_HEADERS = ["Retry-After"]
 class SecurityHeadersMiddleware:
     """Adds the security headers to every HTTP response."""
 
-    def __init__(self, app: ASGIApp) -> None:
+    def __init__(self, app: ASGIApp, app_env: str) -> None:
         self.app = app
+        self._app_env = app_env
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -34,7 +35,7 @@ class SecurityHeadersMiddleware:
             return
         path: str = scope.get("path", "")
         extra = list(_BASE_HEADERS)
-        if path not in _DOCS_PATHS:
+        if not (path in _DOCS_PATHS and self._app_env == "development"):
             extra.append((b"content-security-policy", CSP))
         if path in _NO_STORE_EXACT or path == "/restore" or path.startswith("/restore/"):
             extra.append((b"cache-control", b"no-store"))

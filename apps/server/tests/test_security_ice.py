@@ -39,7 +39,8 @@ def make_app(provider: TurnProvider, origins: list[str] | None = None) -> FastAP
     async def other() -> dict[str, str]:
         return {"ok": "1"}
 
-    app.add_middleware(SecurityHeadersMiddleware)  # added first, so inner to CORS here
+    # added first, so inner to CORS here
+    app.add_middleware(SecurityHeadersMiddleware, app_env="production")
     add_cors(app, origins if origins is not None else [ORIGIN])
     return app
 
@@ -123,11 +124,19 @@ async def test_security_headers_on_every_response() -> None:
 
 async def test_docs_paths_omit_csp() -> None:
     app = FastAPI()
-    app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(SecurityHeadersMiddleware, app_env="development")
     res = await http_request(app, "GET", "/docs")
     assert res.status == 200
     assert res.header("content-security-policy") is None
     assert res.header("x-frame-options") == "DENY"
+
+
+async def test_docs_paths_keep_csp_in_production() -> None:
+    app = FastAPI()
+    # added first, so inner to CORS here
+    app.add_middleware(SecurityHeadersMiddleware, app_env="production")
+    res = await http_request(app, "GET", "/docs")
+    assert res.header("content-security-policy") is not None
 
 
 async def test_cors_allows_only_listed_origins_and_exposes_retry_after() -> None:

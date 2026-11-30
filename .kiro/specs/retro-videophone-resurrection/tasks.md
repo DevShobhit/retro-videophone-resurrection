@@ -811,11 +811,11 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - Update the Property 60 request filter to allow same-origin `/demo/` GETs only
     - Update the Demo Mode section of `.kiro/steering/ui.md` to match
     - _Requirements: 30.14, 30.15, 30.16, 30.19, 30.20_
-  - [~] 23.3 Wire the authentic degrade path and the local restoration filter through the restoration controller
+  - [x] 23.3 Wire the authentic degrade path and the local restoration filter through the restoration controller
     - Add `packages/core/src/demo-restore-filter.ts` (`restoreFilter`: 2x bilinear upscale plus 3x3 unsharp convolution, pure)
     - In `apps/web/src/demo`, pass the remote clip frames through the existing scaling, `encodeFrame`, and frame rate cap before the remote canvas; sample the degraded frame, apply `restoreFilter`, and return it from `DemoRestorationClient` with `DemoClock` so `step`, `mayRequest`, and `classify` produce lag, late frames, and fallback
     - _Requirements: 30.15, 30.17_
-  - [~] 23.4 Add the demo audio path
+  - [-] 23.4 Add the demo audio path
     - Feed the remote clip audio through the LPC-10 encoder and decoder as the authentic voice, play the original clip audio on the restored side, and start Demo Mode with the speaker mute on
     - _Requirements: 30.18_
   - [~] 23.5 Add the Playwright clip spec gated on `clips.json`

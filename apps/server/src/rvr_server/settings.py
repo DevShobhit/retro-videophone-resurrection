@@ -7,9 +7,11 @@ import math
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Annotated, Any, Literal, get_args
 
 import structlog
+from dotenv import dotenv_values
 from pydantic import (
     AnyHttpUrl,
     BeforeValidator,
@@ -26,6 +28,9 @@ from rvr_server.models.restoration import PublicRestorationConfig
 ProviderId = Literal["replicate", "huggingface"]
 ParamValue = str | int | float | bool
 
+# Optional dotenv files, read from the working directory. A later file overrides an earlier one,
+# and the process environment overrides both.
+DOTENV_FILES = (".env", ".env.local")
 _DIGITS = re.compile(r"[0-9]+", re.ASCII)
 
 _log = structlog.get_logger("rvr_server.settings")
@@ -212,6 +217,24 @@ class ConfigIssue:
     field: str  # environment variable name, for example LATENCY_BUDGET_MS
     reason: str
     value: str | None  # copied from the environment only for non-secret fields
+
+
+def read_dotenv(directory: Path | str = ".") -> dict[str, str]:
+    """Values from ``.env`` then ``.env.local`` in ``directory`` when those files exist.
+
+    Empty values count as unset, so placeholder lines such as ``HF_API_TOKEN=`` do not fail
+    validation."""
+    values: dict[str, str] = {}
+    for name in DOTENV_FILES:
+        path = Path(directory) / name
+        if path.is_file():
+            values.update({k: v for k, v in dotenv_values(path).items() if v})
+    return values
+
+
+def environment_with_dotenv(env: Mapping[str, str], directory: Path | str = ".") -> dict[str, str]:
+    """``env`` merged over the dotenv files, so real environment variables always win."""
+    return {**read_dotenv(directory), **env}
 
 
 def load_settings(env: Mapping[str, str]) -> tuple[Settings | None, list[ConfigIssue]]:

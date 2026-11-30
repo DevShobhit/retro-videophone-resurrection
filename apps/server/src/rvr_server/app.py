@@ -32,7 +32,7 @@ from rvr_server.registry import SessionInfo, SessionRegistry
 from rvr_server.routers.ice import create_ice_router
 from rvr_server.routers.restore import create_restore_router, register_restore_exception_handlers
 from rvr_server.routers.signaling import create_signaling_router
-from rvr_server.settings import Settings, startup
+from rvr_server.settings import Settings, environment_with_dotenv, startup
 from rvr_server.turn import TurnProvider, build_turn_provider
 
 _log = structlog.get_logger("rvr_server.app")
@@ -120,7 +120,7 @@ def create_app(
         raise SystemExit(1)
 
     if settings is None:
-        settings = startup(os.environ).settings
+        settings = startup(environment_with_dotenv(os.environ)).settings
     else:
         _log_availability(settings)
     current.append(settings)

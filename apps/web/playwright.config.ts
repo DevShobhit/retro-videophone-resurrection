@@ -12,6 +12,8 @@ const HOST = '127.0.0.1';
 const CHROMIUM_PATH = process.env['E2E_CHROMIUM_PATH'];
 const WEB_ORIGIN = `http://${HOST}:${WEB_PORT}`;
 const SERVER_HTTP = `http://${HOST}:${SERVER_PORT}`;
+/** Fixed, non-secret value for the loopback test server only. */
+const E2E_SIGNING_SECRET = 'e2e-test-signing-secret-0123456789abcdef';
 const SERVER_WS = `ws://${HOST}:${SERVER_PORT}`;
 
 export default defineConfig({
@@ -40,13 +42,19 @@ export default defineConfig({
   webServer: [
     {
       // No provider is configured, so restoration is unavailable and the call runs on the live signal.
-      command: `uv run python -m uvicorn rvr_server.app:create_app --factory --host ${HOST} --port ${SERVER_PORT} --ws websockets-sansio --workers 1`,
+      command: `uv run python -m uvicorn rvr_server.app:create_app --factory --host ${HOST} --port ${SERVER_PORT} --ws websockets-sansio --workers 1 --no-access-log`,
       cwd: '../server',
       url: `${SERVER_HTTP}/healthz`,
       reuseExistingServer: false,
       timeout: 60_000,
       env: {
-        APP_ENV: 'development', // the CLI start path defaults to production, which needs SIGNING_SECRET
+        APP_ENV: 'development',
+        SIGNING_SECRET: E2E_SIGNING_SECRET,
+        // Parallel specs and the three-context refusal test must not hit a per-IP cap refusal that
+        // would hide the slot-full dialog. Server defaults stay unchanged.
+        CONNECTION_CAP_PER_IP: '10',
+        ICE_RATE_LIMIT_PER_MIN: '1000',
+        ICE_RATE_LIMIT_BURST: '100',
         PORT: String(SERVER_PORT),
         ALLOWED_ORIGINS: WEB_ORIGIN,
       },

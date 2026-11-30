@@ -19,7 +19,7 @@ There is no `test:e2e` script: the task list says later tasks never edit a `pack
 
 Playwright's `webServer` starts two processes and stops them afterwards:
 
-- `uv run python -m uvicorn rvr_server.app:create_app --factory --host 127.0.0.1 --port 18080 --ws websockets-sansio --workers 1` in `apps/server`, with `ALLOWED_ORIGINS=http://127.0.0.1:14173`. No provider variable is set, so restoration is unavailable and the call shows the live signal. The test needs no keys.
+- `uv run python -m uvicorn rvr_server.app:create_app --factory --host 127.0.0.1 --port 18080 --ws websockets-sansio --workers 1` in `apps/server`, with `--no-access-log` (so no request URL is logged) and the environment `APP_ENV=development`, a fixed non-secret test `SIGNING_SECRET`, `CONNECTION_CAP_PER_IP=10`, `ICE_RATE_LIMIT_PER_MIN=1000`, `ICE_RATE_LIMIT_BURST=100` and `ALLOWED_ORIGINS=http://127.0.0.1:14173`. The raised caps keep parallel specs and the three-context refusal test from meeting a cap refusal that would hide the slot-full dialog. Server defaults are unchanged. No provider variable is set, so restoration is unavailable and the call shows the live signal. The test needs no keys.
 - `vite build --outDir dist/e2e` then `vite preview` on port 14173, with `VITE_SIGNALING_URL=ws://127.0.0.1:18080`, `VITE_PROXY_URL=http://127.0.0.1:18080`, and `VITE_STUN_URLS=stun:127.0.0.1:9`. `dist/` is git-ignored.
 
 Do not set `RESTORATION_PROVIDER` to an empty string in the environment: the server rejects it.

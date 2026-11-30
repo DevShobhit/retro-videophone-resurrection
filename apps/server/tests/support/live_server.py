@@ -26,7 +26,7 @@ from rvr_server.__main__ import uvicorn_options
 from rvr_server.adapters.replicate import ReplicateRunnable
 from rvr_server.app import AppState
 from rvr_server.clock import MonotonicClock
-from tests.support.apps import TEST_KEY, TEST_ORIGIN, make_app
+from tests.support.apps import TEST_KEY, TEST_ORIGIN, TEST_SIGNING_SECRET, make_app
 from tests.support.provider import ProviderServer
 
 HOST = "127.0.0.1"
@@ -94,6 +94,8 @@ async def start_live_server(
     assert options["workers"] == 1  # the registry and the rate limiter live in this process
     async with contextlib.AsyncExitStack() as stack:
         overrides.setdefault("clock", MonotonicClock())
+        overrides.setdefault("app_env", "development")
+        overrides.setdefault("signing_secret", TEST_SIGNING_SECRET)
         if provider is not None:
             session = await stack.enter_async_context(aiohttp.ClientSession())
             overrides["adapter"] = ReplicateRunnable(

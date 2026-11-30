@@ -796,6 +796,55 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     - **Validates: Requirements 30.5, 30.9, 29.55**
 - [x] 22. Final checkpoint for the interface rebuild - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
+
+- [ ] 23. Demo Mode with the curated clips
+  - Design: "Demo clips" under Demo Mode. Clips come from the task 16.13 output in `apps/server/build/curated/` and are converted offline. The converted files are git-ignored and never committed. No task in this group uses the network.
+  - [~] 23.1 Add the `pnpm demo:prepare` script, the gitignore entry, and the docs
+    - Add `scripts/demo-prepare.mjs`: read the curated manifest, keep only public-domain and CC0-1.0 clips, convert each `segment.mkv` with local ffmpeg to 320x240 letterboxed 20 s WebM (VP9 and Opus) in `apps/web/public/demo/`, write `clips.json` (id, title, file, license, attribution_text, source_url, duration), skip unchanged outputs, exit 1 with a clear message when ffmpeg, the manifest, or a clip is missing
+    - Add the `demo:prepare` script to the root `package.json` (no new dependency) and `apps/web/public/demo/` to `.gitignore`
+    - Document the command in `docs/e2e-web.md`
+    - _Requirements: 30.10, 30.11, 30.12, 30.13_
+  - [~] 23.2 Add the clip source, the Demo Clip menu, the info window, and the fallback
+    - Add `apps/web/src/demo/clips.ts` (`parseClipsIndex`, `isAllowedLicense`, `selectClips`), `clipSource.ts` (hidden muted looping video drawn to a canvas, `captureStream`), and `clipMenu.ts`
+    - Add the File > Demo Clip submenu and the "Demo Clip Info" secondary window with the attribution text; defaults are nasa-apollo13-splashdown (remote) and nasa-apollo11-prelaunch (local, or the next clip when equal)
+    - Load `/demo/clips.json` from the same origin in `createRuntime(true)`; on any failure use the test pattern and show the menu items disabled with the description "Run pnpm demo:prepare"
+    - Update the Property 60 request filter to allow same-origin `/demo/` GETs only
+    - Update the Demo Mode section of `.kiro/steering/ui.md` to match
+    - _Requirements: 30.14, 30.15, 30.16, 30.19, 30.20_
+  - [~] 23.3 Wire the authentic degrade path and the local restoration filter through the restoration controller
+    - Add `packages/core/src/demo-restore-filter.ts` (`restoreFilter`: 2x bilinear upscale plus 3x3 unsharp convolution, pure)
+    - In `apps/web/src/demo`, pass the remote clip frames through the existing scaling, `encodeFrame`, and frame rate cap before the remote canvas; sample the degraded frame, apply `restoreFilter`, and return it from `DemoRestorationClient` with `DemoClock` so `step`, `mayRequest`, and `classify` produce lag, late frames, and fallback
+    - _Requirements: 30.15, 30.17_
+  - [~] 23.4 Add the demo audio path
+    - Feed the remote clip audio through the LPC-10 encoder and decoder as the authentic voice, play the original clip audio on the restored side, and start Demo Mode with the speaker mute on
+    - _Requirements: 30.18_
+  - [~] 23.5 Add the Playwright clip spec gated on `clips.json`
+    - In `apps/web/e2e/demo-clips.spec.ts`: `test.skip` unless `apps/web/public/demo/clips.json` exists; select a clip, assert remote frames have non-uniform pixels, the restored window shows a `Lag` value, no request goes to signaling, `/restore/*`, or `/ice`, and the attribution text is visible
+    - Keep the screenshot baselines of task 21.18 on the test pattern
+    - _Requirements: 30.16, 30.17, 30.20, 30.21_
+  - [~] 23.6 Checkpoint - Ensure all tests pass
+    - Ensure all tests pass, ask the user if questions arise.
+  - [ ]* 23.7 Write property test for the restoration filter
+    - **Property 63: Local restoration filter output has the restored size and is deterministic**
+    - In `packages/core/src/demo-restore-filter.property.test.ts`
+    - **Validates: Requirements 30.17**
+  - [ ]* 23.8 Write property test for the licence filter
+    - **Property 64: Clip selection never picks a clip with a disallowed licence**
+    - In `apps/web/src/demo/clips.property.test.ts`
+    - **Validates: Requirements 30.10, 30.14, 30.15**
+  - [ ]* 23.9 Write property test for local and remote clip selection
+    - **Property 65: Local clip differs from the remote clip when more than one clip exists**
+    - In `apps/web/src/demo/clip-selection.property.test.ts`
+    - **Validates: Requirements 30.15**
+  - [ ]* 23.10 Write property test for the test-pattern fallback
+    - **Property 66: Missing or invalid clips always fall back to the test pattern**
+    - In `apps/web/src/demo/clip-fallback.property.test.tsx`
+    - **Validates: Requirements 30.19**
+  - [ ]* 23.11 Write property test for the authentic clip path
+    - **Property 67: The authentic clip path applies the transmission settings**
+    - In `apps/web/src/demo/clip-degrade.property.test.ts`
+    - **Validates: Requirements 30.17**
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for faster MVP. The Playwright smoke test (19.5) and the fallback scenario replay (14.14) are required by Requirements 26.4 and 25.5 and are not optional
@@ -810,7 +859,7 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
 - LangChain tracing stays disabled. Never set `LANGSMITH_*` or `LANGCHAIN_*` variables in any environment file or CI job. Run task 3.14 before task 3.15, and adjust the chain if a compatibility result differs from the design
 - CI evaluation runs use replay mode. Live provider runs are manual and honor the Rate_Limit
 - Each task references specific requirements for traceability
-- Network access is allowed only for task 16.13 (dataset curation). Every other task and all tests run offline
+- Network access is allowed only for task 16.13 (dataset curation). Every other task and all tests run offline, including task 23.1, which converts the curated clips with the local ffmpeg
 - Task group 21 rebuilds the interface. Read `.kiro/steering/ui.md` first. Reference screenshots in `docs/ui-reference/` are local only. Task 21.1 stops and asks the user when no suitable open-licensed font is available offline. Tasks 21.3 to 21.15 replace the layout and chrome of tasks 11.3, 11.4, 19.2, and 19.6 in place and do not renumber them. Tasks 21.1 to 21.6 are merged and kept as history. Rework tasks 21.30 to 21.34 (21.34 runs after 21.30 because it uses `looksLikeIp`) supersede the 640 by 480 virtual desktop, integer scale, and pointer mapping of 21.3 and 21.4 and run before the remaining panel tasks. Demo Mode (21.34) supplies the data for the Playwright baselines in 21.18
 - This workflow produces planning artifacts only. Implementation starts from these tasks
 
@@ -841,7 +890,11 @@ The restoration provider layer uses `langchain-core` (the only LangChain package
     { "id": 19, "tasks": ["21.15"]},
     { "id": 20, "tasks": ["21.16", "21.17"]},
     { "id": 21, "tasks": ["21.39"]},
-    { "id": 22, "tasks": ["21.18"]}
+    { "id": 22, "tasks": ["21.18"]},
+    { "id": 23, "tasks": ["23.1", "23.7"]},
+    { "id": 24, "tasks": ["23.2"]},
+    { "id": 25, "tasks": ["23.3", "23.8", "23.9", "23.10"]},
+    { "id": 26, "tasks": ["23.4", "23.5", "23.11"]}
   ]
 }
 ```

@@ -73,6 +73,8 @@ describe('signaling 1008 wiring', () => {
     c.connect();
     sockets[0]!.onclose!({ code: 1008, reason: 'Participant id already connected' });
     expect(onRefusal).toHaveBeenCalledWith('Participant id already connected');
+    expect(c.status).toBe('failed');
+    c.connect();
     sockets[1]!.onclose!({ code: 1006 });
     expect(onRefusal).toHaveBeenCalledTimes(1);
   });

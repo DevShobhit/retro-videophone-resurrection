@@ -94,6 +94,10 @@ function createDemoSignaling(): SignalingClient {
     close: () => undefined,
     onStatus: noop,
     onError: noop,
+    onToken: noop,
+    // Demo Mode never receives a token, so this promise stays pending.
+    firstToken: new Promise(() => undefined),
+    currentToken: () => null,
   };
 }
 

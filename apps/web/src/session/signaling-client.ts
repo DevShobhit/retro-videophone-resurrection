@@ -1,6 +1,7 @@
 import {
   SignalErrorSchema,
   SignalMessageSchema,
+  TokenMessageSchema,
   type SignalError,
   type SignalMessage,
 } from '@rvr/contracts/signaling';
@@ -8,6 +9,7 @@ import type { Clock } from '@rvr/core/clock';
 import { reflectorMessage } from '@rvr/core/desktop';
 import { reflectorStore } from '../stores/reflectorStore';
 import type { SessionSignaling } from './session-manager';
+import { getSessionToken, setSessionToken, type StoredSessionToken } from './session-token';
 
 /** Close codes sent by the Signaling_Server. */
 export const WS_INVALID_PAYLOAD = 1007;
@@ -21,6 +23,12 @@ export const BACKOFF_MAX_MS = 30_000;
 export const MAX_QUEUED_MESSAGES = 64;
 /** Default number of consecutive 1008 closes tolerated before the client gives up. */
 export const DEFAULT_MAX_POLICY_RETRIES = 5;
+
+/** Close reason the server sends to a connection displaced by a takeover (Requirement 6.8). */
+export const REPLACED_REASON = 'replaced by a new connection';
+/** Consecutive 1006 closes before the socket opens that the client tolerates (Requirement 10.7). */
+export const MAX_HANDSHAKE_FAILURES = 5;
+export const SIGNALING_UNREACHABLE_MESSAGE = 'Could not connect to the signaling server.';
 
 export type SignalingStatus = 'connecting' | 'open' | 'reconnecting' | 'closed' | 'failed';
 
@@ -62,6 +70,12 @@ export interface SignalingClient extends SessionSignaling {
   connect(): void;
   close(): void;
   onStatus(handler: (status: SignalingStatus) => void): () => void;
+  /** Called with each `SESSION_TOKEN` the server issues (after it is stored). */
+  onToken(handler: (token: StoredSessionToken) => void): () => void;
+  /** Resolves with the first token received by this client. Never rejects; callers add their own timeout. */
+  readonly firstToken: Promise<StoredSessionToken>;
+  /** Latest stored token for this participant id, or null. */
+  currentToken(): StoredSessionToken | null;
   /** Server `ERROR` frames (4403, 4404). They never reach `onMessage`. */
   onError(handler: (error: SignalError) => void): () => void;
 }
@@ -73,11 +87,12 @@ export function backoffDelay(attempt: number, random: () => number = () => 0): n
   return Math.min(BACKOFF_MAX_MS, Math.round(exp * (1 + 0.2 * random())));
 }
 
-export function signalingUrl(base: string, participantId: string): string {
+export function signalingUrl(base: string, participantId: string, token?: string | null): string {
   const url = new URL(base);
   // VITE_SIGNALING_URL is documented as a bare host (`wss://<host>`); the server route is /signal.
   if (url.pathname === '' || url.pathname === '/') url.pathname = '/signal';
   url.searchParams.set('participantId', participantId);
+  if (token) url.searchParams.set('token', token);
   return url.toString();
 }
 
@@ -88,6 +103,11 @@ export function createSignalingClient(opts: SignalingClientOptions): SignalingCl
   const statusHandlers = new Set<(status: SignalingStatus) => void>();
   const errorHandlers = new Set<(error: SignalError) => void>();
   const maxPolicyRetries = opts.maxPolicyRetries ?? DEFAULT_MAX_POLICY_RETRIES;
+  const tokenHandlers = new Set<(token: StoredSessionToken) => void>();
+  let resolveFirstToken: (token: StoredSessionToken) => void = () => undefined;
+  const firstToken = new Promise<StoredSessionToken>((resolve) => {
+    resolveFirstToken = resolve;
+  });
   const queue: string[] = [];
   let socket: WebSocketLike | null = null;
   let retryTimer: number | null = null;
@@ -98,6 +118,8 @@ export function createSignalingClient(opts: SignalingClientOptions): SignalingCl
   let failureReason: string | null = null;
   // Consecutive 1008 closes. Reset by a successful open or by any non-1008 close.
   let policyCloses = 0;
+  // Consecutive 1006 closes before the socket opened. Reset when a socket opens.
+  let handshakeFailures = 0;
 
   const setStatus = (next: SignalingStatus): void => {
     if (status === next) return;
@@ -127,6 +149,16 @@ export function createSignalingClient(opts: SignalingClientOptions): SignalingCl
     } catch {
       return;
     }
+    if (typeof json === 'object' && json !== null && (json as { type?: unknown }).type === 'SESSION_TOKEN') {
+      const tok = TokenMessageSchema.safeParse(json);
+      if (tok.success) {
+        const value = { token: tok.data.token, expiresAt: tok.data.expiresAt };
+        setSessionToken(participantId, value);
+        resolveFirstToken(value);
+        for (const h of [...tokenHandlers]) h(value);
+      }
+      return;
+    }
     const msg = SignalMessageSchema.safeParse(json);
     if (msg.success) {
       for (const h of [...messageHandlers]) h(msg.data);
@@ -150,12 +182,23 @@ export function createSignalingClient(opts: SignalingClientOptions): SignalingCl
   };
 
   function open(): void {
-    const ws = opts.createSocket(signalingUrl(opts.url, participantId));
+    const ws = opts.createSocket(
+      signalingUrl(opts.url, participantId, getSessionToken(participantId)?.token),
+    );
     socket = ws;
+    let opened = false;
+    const fail = (reason: string): void => {
+      stopped = true;
+      queue.length = 0;
+      failureReason = reason;
+      setStatus('failed');
+    };
     ws.onopen = () => {
       if (socket !== ws) return;
+      opened = true;
       attempt = 0;
       policyCloses = 0;
+      handshakeFailures = 0;
       setStatus('open');
       flush(ws);
     };
@@ -170,11 +213,31 @@ export function createSignalingClient(opts: SignalingClientOptions): SignalingCl
       detach(ws);
       socket = null;
       lastCloseCode = ev.code;
-      const refusal = reflectorMessage({ kind: 'closed', code: ev.code, reason: ev.reason ?? '' });
-      if (refusal !== null && !stopped) (opts.onRefusal ?? reflectorStore.getState().show)(refusal);
+      const reason = ev.reason ?? '';
+      const show = opts.onRefusal ?? reflectorStore.getState().show;
+      if (!stopped && ev.code === WS_POLICY_VIOLATION && reason === REPLACED_REASON) {
+        // A newer connection for this id took over. No dialog and no retry (Requirement 6.11).
+        stopped = true;
+        queue.length = 0;
+        attempt = 0;
+        policyCloses = 0;
+        handshakeFailures = 0;
+        failureReason = null;
+        setStatus('closed');
+        return;
+      }
+      const refusal = reflectorMessage({ kind: 'closed', code: ev.code, reason });
+      if (refusal !== null && !stopped) show(refusal);
       policyCloses = ev.code === WS_POLICY_VIOLATION ? policyCloses + 1 : 0;
+      handshakeFailures = ev.code === 1006 && !opened ? handshakeFailures + 1 : 0;
       if (stopped) {
         setStatus('closed');
+      } else if (ev.code === WS_POLICY_VIOLATION && reason.length > 0) {
+        // Cap, rate limit or held id: retrying cannot help.
+        fail(reason);
+      } else if (handshakeFailures >= MAX_HANDSHAKE_FAILURES) {
+        show(SIGNALING_UNREACHABLE_MESSAGE);
+        fail(SIGNALING_UNREACHABLE_MESSAGE);
       } else if (ev.code === WS_INVALID_PAYLOAD) {
         // The server rejected a frame we sent. Retrying would repeat the fault.
         stopped = true;
@@ -213,6 +276,7 @@ export function createSignalingClient(opts: SignalingClientOptions): SignalingCl
       stopped = false;
       attempt = 0;
       policyCloses = 0;
+      handshakeFailures = 0;
       failureReason = null;
       setStatus('connecting');
       open();
@@ -251,6 +315,14 @@ export function createSignalingClient(opts: SignalingClientOptions): SignalingCl
     onStatus(handler) {
       statusHandlers.add(handler);
       return () => void statusHandlers.delete(handler);
+    },
+    onToken(handler) {
+      tokenHandlers.add(handler);
+      return () => void tokenHandlers.delete(handler);
+    },
+    firstToken,
+    currentToken() {
+      return getSessionToken(participantId);
     },
     onError(handler) {
       errorHandlers.add(handler);

@@ -21,6 +21,15 @@ function nearBox(actual: Box, expected: Box, what: string): void {
   near(actual.height, expected.height, `${what} height`);
 }
 const win = (page: Page, key: string) => page.getByTestId(`window-${key}`);
+/** Box of the rendered glyphs of an element's text (a Range), not of the element itself. */
+async function glyphBox(locator: ReturnType<Page['locator']>): Promise<Box> {
+  return locator.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const r = range.getBoundingClientRect();
+    return { x: r.x, y: r.y, width: r.width, height: r.height };
+  });
+}
 /** Enables restoration in the stored settings, reloads, and chooses Conference > Side By Side. */
 async function openRestored(page: Page) {
   await page.evaluate(() => {
@@ -116,10 +125,10 @@ for (const vp of VIEWPORTS) {
       const strip = w.getByTestId('video-strip-1');
       const clipped = await strip.evaluate((el) => el.scrollWidth > el.clientWidth);
       expect(clipped, 'restored strip 1 text is clipped').toBe(false);
-      const text = await rectOf(strip.locator('.rvr-video-strip-text'));
+      const text = await glyphBox(strip.locator('.rvr-video-strip-text'));
       const strip1 = await rectOf(strip);
-      expect(text.x, 'text starts inside strip 1').toBeGreaterThanOrEqual(strip1.x - TOL);
-      expect(text.x + text.width, 'text ends inside strip 1').toBeLessThanOrEqual(strip1.x + strip1.width + TOL);
+      expect(text.x, 'text starts inside strip 1').toBeGreaterThanOrEqual(strip1.x + 1 - TOL);
+      expect(text.x + text.width, 'text ends inside strip 1').toBeLessThanOrEqual(strip1.x + strip1.width - 1 + TOL);
       for (const icon of await strip.locator('.rvr-video-icon').all()) {
         const i = await rectOf(icon);
         expect(i.y + i.height, 'icons sit above the text row').toBeLessThanOrEqual(text.y + TOL);
@@ -156,6 +165,11 @@ for (const vp of VIEWPORTS) {
           expect(i.x + i.width, `${key} icon inside strip 1 width`).toBeLessThanOrEqual(strip1.x + strip1.width + TOL);
         }
         expect(text.y + text.height, `${key} text inside strip 1`).toBeLessThanOrEqual(strip1.y + strip1.height + TOL);
+        const glyphs = await glyphBox(w.getByTestId('video-strip-1').locator('.rvr-video-strip-text'));
+        expect(glyphs.x, `${key} strip 1 glyphs start inside the strip`).toBeGreaterThanOrEqual(strip1.x + 1 - TOL);
+        expect(glyphs.x + glyphs.width, `${key} strip 1 glyphs end inside the strip`).toBeLessThanOrEqual(
+          strip1.x + strip1.width - 1 + TOL,
+        );
         const grow = await rectOf(w.locator('.rvr-grow-box'));
         for (const line of await w.getByTestId('video-strip-2').locator('.rvr-video-strip-line').all()) {
           const l = await rectOf(line);

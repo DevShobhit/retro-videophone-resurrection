@@ -1,4 +1,4 @@
-import { statusStrips } from '@rvr/core/desktop';
+import { STRIP1_LEVELS, statusStrips } from '@rvr/core/desktop';
 import type { Frame } from '@rvr/core/types';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import { PixelSprite } from '../ui/PixelSprite';
@@ -149,27 +149,33 @@ export function VideoPanel({
     direction,
     ...(restored ? { restored } : {}),
   };
-  const fullStrip1 = statusStrips(stripInput).strip1;
-  // Strip 1 keeps its double spaces unless that text is wider than the strip; then the spaces between
-  // the fields collapse, so the text is never clipped.
+  // Strip 1 shows the full text unless it is wider than the strip; then it takes the first shorter form
+  // that fits (single spaces, then no space before the units, then without the cap), never clipped.
+  const strip1Forms = Array.from({ length: STRIP1_LEVELS }, (_, level) =>
+    statusStrips({ ...stripInput, strip1Level: level }).strip1,
+  );
+  const formsKey = strip1Forms.join('\n');
   const strip1Ref = useRef<HTMLDivElement>(null);
   const measureRef = useRef<HTMLSpanElement>(null);
-  const [compact, setCompact] = useState(false);
+  const [strip1Level, setStrip1Level] = useState(0);
   useLayoutEffect(() => {
     const strip = strip1Ref.current;
     const measure = measureRef.current;
     if (!strip || !measure) return undefined;
     const update = (): void => {
       const available = strip.clientWidth - 4; // 2 px padding on each side
-      setCompact(available > 0 && measure.offsetWidth > available);
+      if (available <= 0) return setStrip1Level(0);
+      const widths = [...measure.children].map((c) => (c as HTMLElement).offsetWidth);
+      const fit = widths.findIndex((w) => w <= available);
+      setStrip1Level(fit < 0 ? STRIP1_LEVELS - 1 : fit);
     };
     update();
     if (typeof ResizeObserver === 'undefined') return undefined;
     const ro = new ResizeObserver(update);
     ro.observe(strip);
     return () => ro.disconnect();
-  }, [fullStrip1]);
-  const strips = statusStrips({ ...stripInput, compact });
+  }, [formsKey]);
+  const strips = statusStrips({ ...stripInput, strip1Level });
   // The rate text is wider than the 160 px strip, so it breaks before the cap. The second line is short
   // and ends before the grow box; textContent stays the one-line text.
   const cut = strips.strip2.indexOf('(');
@@ -217,7 +223,9 @@ export function VideoPanel({
         <div className="rvr-video-strip-text">{strips.strip1}</div>
       </div>
       <span ref={measureRef} aria-hidden="true" className="rvr-video-strip-measure">
-        {fullStrip1}
+        {strip1Forms.map((form, level) => (
+          <span key={level}>{form}</span>
+        ))}
       </span>
       <div className="rvr-video-strip rvr-video-strip2" data-testid="video-strip-2">
         <span className="rvr-video-strip-text">

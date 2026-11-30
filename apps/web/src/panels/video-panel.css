@@ -94,6 +94,10 @@
   pointer-events: none;
   white-space: pre;
 }
+.rvr-video-strip-measure > span {
+  display: block;
+  width: max-content;
+}
 .rvr-video-strip1 .rvr-video-strip-text {
   height: 10px;
   line-height: 10px;

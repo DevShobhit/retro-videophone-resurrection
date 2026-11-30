@@ -14,6 +14,8 @@ export interface ClipController {
   subscribe(cb: (s: ClipStreams) => void): () => void;
   /** Frame of the remote clip for the later degrade path (task 23.3). */
   pullRemoteFrame(): ReturnType<ClipSource['pullFrame']>;
+  /** Element of the remote clip once it is ready, else null. Its audio feeds the demo audio path. */
+  remoteVideo(): HTMLVideoElement | null;
   dispose(): void;
 }
 export interface ClipControllerOptions {
@@ -84,6 +86,7 @@ export function createClipController(opts: ClipControllerOptions): ClipControlle
       return () => listeners.delete(cb);
     },
     pullRemoteFrame: () => sources.remote?.pullFrame() ?? null,
+    remoteVideo: () => (streams.remote === null ? null : (sources.remote?.video ?? null)),
     dispose() {
       disposed = true;
       unsubscribe();

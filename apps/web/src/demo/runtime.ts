@@ -7,6 +7,8 @@ import { systemClock } from '../app/system-clock';
 import { clipStore } from '../stores/clipStore';
 import { restoreFilter } from '@rvr/core/demo-restore-filter';
 import { useSettingsStore } from '../stores/settingsStore';
+import { useTalkStore } from '../stores/talkStore';
+import { createDemoAudio, type DemoAudio } from './demoAudio';
 import { createClipController, type ClipController } from './clipController';
 import { createDegradePipeline, type DegradePipeline } from './clipDegrade';
 import { CLIPS_INDEX_URL, parseClipsIndex, type DemoClipEntry } from './clips';
@@ -29,6 +31,8 @@ export interface DemoParts {
   clips: ClipController | null;
   /** Authentic path of the remote clip (retro encode and frame cap), or null without clips. */
   degrade: DegradePipeline | null;
+  /** Audio of the remote clip (LPC-10 authentic voice, original on the restored side), or null without clips. */
+  audio: DemoAudio | null;
 }
 /** `?clips=off` keeps Demo Mode on the test pattern even when prepared clips exist (screenshot tests). */
 export type ClipsMode = 'auto' | 'off';
@@ -132,6 +136,19 @@ export async function createRuntime(
       sampleFrame: clipFrame,
       sourceActive: () => clips?.streams.remote != null,
     });
+    let audio: DemoAudio | null = null;
+    if (clips !== null) {
+      const controller = clips;
+      const demoAudio = createDemoAudio({ talk: useTalkStore, settings: useSettingsStore, restored });
+      audio = demoAudio;
+      let attached: HTMLVideoElement | null = null;
+      controller.subscribe(() => {
+        const next = controller.remoteVideo();
+        if (next === attached) return;
+        attached = next;
+        void demoAudio.attach(next).catch(() => undefined);
+      });
+    }
     pattern.start();
     restored.start();
     clock.run();
@@ -141,9 +158,10 @@ export async function createRuntime(
       restorationClient: null,
       phoneBook: createDemoPhoneBook(data.phoneBook),
       media: { getLocalStream: async () => pattern.stream },
-      demoParts: { data, clock, pattern, restored, clips, degrade },
+      demoParts: { data, clock, pattern, restored, clips, degrade, audio },
       dispose() {
         degrade?.stop();
+        audio?.dispose();
         clips?.dispose();
         clipStore.getState().reset();
         clock.dispose();

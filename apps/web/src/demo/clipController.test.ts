@@ -30,7 +30,7 @@ function fakeCreate(failIds: string[] = []) {
     made.push({ id: entry.id, stop, stream });
     const ready = failIds.includes(entry.id) ? Promise.reject(new Error('x')) : Promise.resolve();
     ready.catch(() => undefined);
-    return { entry, canvas: {} as HTMLCanvasElement, stream, ready, pullFrame: () => null, stop };
+    return { entry, canvas: {} as HTMLCanvasElement, video: { id: entry.id } as unknown as HTMLVideoElement, stream, ready, pullFrame: () => null, stop };
   };
   return { create, made };
 }
@@ -119,5 +119,17 @@ describe('clip menu model', () => {
     clipStore.getState().reset();
     clipStore.getState().select('other');
     expect(clipStore.getState().remoteId).toBeNull();
+  });
+});
+
+describe('remoteVideo', () => {
+  it('gives the element of the ready remote clip, null before and after dispose', async () => {
+    const { create } = fakeCreate();
+    const ctl = createClipController({ entries, store: freshStore(), clock: new FakeClock(), create });
+    expect(ctl.remoteVideo()).toBeNull();
+    await flush();
+    expect(ctl.remoteVideo()).not.toBeNull();
+    ctl.dispose();
+    expect(ctl.remoteVideo()).toBeNull();
   });
 });

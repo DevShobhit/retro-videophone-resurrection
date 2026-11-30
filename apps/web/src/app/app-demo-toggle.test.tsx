@@ -5,6 +5,7 @@ import { createAppStore } from './app-store';
 import type { AppRuntime } from './compose';
 import { useChatStore } from '../stores/chatStore';
 import { demoStore } from '../stores/demoStore';
+import { useTalkStore } from '../stores/talkStore';
 import { dialogStore } from '../stores/dialogStore';
 import { fireEvent } from '@testing-library/react';
 function stubRuntime() {
@@ -50,6 +51,17 @@ afterEach(() => {
   demoStore.setState({ enabled: false });
 });
 describe('Demo Mode toggle in App', () => {
+  it('starts Demo Mode with the speaker muted and restores the choice afterwards', async () => {
+    const { runtime } = stubRuntime();
+    useTalkStore.setState({ speakerMuted: false });
+    render(<App runtime={runtime} />);
+    act(() => demoStore.getState().setEnabled(true));
+    await waitFor(() => expect(screen.getByTestId('demo-label')).toBeTruthy());
+    expect(useTalkStore.getState().speakerMuted).toBe(true);
+    act(() => demoStore.getState().setEnabled(false));
+    expect(useTalkStore.getState().speakerMuted).toBe(false);
+  });
+
   it('stops the real runtime, shows the Demo label and demo chat, then restores everything', async () => {
     useChatStore.getState().receive({
       id: 'real-1',

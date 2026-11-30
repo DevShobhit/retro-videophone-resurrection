@@ -4,7 +4,7 @@ import type { Clock } from '@rvr/core/clock';
 import { reflectorMessage } from '@rvr/core/desktop';
 import { buildIceServers, type IceServerConfig, type ViteEnv } from '@rvr/core/ice';
 import { createCallerId, resolveDisplayName, type CallerId, type PendingAlert } from '../session/caller-id';
-import { fetchRuntimeTurn, type FetchLike } from '../session/ice-client';
+import { fetchRuntimeTurn, type FetchLike, type IceTokenSource } from '../session/ice-client';
 import {
   CONNECTION_LOST_TIMEOUT_MS,
   SETUP_TIMEOUT_MS,
@@ -142,10 +142,29 @@ export function createAppRuntime(deps: AppRuntimeDeps): AppRuntime {
   let latestTurn: IceServerConfig | null = null;
   let polling = false;
 
+  const iceTokens: IceTokenSource = {
+    current: () => signaling.currentToken()?.token ?? null,
+    next: (stale, timeoutMs) =>
+      new Promise((resolve) => {
+        let off: () => void = () => undefined;
+        const done = (value: string | null): void => {
+          clearTimeout(timer);
+          off();
+          resolve(value);
+        };
+        const timer = setTimeout(() => done(null), timeoutMs);
+        const check = (token: string | undefined): void => {
+          if (token !== undefined && token !== stale) done(token);
+        };
+        off = signaling.onToken((t) => check(t.token));
+        check(signaling.currentToken()?.token);
+        void signaling.firstToken.then((t) => check(t.token));
+      }),
+  };
   const refreshTurn = async (): Promise<void> => {
     latestTurn =
       env.proxyUrl !== undefined
-        ? await fetchRuntimeTurn(env.proxyUrl, selfId, deps.fetchFn)
+        ? await fetchRuntimeTurn(env.proxyUrl, selfId, deps.fetchFn, { tokenSource: iceTokens })
         : null;
   };
 

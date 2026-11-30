@@ -37,7 +37,7 @@ export function createBrowserRuntime(rawEnv: Readonly<Record<string, unknown>>):
     createPeerConnection: (config) =>
       new RTCPeerConnection({ iceServers: config.iceServers }) as unknown as AppPeerConnection,
     mediaDevices: navigator.mediaDevices as unknown as AppMediaDevices,
-    fetchFn: (url) => fetch(url),
+    fetchFn: (url, init) => fetch(url, init),
     platform: createBrowserPlatform(env, clock),
     ui: {
       showMessage: (text) => void toast(text),

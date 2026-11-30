@@ -82,12 +82,12 @@ Conventions that apply to every task:
     - _Requirements: 8.1, 9.1, 10.1, 10.4_
 
 - [ ] 5. Signaling hardening
-  - [ ] 5.1 Add `TokenMessage` to the signaling models and regenerate contracts
+  - [x] 5.1 Add `TokenMessage` to the signaling models and regenerate contracts
     - In `apps/server/src/rvr_server/models/signaling.py`, add `TokenMessage(WireModel)` with `type: Literal["SESSION_TOKEN"]`, `token: str`, `expires_at: int` (wire name `expiresAt`). Keep it out of the inbound `SignalMessage` union.
     - In `apps/server/src/rvr_server/contracts.py`, add it next to `SignalError` in `signaling_components()` and add one valid and two invalid vectors (non-integer `expiresAt`, wrong `type`) to `_valid_vectors()` and `_invalid_vectors()`.
     - Run `pnpm gen:contracts` and commit the regenerated `packages/contracts/openapi.json`, `signaling.schema.json`, `src/api.d.ts`, and vectors.
     - _Requirements: 4.5_
-  - [ ] 5.2 Add `TokenMessageSchema` to `packages/contracts`
+  - [x] 5.2 Add `TokenMessageSchema` to `packages/contracts`
     - In `packages/contracts/src/signaling.ts`, add a hand-written zod `TokenMessageSchema`. In `packages/contracts/src/signaling.check.ts`, check its inferred type against `api.d.ts`. Extend `packages/contracts/test/signaling.test.ts` with the new fixture vectors.
     - _Requirements: 4.5_
   - [ ] 5.3 Wire the new members into `AppState` and `create_app`

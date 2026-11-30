@@ -312,3 +312,60 @@ async def test_real_uvicorn_server(monkeypatch: pytest.MonkeyPatch) -> None:
     finally:
         server.should_exit = True
         await task
+
+
+def test_state_limits_and_caps_come_from_settings() -> None:
+    clock = ManualClock()
+    app = make_app(
+        clock=clock,
+        ice_rate_limit_per_min=3,
+        ice_rate_limit_window_s=60,
+        ice_rate_limit_burst=2,
+        ice_rate_limit_burst_window_s=10,
+        message_rate_limit_burst=2,
+        message_rate_limit_per_s=1,
+        connection_cap_per_ip=1,
+        connection_cap_global=2,
+        trusted_proxy=True,
+    )
+    state = state_of(app)
+    assert state.trusted_proxy is True
+    assert state.connection_caps.try_acquire("1.1.1.1")
+    assert not state.connection_caps.try_acquire("1.1.1.1")
+    assert state.connection_caps.try_acquire("2.2.2.2")
+    assert not state.connection_caps.try_acquire("3.3.3.3")
+    assert [type(state.ice_limiter.try_acquire("ip")).__name__ for _ in range(3)] == [
+        "Allowed",
+        "Allowed",
+        "Rejected",
+    ]
+    clock.advance(10_001)  # burst window slid, but sustained (3 per 60 s) is now full
+    assert type(state.ice_limiter.try_acquire("ip")).__name__ == "Rejected"
+    clock.advance(60_001)
+    assert type(state.ice_limiter.try_acquire("ip")).__name__ == "Allowed"
+    bucket = state.message_limiter_factory()
+    assert [bucket.try_take() for _ in range(3)] == [True, True, False]
+    assert state.message_limiter_factory() is not bucket
+    clock.advance(1000)
+    assert bucket.try_take()
+
+
+def test_token_signer_verifies_its_own_tokens_and_hides_the_secret() -> None:
+    app = make_app(token_lifetime_seconds=60)
+    state = state_of(app)
+    payload, token = state.token_signer.issue_and_encode("alice", 1000.0)
+    assert payload.expires_at == 1060
+    assert state.token_signer.verify(token, "alice", 1000.0) == payload
+    assert state.token_signer.verify(token, "bob", 1000.0) is None
+    assert state.token_signer.verify(token, "alice", 1060.0) is None
+    assert "test-signing-secret" not in repr(state.token_signer.__dict__)
+
+
+def test_development_without_secret_gets_a_working_ephemeral_signer() -> None:
+    first = state_of(make_app(app_env="development", signing_secret=None))
+    second = state_of(make_app(app_env="development", signing_secret=None))
+    _, token = first.token_signer.issue_and_encode("alice", 0.0)
+    assert first.token_signer.verify(token, "alice", 1.0) is not None
+    assert second.token_signer.verify(token, "alice", 1.0) is None
+    assert first.settings.signing_secret is not None
+    assert first.settings.signing_secret.get_secret_value() in first.secrets()

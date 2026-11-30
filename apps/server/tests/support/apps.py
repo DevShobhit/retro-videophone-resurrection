@@ -14,6 +14,7 @@ from rvr_server.settings import Settings
 
 TEST_ORIGIN = "http://allowed.test"
 TEST_KEY = "test-provider-key"
+TEST_SIGNING_SECRET = "test-signing-secret-0123456789abcdef"
 
 _APP_ARGS = ("adapter", "clock", "registry")
 
@@ -27,6 +28,16 @@ def make_app(**overrides: Any) -> FastAPI:
         "restoration_provider": "replicate",
         "replicate_api_token": TEST_KEY,
         "allowed_origins": [TEST_ORIGIN],
+        "app_env": "production",
+        "signing_secret": TEST_SIGNING_SECRET,
+        "trusted_proxy": False,
+        # Test-friendly limits, large enough not to trip unrelated tests.
+        "ice_rate_limit_per_min": 1000,
+        "ice_rate_limit_burst": 1000,
+        "message_rate_limit_per_s": 1000,
+        "message_rate_limit_burst": 1000,
+        "connection_cap_per_ip": 100,
+        "connection_cap_global": 1000,
     }
     app_args: dict[str, Any] = {
         "adapter": PassthroughRunnable(),

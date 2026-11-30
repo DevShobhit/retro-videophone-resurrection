@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import contextlib
 import os
+import secrets as _secrets
 import time
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass
@@ -17,6 +18,7 @@ import aiohttp
 import structlog
 from fastapi import FastAPI
 from langchain_core.runnables import Runnable, RunnableConfig
+from pydantic import SecretStr
 from starlette.requests import HTTPConnection
 
 import rvr_server
@@ -27,12 +29,18 @@ from rvr_server.cost import CostLedger
 from rvr_server.hub import SignalingHub
 from rvr_server.logging import configure_logging
 from rvr_server.middleware import SecurityHeadersMiddleware, add_cors
-from rvr_server.ratelimit import SlidingWindowRateLimiter
+from rvr_server.ratelimit import (
+    ConnectionCaps,
+    IceRateLimiter,
+    SlidingWindowRateLimiter,
+    TokenBucket,
+)
 from rvr_server.registry import SessionInfo, SessionRegistry
 from rvr_server.routers.ice import create_ice_router
 from rvr_server.routers.restore import create_restore_router, register_restore_exception_handlers
 from rvr_server.routers.signaling import create_signaling_router
 from rvr_server.settings import Settings, environment_with_dotenv, startup
+from rvr_server.tokens import TokenSigner
 from rvr_server.turn import TurnProvider, build_turn_provider
 
 _log = structlog.get_logger("rvr_server.app")
@@ -49,6 +57,11 @@ class AppState:
     registry: SessionRegistry
     hub: SignalingHub
     limiter: SlidingWindowRateLimiter
+    ice_limiter: IceRateLimiter
+    message_limiter_factory: Callable[[], TokenBucket]
+    connection_caps: ConnectionCaps
+    token_signer: TokenSigner
+    trusted_proxy: bool
     ledger: CostLedger
     adapter: Adapter | None
     turn_provider: TurnProvider
@@ -123,6 +136,10 @@ def create_app(
         settings = startup(environment_with_dotenv(os.environ)).settings
     else:
         _log_availability(settings)
+    if settings.signing_secret is None or not settings.signing_secret.get_secret_value():
+        # Settings built outside `startup` (tests, eval harness): never sign with an empty key.
+        settings.signing_secret = SecretStr(_secrets.token_urlsafe(32))
+        _log.warning("generated an ephemeral SIGNING_SECRET; Session_Tokens expire on restart")
     current.append(settings)
     config = settings
 
@@ -130,6 +147,17 @@ def create_app(
     registry = registry if registry is not None else SessionRegistry()
     limiter = SlidingWindowRateLimiter(settings.rate_limit_per_min, clock)
     ledger = CostLedger(limiter, clock)
+    ice_limiter = IceRateLimiter(
+        SlidingWindowRateLimiter(
+            settings.ice_rate_limit_per_min, clock, settings.ice_rate_limit_window_s * 1000
+        ),
+        SlidingWindowRateLimiter(
+            settings.ice_rate_limit_burst, clock, settings.ice_rate_limit_burst_window_s * 1000
+        ),
+    )
+    message_capacity = settings.message_rate_limit_burst
+    message_rate = float(settings.message_rate_limit_per_s)
+    shared_clock = clock
     registry.add_close_listener(lambda info: _end_session(ledger, info))
     state = AppState(
         settings=settings,
@@ -137,6 +165,13 @@ def create_app(
         registry=registry,
         hub=SignalingHub(registry),
         limiter=limiter,
+        ice_limiter=ice_limiter,
+        message_limiter_factory=lambda: TokenBucket(message_capacity, message_rate, shared_clock),
+        connection_caps=ConnectionCaps(
+            settings.connection_cap_per_ip, settings.connection_cap_global
+        ),
+        token_signer=TokenSigner(settings.signing_secret, settings.token_lifetime_seconds),
+        trusted_proxy=settings.trusted_proxy,
         ledger=ledger,
         adapter=adapter,
         turn_provider=build_turn_provider(settings),

@@ -13,6 +13,7 @@
     "lint": "turbo run lint",
     "test": "turbo run test",
     "gen:contracts": "turbo run gen:contracts",
+    "demo:prepare": "node scripts/demo-prepare.mjs",
     "audit:deps": "uv run python scripts/audit_deps.py"
   },
   "devDependencies": {

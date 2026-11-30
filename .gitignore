@@ -15,3 +15,4 @@ coverage/
 deps-audit.json
 build/
 docs/ui-reference/
+apps/web/public/demo/

@@ -1,8 +1,11 @@
 import type { SignalMessage } from '@rvr/contracts/signaling';
 import { FakeClock } from '@rvr/core/clock';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { fetchRuntimeTurn } from './ice-client';
+import { SESSION_TOKEN_KEY, getSessionToken, setSessionToken } from './session-token';
 import {
+  REPLACED_REASON,
+  SIGNALING_UNREACHABLE_MESSAGE,
   backoffDelay,
   createSignalingClient,
   type SignalingClient,
@@ -13,7 +16,7 @@ import {
 class FakeSocket implements WebSocketLike {
   onopen: (() => void) | null = null;
   onmessage: ((ev: { data: unknown }) => void) | null = null;
-  onclose: ((ev: { code: number }) => void) | null = null;
+  onclose: ((ev: { code: number; reason?: string }) => void) | null = null;
   onerror: (() => void) | null = null;
   sent: string[] = [];
   closedWith: number | undefined;
@@ -30,8 +33,8 @@ class FakeSocket implements WebSocketLike {
   receive(data: unknown): void {
     this.onmessage?.({ data });
   }
-  drop(code = 1006): void {
-    this.onclose?.({ code });
+  drop(code = 1006, reason?: string): void {
+    this.onclose?.(reason === undefined ? { code } : { code, reason });
   }
 }
 
@@ -43,7 +46,11 @@ const msg: SignalMessage = {
   payload: '{}',
 };
 
-function setup(extra: { maxPolicyRetries?: number } = {}): { client: SignalingClient; clock: FakeClock; sockets: FakeSocket[] } {
+function setup(extra: { maxPolicyRetries?: number; onRefusal?: (m: string) => void } = {}): {
+  client: SignalingClient;
+  clock: FakeClock;
+  sockets: FakeSocket[];
+} {
   const clock = new FakeClock();
   const sockets: FakeSocket[] = [];
   const client = createSignalingClient({
@@ -59,6 +66,10 @@ function setup(extra: { maxPolicyRetries?: number } = {}): { client: SignalingCl
   });
   return { client, clock, sockets };
 }
+
+beforeEach(() => {
+  sessionStorage.clear();
+});
 
 describe('signalingUrl', () => {
   it('adds the /signal path to a bare host and keeps an explicit path', () => {
@@ -217,16 +228,97 @@ describe('signaling client', () => {
     expect(client.status).toBe('failed');
   });
 
-  it('keeps reconnecting on other transient closes without a cap', () => {
+  it('keeps reconnecting on 1006 closes that follow a successful open', () => {
     const { client, clock, sockets } = setup();
     client.connect();
     for (let i = 0; i < 20; i += 1) {
+      sockets[i]?.open();
       sockets[i]?.drop(1006);
       clock.advance(30_000);
     }
     expect(sockets).toHaveLength(21);
     expect(client.status).toBe('reconnecting');
     expect(client.failureReason).toBeNull();
+  });
+
+  it('fails after 5 consecutive 1006 handshake failures and shows the dialog once', () => {
+    const shown: string[] = [];
+    const { client, clock, sockets } = setup({ onRefusal: (m) => shown.push(m) });
+    client.connect();
+    for (let i = 0; i < 4; i += 1) {
+      sockets[i]?.drop(1006);
+      expect(client.status).toBe('reconnecting');
+      clock.advance(30_000);
+    }
+    expect(shown).toEqual([]);
+    sockets[4]?.drop(1006);
+    expect(client.status).toBe('failed');
+    expect(client.failureReason).toBe(SIGNALING_UNREACHABLE_MESSAGE);
+    expect(shown).toEqual(['Could not connect to the signaling server.']);
+    clock.advance(120_000);
+    expect(sockets).toHaveLength(5);
+  });
+
+  it('resets the 1006 handshake counter when a socket opens', () => {
+    const { client, clock, sockets } = setup();
+    client.connect();
+    for (let i = 0; i < 4; i += 1) {
+      sockets[i]?.drop(1006);
+      clock.advance(30_000);
+    }
+    sockets[4]?.open();
+    sockets[4]?.drop(1006);
+    clock.advance(30_000);
+    for (let i = 5; i < 9; i += 1) {
+      sockets[i]?.drop(1006);
+      clock.advance(30_000);
+    }
+    expect(client.status).toBe('reconnecting');
+    sockets[9]?.drop(1006);
+    expect(client.status).toBe('failed');
+  });
+
+  it('treats 1008 with a reason as terminal and shows the dialog once', () => {
+    const shown: string[] = [];
+    const { client, clock, sockets } = setup({ onRefusal: (m) => shown.push(m) });
+    client.connect();
+    sockets[0]?.open();
+    sockets[0]?.drop(1008, 'participant id in use');
+    expect(client.status).toBe('failed');
+    expect(client.failureReason).toBe('participant id in use');
+    expect(shown).toEqual(['participant id in use']);
+    clock.advance(120_000);
+    expect(sockets).toHaveLength(1);
+  });
+
+  it('treats 1008 "replaced by a new connection" as closed with no dialog and no retry', () => {
+    const shown: string[] = [];
+    const { client, clock, sockets } = setup({ onRefusal: (m) => shown.push(m) });
+    client.connect();
+    sockets[0]?.open();
+    client.close();
+    client.connect();
+    sockets[1]?.open();
+    sockets[1]?.drop(1008, REPLACED_REASON);
+    expect(client.status).toBe('closed');
+    expect(client.failureReason).toBeNull();
+    expect(client.lastCloseCode).toBe(1008);
+    expect(shown).toEqual([]);
+    client.send(msg);
+    clock.advance(120_000);
+    expect(sockets).toHaveLength(2);
+  });
+
+  it('keeps the retry cap of 5 for 1008 with an empty reason', () => {
+    const { client, clock, sockets } = setup();
+    client.connect();
+    for (let i = 0; i < 4; i += 1) {
+      sockets[i]?.drop(1008, '');
+      expect(client.status).toBe('reconnecting');
+      clock.advance(30_000);
+    }
+    sockets[4]?.drop(1008, '');
+    expect(client.status).toBe('failed');
   });
 
   it('stops on 1007 without reconnecting', () => {
@@ -261,6 +353,57 @@ describe('signaling client', () => {
     sockets[0]?.open();
     sockets[0]?.drop();
     expect(seen).toEqual(['connecting', 'open', 'reconnecting']);
+  });
+});
+
+describe('session token', () => {
+  const token = { type: 'SESSION_TOKEN', token: 'abc.def', expiresAt: 1_700_000_300 };
+
+  it('stores a SESSION_TOKEN keyed by participant id, notifies, resolves firstToken, and keeps it out of onMessage', async () => {
+    const { client, sockets } = setup();
+    const seen: string[] = [];
+    const msgs: SignalMessage[] = [];
+    client.onToken((t) => seen.push(t.token));
+    client.onMessage((m) => msgs.push(m));
+    client.connect();
+    sockets[0]?.open();
+    sockets[0]?.receive(JSON.stringify(token));
+    await expect(client.firstToken).resolves.toEqual({ token: 'abc.def', expiresAt: 1_700_000_300 });
+    expect(seen).toEqual(['abc.def']);
+    expect(msgs).toEqual([]);
+    expect(client.currentToken()?.token).toBe('abc.def');
+    expect(getSessionToken('alice')?.token).toBe('abc.def');
+    expect(getSessionToken('bob')).toBeNull();
+    expect(localStorage.length).toBe(0);
+  });
+
+  it('replaces an earlier token and ignores invalid token frames', () => {
+    const { client, sockets } = setup();
+    client.connect();
+    sockets[0]?.open();
+    sockets[0]?.receive(JSON.stringify(token));
+    sockets[0]?.receive(JSON.stringify({ ...token, token: 'new.tok' }));
+    sockets[0]?.receive(JSON.stringify({ ...token, token: 'bad', expiresAt: 'soon' }));
+    expect(getSessionToken('alice')?.token).toBe('new.tok');
+  });
+
+  it('sends the stored token as the second query parameter on reconnect only when stored', () => {
+    const { client, clock, sockets } = setup();
+    client.connect();
+    expect(sockets[0]?.url).toBe('wss://example.test/signal?participantId=alice');
+    sockets[0]?.open();
+    sockets[0]?.receive(JSON.stringify(token));
+    sockets[0]?.drop(1006);
+    clock.advance(1_000);
+    expect(sockets[1]?.url).toBe('wss://example.test/signal?participantId=alice&token=abc.def');
+  });
+
+  it('does not send a token stored for another participant id and never logs it', () => {
+    setSessionToken('bob', { token: 'bobs', expiresAt: 1 });
+    expect(sessionStorage.getItem(SESSION_TOKEN_KEY)).not.toBeNull();
+    const { client, sockets } = setup();
+    client.connect();
+    expect(sockets[0]?.url).toBe('wss://example.test/signal?participantId=alice');
   });
 });
 

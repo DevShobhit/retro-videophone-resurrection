@@ -20,6 +20,8 @@ export interface AppState {
   peerName: string | null;
   participants: readonly string[];
   localStream: MediaStream | null;
+  /** Demo Mode only: the stream shown in the remote window (clip or test pattern). Null shows the local stream. */
+  remoteStream: MediaStream | null;
   cameraOn: boolean;
   cameras: readonly CameraInfo[];
   selectedCameraId: string | null;
@@ -52,6 +54,7 @@ export function createAppStore(selfId: string, signalingConfigured: boolean): Ap
     peerName: null,
     participants: [],
     localStream: null,
+    remoteStream: null,
     cameraOn: true,
     cameras: [],
     selectedCameraId: null,

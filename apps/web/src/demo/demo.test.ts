@@ -173,7 +173,9 @@ describe('demo phone book', () => {
 describe('Demo Mode makes no network requests', () => {
   const spies: Array<() => void> = [];
   const counts = { fetch: 0, xhr: 0, ws: 0, beacon: 0, es: 0, rtc: 0 };
+  const demoGets: string[] = [];
   beforeEach(() => {
+    demoGets.length = 0;
     Object.keys(counts).forEach((k) => ((counts as Record<string, number>)[k] = 0));
     const stub = (name: string, key: keyof typeof counts, fn: unknown): void => {
       const g = globalThis as unknown as Record<string, unknown>;
@@ -183,7 +185,16 @@ describe('Demo Mode makes no network requests', () => {
       spies.push(() => (had ? (g[name] = old) : delete g[name]));
       void key;
     };
-    stub('fetch', 'fetch', () => { counts.fetch++; throw new Error('network'); });
+    // Property 60: only same-origin GETs under /demo/ (the prepared clips) are allowed.
+    stub('fetch', 'fetch', (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input), location.href);
+      if (url.origin === location.origin && url.pathname.startsWith('/demo/') && (init?.method ?? 'GET') === 'GET') {
+        demoGets.push(url.pathname);
+        return Promise.resolve(new Response('', { status: 404 }));
+      }
+      counts.fetch++;
+      throw new Error('network');
+    });
     stub('XMLHttpRequest', 'xhr', function () { counts.xhr++; });
     stub('WebSocket', 'ws', function () { counts.ws++; });
     stub('EventSource', 'es', function () { counts.es++; });

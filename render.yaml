@@ -1,5 +1,5 @@
-# Render Blueprint. Provider keys and TURN secrets are set in the Render dashboard
-# (sync: false), never in this file.
+# Render Blueprint. Provider keys and TURN_SHARED_SECRET are set in the Render dashboard
+# (sync: false), never in this file. Production uses no static TURN variables.
 services:
   - type: web
     name: rvr-server
@@ -14,6 +14,14 @@ services:
     envVars:
       - key: PORT
         value: "8080"
+      - key: APP_ENV
+        value: production
+      # Render sets X-Forwarded-For.
+      - key: TRUSTED_PROXY
+        value: "true"
+      # Secret env var, never committed. Render generates a random value once; the dashboard can override it.
+      - key: SIGNING_SECRET
+        generateValue: true
       - key: ALLOWED_ORIGINS
         sync: false
       - key: RESTORATION_PROVIDER
@@ -29,10 +37,6 @@ services:
       - key: HF_AUDIO_ENDPOINT_URL
         sync: false
       - key: TURN_URLS
-        sync: false
-      - key: TURN_USERNAME
-        sync: false
-      - key: TURN_CREDENTIAL
         sync: false
       - key: TURN_SHARED_SECRET
         sync: false

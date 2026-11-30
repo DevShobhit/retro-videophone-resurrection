@@ -158,7 +158,7 @@ Conventions that apply to every task:
 - [ ] 7. Checkpoint - server complete
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 8. Web client
+- [x] 8. Web client
   - [x] 8.1 Add token storage and send it on signaling reconnect
     - Create `apps/web/src/session/session-token.ts` with get/set/clear for `{token, expiresAt}` in `sessionStorage` under `rvr.sessionToken`, replacing any earlier value.
     - In `apps/web/src/session/signaling-client.ts`, handle a `SESSION_TOKEN` message (validate with `TokenMessageSchema` from `@rvr/contracts`), store it, expose an `onToken` callback and a promise for the first token, and add `token` as a second query parameter on (re)connect when one is stored. Pass the 1008 close reason from `ev.reason` to the existing Reflector Message path so cap and rate-limit refusals show the dialog. Treat a 1008 close with a non-empty reason as terminal: status `failed`, no retry, `failureReason` is the reason text. A 1008 with an empty reason keeps the existing retry cap of 5. Add `REPLACED_REASON = 'replaced by a new connection'` and handle it before the generic branch: a 1008 close with that reason is terminal with status `closed`, `failureReason` stays `null`, no retry, queue cleared, retry counters reset, and `onRefusal` / `reflectorMessage()` are not called (no dialog).
@@ -168,7 +168,7 @@ Conventions that apply to every task:
   - [x] 8.2 Send the Bearer token on `/ice` and handle 401 and 429
     - In `apps/web/src/session/ice-client.ts`, attach `Authorization: Bearer <stored token>`. A 401 or 429 response returns `null` through the existing `!res.ok` branch, which keeps the STUN-only fallback and the TURN hint message.
     - _Requirements: 12.4, 12.5_
-  - [-] 8.3 Order signaling before `/ice` in `apps/web/src/app/compose.ts`
+  - [x] 8.3 Order signaling before `/ice` in `apps/web/src/app/compose.ts`
     - Wait for the first `SESSION_TOKEN` (or a short timeout) before the first `fetchRuntimeTurn` call in normal mode. Demo Mode keeps making no signaling, `/ice`, or token requests.
     - _Requirements: 12.1, 12.6_
   - [ ]* 8.4 Write property test for token pass-through

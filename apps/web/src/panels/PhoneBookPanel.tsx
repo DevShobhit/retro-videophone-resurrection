@@ -120,7 +120,7 @@ export function PhoneBookPanel({ onCall, onClose, store = phoneBookStore }: Phon
   return (
     <div className="rvr-pb">
       <button type="button" className="rvr-button rvr-pb-dir" disabled aria-label="Directory Services" aria-description={NOT_AVAILABLE}>
-        Directory Services...
+        <span className="rvr-button-label">Directory Services...</span>
       </button>
       <div className="rvr-pb-main">
         <div
@@ -162,7 +162,7 @@ export function PhoneBookPanel({ onCall, onClose, store = phoneBookStore }: Phon
         </div>
         <div className="rvr-pb-actions">
           <button type="button" className="rvr-button" aria-label="Add contact" disabled={editing} onClick={startAdd}>
-            New...
+            <span className="rvr-button-label">New...</span>
           </button>
           <button
             type="button"
@@ -171,7 +171,7 @@ export function PhoneBookPanel({ onCall, onClose, store = phoneBookStore }: Phon
             disabled={editing || selected === null}
             onClick={() => selected && startEdit(selected)}
           >
-            Edit...
+            <span className="rvr-button-label">Edit...</span>
           </button>
           <button
             type="button"
@@ -180,7 +180,7 @@ export function PhoneBookPanel({ onCall, onClose, store = phoneBookStore }: Phon
             disabled={editing || selected === null}
             onClick={() => selected && remove(selected)}
           >
-            Remove
+            <span className="rvr-button-label">Remove</span>
           </button>
         </div>
       </div>
@@ -221,10 +221,10 @@ export function PhoneBookPanel({ onCall, onClose, store = phoneBookStore }: Phon
           {editing && (
             <span className="rvr-pb-span rvr-pb-edit-actions">
               <button type="button" className="rvr-button" onClick={cancel}>
-                Cancel
+                <span className="rvr-button-label">Cancel</span>
               </button>
               <button type="submit" className="rvr-button">
-                Save
+                <span className="rvr-button-label">Save</span>
               </button>
             </span>
           )}
@@ -245,14 +245,14 @@ export function PhoneBookPanel({ onCall, onClose, store = phoneBookStore }: Phon
             aria-describedby={selectedInvalid ? ids.hint : undefined}
             onClick={() => selected && call(selected)}
           >
-            Call
+            <span className="rvr-button-label">Call</span>
           </button>
         </DefaultButtonRing>
         <button type="button" className="rvr-button" aria-label="Close" disabled={onClose === undefined} onClick={onClose}>
-          Close
+          <span className="rvr-button-label">Close</span>
         </button>
         <button type="button" className="rvr-button" aria-label="Help" disabled aria-description={NOT_AVAILABLE}>
-          Help
+          <span className="rvr-button-label">Help</span>
         </button>
       </div>
     </div>

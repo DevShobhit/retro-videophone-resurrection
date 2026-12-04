@@ -130,7 +130,7 @@ export function AudioPanel({ inputLevel, outputLevel }: AudioPanelProps): ReactE
           aria-label="PTT"
           onClick={() => setPttMode(!pttMode)}
         >
-          PTT
+          <span className="rvr-button-label">PTT</span>
         </button>
       </div>
     </div>

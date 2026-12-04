@@ -37,7 +37,7 @@ export function ReflectorDialog(props: ReflectorDialogProps): ReactElement | nul
       <div className="rvr-modal-buttons">
         <DefaultButtonRing>
           <button id="rvr-reflector-ok" type="button" className="rvr-button rvr-button-ok" onClick={close}>
-            OK
+            <span className="rvr-button-label">OK</span>
           </button>
         </DefaultButtonRing>
       </div>

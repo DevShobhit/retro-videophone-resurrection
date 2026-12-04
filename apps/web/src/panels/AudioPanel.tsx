@@ -4,7 +4,7 @@ import { vuSprite } from '../audio/level';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useTalkStore } from '../stores/talkStore';
 import { PixelSprite } from '../ui/PixelSprite';
-import { MIC_SPRITE, SPEAKER_SPRITE } from '../ui/sprites';
+import { spriteFor } from '../ui/sprites';
 import './AudioPanel.css';
 import { DbSlider } from './DbSlider';
 
@@ -34,6 +34,7 @@ function Vu({ label, level }: { label: string; level: number }): ReactElement {
 
 /** Classic Audio window: speaker and microphone gain, VU meters, Talk and PTT (Requirement 5, 29.32 to 29.36). */
 export function AudioPanel({ inputLevel, outputLevel }: AudioPanelProps): ReactElement {
+  const theme = useSettingsStore((s) => s.theme);
   const muted = useSettingsStore((s) => s.muted);
   const outputGainDb = useSettingsStore((s) => s.outputGainDb);
   const micGainDb = useSettingsStore((s) => s.micGainDb);
@@ -87,7 +88,7 @@ export function AudioPanel({ inputLevel, outputLevel }: AudioPanelProps): ReactE
           aria-label="Mute speaker"
           onClick={() => setSpeakerMuted(!speakerMuted)}
         >
-          <PixelSprite sprite={SPEAKER_SPRITE} />
+          <PixelSprite sprite={spriteFor(speakerMuted ? 'speakerMuted' : 'speaker', theme)} />
         </button>
         <button
           type="button"
@@ -96,7 +97,7 @@ export function AudioPanel({ inputLevel, outputLevel }: AudioPanelProps): ReactE
           aria-label="Mute microphone"
           onClick={() => setMuted(!muted)}
         >
-          <PixelSprite sprite={MIC_SPRITE} />
+          <PixelSprite sprite={spriteFor(muted ? 'micMuted' : 'mic', theme)} />
         </button>
       </div>
       <div className="rvr-audio-body">

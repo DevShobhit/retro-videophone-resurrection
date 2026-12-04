@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { buildMenus, type MenuItem, type MenuState } from './menuModel';
+import { PixelSprite } from '../ui/PixelSprite';
+import { spriteFor } from '../ui/sprites';
+import { useSettingsStore } from '../stores/settingsStore';
 import { hiddenStore } from '../stores/hiddenStore';
 import { participantSelectionStore } from '../stores/participantSelectionStore';
 import './menus.css';
@@ -12,18 +15,11 @@ export interface MenuBarProps {
 const itemRole = (kind: MenuItem['kind']) =>
   kind === 'checkbox' ? 'menuitemcheckbox' : kind === 'radio' ? 'menuitemradio' : 'menuitem';
 
-/** Generic multicolour application icon (no Apple logo), coloured only from theme tokens. */
+/** Application icon from the theme's Sprite set (no Apple logo). */
 function AppIcon() {
-  return (
-    <svg className="rvr-menu-icon" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
-      <rect x="0" y="0" width="6" height="6" fill="var(--rvr-orange)" />
-      <rect x="6" y="0" width="6" height="6" fill="var(--rvr-green)" />
-      <rect x="0" y="6" width="6" height="6" fill="var(--rvr-purple)" />
-      <rect x="6" y="6" width="6" height="6" fill="var(--rvr-icon-navy)" />
-    </svg>
-  );
+  const theme = useSettingsStore((s) => s.theme);
+  return <PixelSprite sprite={spriteFor('appIcon', theme)} className="rvr-menu-icon" />;
 }
-
 export function MenuBar({ state: given, onAction }: MenuBarProps) {
   const selected = participantSelectionStore((s) => s.selected);
   const selectedHidden = hiddenStore((s) => (selected === null ? null : s.hidden.has(selected)));

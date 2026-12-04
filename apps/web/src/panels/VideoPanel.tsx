@@ -2,12 +2,8 @@ import { STRIP1_LEVELS, statusStrips } from '@rvr/core/desktop';
 import type { Frame } from '@rvr/core/types';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import { PixelSprite } from '../ui/PixelSprite';
-import {
-  PICTURE_ICON_SPRITE,
-  SETTINGS_ICON_SPRITE,
-  TRANSMISSION_ICON_SPRITE,
-  type Sprite,
-} from '../ui/sprites';
+import { spriteFor, type Sprite } from '../ui/sprites';
+import { useSettingsStore } from '../stores/settingsStore';
 import './video-panel.css';
 
 export const VIDEO_WIDTH = 160;
@@ -139,6 +135,7 @@ export function VideoPanel({
   onPictureAdjust,
   onTransmission,
 }: VideoPanelProps): ReactElement {
+  const theme = useSettingsStore((s) => s.theme);
   const hasVideo = stream !== null || frame !== null;
   const stripInput = {
     fps: stats?.fps ?? 0,
@@ -202,20 +199,20 @@ export function VideoPanel({
         <div className="rvr-video-icons">
           <StripIcon
             label="Picture Adjust"
-            sprite={PICTURE_ICON_SPRITE}
+            sprite={spriteFor('picture', theme)}
             onClick={onPictureAdjust}
             unavailable="Picture Adjust is not available here"
           />
           <span className="rvr-video-icon-gap" />
           <StripIcon
             label="Transmission"
-            sprite={TRANSMISSION_ICON_SPRITE}
+            sprite={spriteFor('transmission', theme)}
             onClick={onTransmission}
             unavailable="Transmission applies to the video you send, not to the video you receive"
           />
           <StripIcon
             label="Settings"
-            sprite={SETTINGS_ICON_SPRITE}
+            sprite={spriteFor('settings', theme)}
             onClick={onTransmission}
             unavailable="Transmission settings apply to the video you send, not to the video you receive"
           />

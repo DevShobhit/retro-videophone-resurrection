@@ -3,9 +3,11 @@ import './jsdom-polyfills';
 import type { ViewMode } from '@rvr/core/types';
 import { cleanup, render, screen } from '@testing-library/react';
 import fc from 'fast-check';
+import { createStore } from 'zustand/vanilla';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createDemoAppRuntime } from '../demo/demoAppRuntime';
 import { createRuntime } from '../demo/runtime';
+import { installRemoteWindowBridge } from '../stores/remoteWindowBridge';
 import { useSettingsStore } from '../stores/settingsStore';
 import { installViewModeBridge } from '../stores/viewModeBridge';
 import { useLayoutStore } from '../windows/layoutStore';
@@ -51,8 +53,10 @@ describe('RestoredVideoPanel', () => {
 });
 
 describe('viewModeBridge (Requirements 18.1 to 18.3, 29.23)', () => {
+  beforeEach(() => useLayoutStore.getState().closeRemoteWindow());
   it('maps every view mode to the window set, in any order of changes', () => {
     const stop = installViewModeBridge();
+    useLayoutStore.getState().openRemoteWindow();
     const modes = fc.constantFrom<ViewMode>('Authentic_Only', 'Side_By_Side', 'Restored_Only');
     fc.assert(
       fc.property(fc.array(modes, { minLength: 1, maxLength: 8 }), (seq) => {
@@ -67,16 +71,53 @@ describe('viewModeBridge (Requirements 18.1 to 18.3, 29.23)', () => {
     );
     stop();
   });
-  it('applies a saved non-default mode at start and stops after unsubscribe', () => {
+  it('does not apply a saved non-default mode at start and keeps remote closed without a call', () => {
     useSettingsStore.setState({ viewMode: 'Side_By_Side' });
     const stop = installViewModeBridge();
-    expect(useLayoutStore.getState().open).toContain('restored');
+    expect(useLayoutStore.getState().open).not.toContain('restored');
+    expect(useLayoutStore.getState().open).not.toContain('remote');
     stop();
     useSettingsStore.setState({ viewMode: 'Authentic_Only' });
-    expect(useLayoutStore.getState().open).toContain('restored');
+    expect(useLayoutStore.getState().open).not.toContain('remote');
+  });
+  it('stops applying changes after unsubscribe', () => {
+    const stop = installViewModeBridge();
+    stop();
+    useSettingsStore.setState({ viewMode: 'Side_By_Side' });
+    expect(useLayoutStore.getState().open).not.toContain('restored');
   });
 });
-
+describe('installRemoteWindowBridge (Requirements 2.2, 2.3, 2.6, 2.8)', () => {
+  beforeEach(() => useLayoutStore.getState().closeRemoteWindow());
+  const fake = (callState: string) => createStore<{ callState: string }>(() => ({ callState }));
+  const install = (s: ReturnType<typeof fake>) =>
+    installRemoteWindowBridge(s as unknown as Parameters<typeof installRemoteWindowBridge>[0]);
+  it('opens remote and applies the saved view mode when the call becomes Active, closes both on end', () => {
+    const s = fake('None');
+    const stop = install(s);
+    useSettingsStore.setState({ viewMode: 'Side_By_Side' });
+    expect(useLayoutStore.getState().open).not.toContain('remote');
+    s.setState({ callState: 'Active' });
+    expect(useLayoutStore.getState().open).toEqual(expect.arrayContaining(['remote', 'restored']));
+    s.setState({ callState: 'Closed' });
+    const { open } = useLayoutStore.getState();
+    expect(open).not.toContain('remote');
+    expect(open).not.toContain('restored');
+    expect(useSettingsStore.getState().viewMode).toBe('Authentic_Only');
+    stop();
+  });
+  it('opens the window at install when the store is already Active (Demo Mode)', () => {
+    const stop = install(fake('Active'));
+    expect(useLayoutStore.getState().open).toContain('remote');
+    stop();
+  });
+  it('closes a stale window at install when the store is not Active', () => {
+    useLayoutStore.getState().openRemoteWindow();
+    const stop = install(fake('None'));
+    expect(useLayoutStore.getState().open).not.toContain('remote');
+    stop();
+  });
+});
 describe('Demo Mode restored view in the app store', () => {
   it('feeds the restored pane, lag and fallback flag through the store fields', async () => {
     (HTMLCanvasElement.prototype as unknown as { captureStream: unknown }).captureStream = () => ({

@@ -121,7 +121,7 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - Test file: `apps/web/src/app/call-media-keyframe.property.test.ts`
     - **Validates: Requirements 3.9, 3.17**
 
-- [~] 4. Checkpoint - Remote window and hidden participants
+- [-] 4. Checkpoint - Remote window and hidden participants
   - Ensure all tests pass (`pnpm --filter @rvr/web test`, `pnpm typecheck`, `pnpm lint`), ask the user if questions arise.
 
 - [x] 5. Simplify the Phone_Book
@@ -262,7 +262,7 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - Add change-record entries with the approval date and spec id `call-ui-refinements` (the Participant ID and button padding entries are dated 2026-12-01).
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 8.9, 8.10, 8.11_
 
-- [ ] 12. Playwright coverage and baselines
+- [x] 12. Playwright coverage and baselines
   - [x] 12.1 Update call-scoped geometry in `apps/web/e2e/ui-helpers.ts` and `apps/web/e2e/ui-layout.spec.ts`
     - Demo Mode simulates an Active call, so the existing five-window default table, non-overlap, chrome and restored-window tests stay unchanged (remote at `306,36,162,186`, restored at `484,36,162,186`). Add: after File > Hang Up in Demo Mode, `window-remote` and `window-restored` are not visible and the four other windows keep their table rects (helper `afterHangUp(page)`); in a non-demo page without a call, `window-remote` is not visible at startup; Audio panel 96x222 check.
     - Confirm `demo-clips.spec.ts` (expects `window-remote` and `window-restored` visible at startup) and the `call.spec.ts` `remoteFrameHasPixels` checks (remote canvas exists after connect) still pass.
@@ -284,7 +284,7 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
   - [x] 12.6 Regenerate baselines with Playwright
     - Run `pnpm --filter @rvr/web exec playwright test ui-visual --update-snapshots` to write `apps/web/e2e/__screenshots__/` for both themes; never edit an image by hand. Run it after 10.2 and 10.3 so that the baselines show the padded buttons.
     - _Requirements: 6.11, 7.6, 10.6_
-  - [-] 12.7 Prove baseline stability
+  - [x] 12.7 Prove baseline stability
     - Run `pnpm --filter @rvr/web exec playwright test` five consecutive times without `--update-snapshots`; all five runs must pass. If any run differs, fix the nondeterminism (fonts, animation, demo data) and regenerate.
     - _Requirements: 7.5, 7.6_
 

@@ -121,7 +121,7 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - Test file: `apps/web/src/app/call-media-keyframe.property.test.ts`
     - **Validates: Requirements 3.9, 3.17**
 
-- [-] 4. Checkpoint - Remote window and hidden participants
+- [x] 4. Checkpoint - Remote window and hidden participants
   - Ensure all tests pass (`pnpm --filter @rvr/web test`, `pnpm typecheck`, `pnpm lint`), ask the user if questions arise.
 
 - [x] 5. Simplify the Phone_Book
@@ -218,7 +218,7 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - Test file: `apps/web/src/ui/sprites.property.test.ts`
     - **Validates: Requirements 6.5, 6.6, 6.7**
 
-- [~] 8. Checkpoint - Phone book, video file and sprites
+- [x] 8. Checkpoint - Phone book, video file and sprites
   - Ensure all tests pass (`pnpm test`, `pnpm typecheck`, `pnpm lint`), ask the user if questions arise.
 
 - [x] 9. Participant ID wording
@@ -294,7 +294,7 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - Verify: `pnpm audit:deps` reports 0 failures; the web build, unit tests and the Whiteboard (Excalidraw) e2e still pass.
     - _Requirements: 7.5 (and product spec Requirement 27)_
 
-- [~] 13. Final checkpoint - Full verification
+- [x] 13. Final checkpoint - Full verification
   - Run `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm audit:deps` and the Playwright suite; ensure all pass, ask the user if questions arise.
 
 ## Notes

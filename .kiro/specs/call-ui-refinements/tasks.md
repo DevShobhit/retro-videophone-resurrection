@@ -9,7 +9,7 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
 ## Tasks
 
 - [ ] 1. Remove Lurkers
-  - [-] 1.1 Rework `participantRows` in `packages/core/src/desktop.ts`
+  - [x] 1.1 Rework `participantRows` in `packages/core/src/desktop.ts`
     - Drop the `'lurkers'` group id, make `groups` a two-tuple (`visible`, `hidden`), add the `hiddenIds: ReadonlySet<string> = new Set()` parameter and the `hidden` field on `ParticipantRow`.
     - Derive both counts and the footer from the same `rows` array ("1 participant" / "N participants").
     - Update existing `packages/core` tests that expect three groups.
@@ -18,7 +18,7 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - Fix types so the panel renders only "Visible Users (N)" and "Hidden Users (M)"; remove any "Lurkers" text or description.
     - Update `ParticipantListPanel` unit tests.
     - _Requirements: 4.1, 4.5_
-  - [-] 1.3 Remove the Lurkers tab and ">" button from `apps/web/src/panels/AudioPanel.tsx`
+  - [x] 1.3 Remove the Lurkers tab and ">" button from `apps/web/src/panels/AudioPanel.tsx`
     - Delete both disabled buttons from `.rvr-audio-tabs`; keep the PTT tab and PTT behaviour unchanged.
     - Change the tab-row rule in `AudioPanel.css` so the PTT tab fills the row and the panel stays 96x222 with no empty area.
     - Update `AudioPanel` unit tests.
@@ -43,7 +43,7 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - Four windows open at start (`video`, `audio`, `talk`, `participants`); keep the `306,36,162,186` rect in `defaultMacLayout()` and do not bump `LAYOUT_VERSION`.
     - Update core layout tests for the four-window default and non-overlap at 766x403.
     - _Requirements: 2.1, 2.4, 2.12_
-  - [-] 2.2 Add `openRemoteWindow` and `closeRemoteWindow` to `apps/web/src/windows/layoutStore.ts`
+  - [x] 2.2 Add `openRemoteWindow` and `closeRemoteWindow` to `apps/web/src/windows/layoutStore.ts`
     - `openRemoteWindow` calls `openWindow('remote')` (stored rect clamped by `fitMacRect`); `closeRemoteWindow` closes `remote` and `restored` and sets `viewMode` to `Authentic_Only`.
     - In the persist `merge`, filter `'remote'` and `'restored'` out of the restored `open` array while keeping the stored rects.
     - _Requirements: 2.1, 2.3, 2.4, 2.5, 2.8_
@@ -115,7 +115,7 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
   - Ensure all tests pass (`pnpm --filter @rvr/web test`, `pnpm typecheck`, `pnpm lint`), ask the user if questions arise.
 
 - [ ] 5. Simplify the Phone_Book
-  - [-] 5.1 Change the `Contact` model and validation in `apps/web/src/phone-book/validation.ts`
+  - [x] 5.1 Change the `Contact` model and validation in `apps/web/src/phone-book/validation.ts`
     - `Contact = { name, participantId }`; `ContactSchema` uses `parsePeerId` from `@rvr/core/desktop`; add `INVALID_ID` to `ContactError` and `VALIDATION_MESSAGES` (duplicate and invalid messages name "Participant ID").
     - `addContact`/`editContact` key by `participantId`.
     - Rename the `{ name, address }` parameter of `startCall` in `apps/web/src/app/compose.ts` (AppRuntime and implementation), `ConnectDialog.onConnect`, and the callers in `apps/web/src/App.tsx` to `{ name, participantId }`.
@@ -148,11 +148,11 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - **Validates: Requirements 5.9**
 
 - [ ] 6. Video file as Local_Source
-  - [~] 6.1 Add `refresh(stream)` to the audio path in `apps/web/src/app/types.ts` and `apps/web/src/app/browser-platform.ts`
+  - [-] 6.1 Add `refresh(stream)` to the audio path in `apps/web/src/app/types.ts` and `apps/web/src/app/browser-platform.ts`
     - `AudioHandle.refresh` disconnects the old `MediaStreamSource` and connects a new one to the existing `micGain`/`analyser` graph, so mute, gain and PTT stay wired.
     - Update fake platforms in tests that implement `AudioHandle`.
     - _Requirements: 1.10, 1.16_
-  - [~] 6.2 Create `apps/web/src/app/local-source.ts`
+  - [-] 6.2 Create `apps/web/src/app/local-source.ts`
     - `LocalSource`, `LocalSourceError`, `LocalSourceDeps`, `chooseVideoFile()`, `createVideoFileSource(file, deps)` following `clipSource.ts`: object URL only, hidden muted looping `<video>`, canvas `captureStream()` with `imageSmoothingEnabled = false`, audio from the element's `captureStream()`, silence fallback when no audio track.
     - Map errors to `unplayable`, `no-video`, `no-audio`, and call `deps.onPlaybackFailed()` on later failure; `close()` revokes the URL and stops tracks.
     - _Requirements: 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.12, 1.13, 1.14, 1.15_
@@ -186,7 +186,7 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - _Requirements: 1.4, 1.5, 1.6, 1.7, 1.8, 1.10, 1.12, 1.13, 1.14, 1.15, 1.16, 1.18, 7.5_
 
 - [ ] 7. Halloween sprites
-  - [-] 7.1 Create the slot table and `spriteFor` in `apps/web/src/ui/sprites.ts`
+  - [x] 7.1 Create the slot table and `spriteFor` in `apps/web/src/ui/sprites.ts`
     - `CLASSIC_SPRITES` with slots `appIcon` (factored out of `MenuBar.tsx`), `speaker`, `speakerMuted`, `mic`, `micMuted`, `picture`, `transmission`, `settings`, `document`, `closeBox`, `zoomBox`, `growBox`; muted variants carry a slash glyph in both sets.
     - `SpriteSlot` type and `spriteFor(slot, theme)`; keep existing flat constants as re-exports.
     - _Requirements: 6.2, 6.3, 6.9, 6.10_

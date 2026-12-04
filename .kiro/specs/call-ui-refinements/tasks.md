@@ -169,7 +169,7 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
   - [x] 6.3 Add `refreshAudioSource(stream)` to `apps/web/src/app/call-media.ts`
     - Calls `audio?.refresh(stream)`; do not recreate `capture` or `audio`.
     - _Requirements: 1.10, 1.16_
-  - [~] 6.4 Wire the Local_Source switching into `apps/web/src/app/compose.ts` and `apps/web/src/app/demoAppRuntime.ts`
+  - [x] 6.4 Wire the Local_Source switching into `apps/web/src/app/compose.ts` and `apps/web/src/app/demoAppRuntime.ts`
     - Add `useVideoFile()`, `useCamera()`, `localSourceLabel()` and a `localSourceLabel` store field plus a Source_Message field in the app store.
     - Swap tracks in place on the shared `MediaStream`, call `refreshCapture()` and `refreshAudioSource()`, and close the old source only after the swap succeeds; no Peer_Connection renegotiation.
     - Fall back to the camera (then to the PS 7.4 error and silence) via `onPlaybackFailed`; release the file playback, camera and microphone at Session end while keeping the chosen file for the next Session.
@@ -195,7 +195,7 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - Test file: `apps/web/src/app/local-source.integration.test.ts`
     - _Requirements: 1.4, 1.5, 1.6, 1.7, 1.8, 1.10, 1.12, 1.13, 1.14, 1.15, 1.16, 1.18, 7.5_
 
-- [ ] 7. Halloween sprites
+- [x] 7. Halloween sprites
   - [x] 7.1 Create the slot table and `spriteFor` in `apps/web/src/ui/sprites.ts`
     - `CLASSIC_SPRITES` with slots `appIcon` (factored out of `MenuBar.tsx`), `speaker`, `speakerMuted`, `mic`, `micMuted`, `picture`, `transmission`, `settings`, `document`, `closeBox`, `zoomBox`, `growBox`; muted variants carry a slash glyph in both sets.
     - `SpriteSlot` type and `spriteFor(slot, theme)`; keep existing flat constants as re-exports.
@@ -204,7 +204,7 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - `HALLOWEEN_SPRITES: typeof CLASSIC_SPRITES` using only `ThemeColorToken` palettes, same width and height as the Classic slot (close and zoom 11x11, grow 15x15).
     - Motifs: pumpkin (`appIcon`, `document`), bat (`mic`, `micMuted`, `closeBox`), ghost (`speaker`, `speakerMuted`, `zoomBox`), skull (`picture`, `settings`), cauldron (`transmission`, `growBox`).
     - _Requirements: 6.1, 6.4, 6.5, 6.9_
-  - [~] 7.3 Wire `spriteFor` into the components
+  - [x] 7.3 Wire `spriteFor` into the components
     - `apps/web/src/menus/MenuBar.tsx` (`appIcon`), `apps/web/src/panels/AudioPanel.tsx` (speaker and mic, muted variants from the existing mute booleans), `apps/web/src/panels/VideoPanel.tsx` (`picture`, `transmission`, `settings`), `apps/web/src/dialogs/ReflectorDialog.tsx` (`document`), `apps/web/src/windows/MacWindow.tsx` (`growBox`, plus close and zoom `PixelSprite` overlays only when the theme is Halloween).
     - `apps/web/src/styles/mac-chrome.css`: hide the CSS zoom-box glyph under `[data-theme='halloween']`; Classic rendering stays unchanged.
     - Keep every accessible name and description identical; sprites stay `aria-hidden` with `image-rendering: pixelated`.

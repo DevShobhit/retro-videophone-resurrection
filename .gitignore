@@ -16,3 +16,6 @@ deps-audit.json
 build/
 docs/ui-reference/
 apps/web/public/demo/
+
+# Kiro task run history (local only)
+**/tasks.meta.json

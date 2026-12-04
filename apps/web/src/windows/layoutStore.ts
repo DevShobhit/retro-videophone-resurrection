@@ -21,6 +21,7 @@ import type { ViewMode } from '@rvr/core/types';
 import { create } from 'zustand';
 import { persist, type PersistStorage } from 'zustand/middleware';
 import { useDesktopStore } from '../desktop/desktopStore';
+import { useSettingsStore } from '../stores/settingsStore';
 import { currentArea } from './defaultLayout';
 
 export { outerHeight };
@@ -49,6 +50,10 @@ export interface LayoutState {
   focus: (id: MacWindowId) => void;
   openWindow: (id: MacWindowId) => void;
   close: (id: MacWindowId) => void;
+  /** Opens the Remote_Window at its stored rect, fitted into the Desktop_Area (Requirements 2.2, 2.4, 2.5). */
+  openRemoteWindow: () => void;
+  /** Closes the Remote_Window and the Restored_Window and resets View_Mode (Requirements 2.3, 2.8). */
+  closeRemoteWindow: () => void;
   zoom: (id: MacWindowId) => void;
   setCollapsed: (id: MacWindowId, collapsed: boolean) => void;
   /** Opens and closes windows for a View_Mode in one transaction (Requirement 18.3, 29.23). */
@@ -154,6 +159,11 @@ export const useLayoutStore = create<LayoutState>()(
             order: [...s.order.filter((w) => w !== id), id],
           })),
         close: (id) => set((s) => ({ open: s.open.filter((w) => w !== id) })),
+        openRemoteWindow: () => get().openWindow('remote'),
+        closeRemoteWindow: () => {
+          set((s) => ({ open: s.open.filter((w) => w !== 'remote' && w !== 'restored') }));
+          useSettingsStore.getState().setViewMode('Authentic_Only');
+        },
         zoom: (id) =>
           set((s) => {
             const z = toggleZoom(
@@ -206,12 +216,14 @@ export const useLayoutStore = create<LayoutState>()(
       merge: (persisted, current) => {
         const p = persisted as Pick<LayoutState, 'layout' | 'open'> | undefined;
         if (!p) return current;
+        // Both windows are call-scoped: never open before a call exists (Requirements 2.1, 2.12).
+        const open = p.open.filter((id) => id !== 'remote' && id !== 'restored');
         return {
           ...current,
           stored: p.layout,
           layout: fitLayout(p.layout, current.area),
-          open: p.open,
-          order: orderFor(p.open),
+          open,
+          order: orderFor(open),
         };
       },
     },

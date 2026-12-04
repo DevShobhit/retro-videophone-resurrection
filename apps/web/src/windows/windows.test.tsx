@@ -12,6 +12,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { useDesktopStore } from '../desktop/desktopStore';
+import { useSettingsStore } from '../stores/settingsStore';
 import { KEY_STEP, MIN_WINDOW_SIZE, applyArrowKey, clampRect, useLayoutStore } from './layoutStore';
 import { WindowHost } from './WindowHost';
 
@@ -233,6 +234,33 @@ describe('layout persistence and migration', () => {
     expect(s.order.slice(-2)).toEqual(['local', 'video']);
   });
 
+  it('never reopens remote or restored from a persisted open set, but keeps their rects', async () => {
+    const layout = defaultMacLayout();
+    layout.remote = { x: 20, y: 40, width: 200, height: 200, collapsed: false };
+    localStorage.setItem(
+      MAC_LAYOUT_STORAGE_KEY,
+      saveMacLayout({ layout, open: ['video', 'remote', 'restored', 'audio'] }),
+    );
+    await useLayoutStore.persist.rehydrate();
+    const s = useLayoutStore.getState();
+    expect(s.open).toEqual(['video', 'audio']);
+    expect(s.layout.remote).toEqual(layout.remote);
+  });
+  it('openRemoteWindow opens remote at its stored rect; closeRemoteWindow closes both and resets the mode', () => {
+    const st = useLayoutStore.getState();
+    st.close('remote');
+    st.setRect('remote', { x: 60, y: 70 });
+    st.openRemoteWindow();
+    expect(useLayoutStore.getState().open).toContain('remote');
+    expect(rectOf('remote')).toMatchObject({ x: 60, y: 70 });
+    st.openWindow('restored');
+    useSettingsStore.getState().setViewMode('Side_By_Side');
+    st.closeRemoteWindow();
+    const after = useLayoutStore.getState();
+    expect(after.open).not.toContain('remote');
+    expect(after.open).not.toContain('restored');
+    expect(useSettingsStore.getState().viewMode).toBe('Authentic_Only');
+  });
   it('drops the older layout keys and versions and uses defaults', async () => {
     expect(MAC_LAYOUT_STORAGE_KEY).toBe('rvr.layout.v3');
     localStorage.setItem('rvr.layout', JSON.stringify({ video: { x: 5, y: 5, width: 300, height: 300 } }));

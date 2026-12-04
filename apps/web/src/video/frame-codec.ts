@@ -26,6 +26,10 @@ export interface FrameCodec {
   configure(mode: ColorMode, profile: CompressionProfile, fps: number, kbps: number): void;
   encode(f: Frame): Promise<Uint8Array>;
   decode(bytes: Uint8Array): Promise<Frame>;
+  /** Encoder side: the next encode() emits a keyframe. No-op for the JPEG pipeline (every JPEG is a key). */
+  requestKeyFrame(): void;
+  /** Decoder side: drop deltas until a keyframe arrives. No-op for the JPEG pipeline. */
+  expectKeyFrame(): void;
 }
 
 export const HEADER_BYTES = 6;
@@ -235,6 +239,7 @@ class WebCodecsPipeline {
   private readonly encQueue = serial();
   private readonly decQueue = serial();
   private decoderNeedsKey = true;
+  private keyRequested = false;
   private timestamp = 0;
 
   constructor(
@@ -244,6 +249,14 @@ class WebCodecsPipeline {
 
   configure(c: Config): void {
     this.config = c;
+  }
+
+  requestKeyFrame(): void {
+    this.keyRequested = true;
+  }
+
+  expectKeyFrame(): void {
+    this.decoderNeedsKey = true;
   }
 
   private fail(waiters: Waiter<unknown>[], e: unknown): void {
@@ -287,11 +300,12 @@ class WebCodecsPipeline {
         this.encWaiters.push({ resolve, reject });
       });
       try {
-        encoder.encode(frame, { keyFrame: changed });
+        encoder.encode(frame, { keyFrame: changed || this.keyRequested });
       } catch (e) {
         this.encWaiters.pop();
         throw e;
       } finally {
+        this.keyRequested = false;
         frame.close();
       }
       const chunk = await pending;
@@ -377,6 +391,8 @@ export function createFrameCodec(env: CodecEnv = browserEnv()): FrameCodec {
       }
       throw new Error(`FrameCodec: unknown payload kind ${header.kind}`);
     },
+    requestKeyFrame: () => wc?.requestKeyFrame(),
+    expectKeyFrame: () => wc?.expectKeyFrame(),
   };
 }
 

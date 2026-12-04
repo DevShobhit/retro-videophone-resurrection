@@ -125,7 +125,8 @@ export function fitLayout(layout: MacLayout, area: Rect): MacLayout {
   return out;
 }
 /* --------------------------------- layout --------------------------------- */
-const DEFAULT_OPEN: readonly MacWindowId[] = ['video', 'remote', 'audio', 'talk', 'participants'];
+/** Windows open at start. The remote window opens only for a call (Requirement 2); its rect stays in the layout. */
+const DEFAULT_OPEN: readonly MacWindowId[] = ['video', 'audio', 'talk', 'participants'];
 /** Sizes for the windows that cascade (fixed; the design says "per window"). */
 const CASCADE_SIZES = {
   restored: { width: 162, height: 186 },

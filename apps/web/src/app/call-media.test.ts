@@ -151,3 +151,58 @@ describe('call-media hidden gating (Requirements 3.7, 3.8, 3.9)', () => {
     );
   });
 });
+
+describe('call-media refreshAudioSource (Requirements 1.10, 1.16)', () => {
+  it('refreshes the audio handle and applies the transmit state to the new tracks', async () => {
+    const refresh = vi.fn();
+    const handle = {
+      setMuted: vi.fn(),
+      setVolume: vi.fn(),
+      setMicGain: vi.fn(),
+      refresh,
+      pushFrame: vi.fn(),
+      playRestored: vi.fn(),
+      close: vi.fn(),
+    };
+    const track = (): { enabled: boolean } => ({ enabled: true });
+    const first = track();
+    const stream = { getAudioTracks: () => [first] } as unknown as MediaStream;
+    const startAudio = vi.fn(async () => handle);
+    const createCapture = vi.fn(() => null);
+    const platform = {
+      createCapture,
+      startAudio,
+      createFrameCodec: () => ({ configure: () => undefined, encode: async () => new Uint8Array(), decode: async () => ({}) }),
+      createRestorationClient: () => null,
+      playHalloweenAlert: () => undefined,
+    } as unknown as MediaPlatform;
+    const channels = {
+      video: channel('video'),
+      audio: channel('audio'),
+      chat: channel('chat'),
+      whiteboard: channel('whiteboard'),
+    } as CallChannels;
+    useSettingsStore.setState({ muted: true });
+    const media = createCallMedia({
+      clock: new FakeClock(0),
+      store: createAppStore('self', false),
+      settings: useSettingsStore,
+      platform,
+      channels,
+      stream,
+      sessionId: 's',
+      selfId: 'self',
+    });
+    await flush();
+    const replacement = track();
+    media.refreshAudioSource({ getAudioTracks: () => [replacement] } as unknown as MediaStream);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(replacement.enabled).toBe(false);
+    expect(startAudio).toHaveBeenCalledTimes(1);
+    expect(createCapture).toHaveBeenCalledTimes(1);
+    media.stop();
+    media.refreshAudioSource(stream);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    useSettingsStore.setState({ muted: false });
+  });
+});

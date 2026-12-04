@@ -55,6 +55,8 @@ export interface CallMedia {
   transmitChat(msg: ChatMessage): boolean;
   /** Re-points capture after the local video track changed. */
   refreshCapture(): void;
+  /** Re-points the microphone path at the stream after its audio track changed (Requirements 1.10, 1.16). */
+  refreshAudioSource(stream: MediaStream): void;
   /** The pipeline, once the public restoration config has loaded. */
   pipeline(): RestorationPipeline | null;
   stop(): void;
@@ -231,13 +233,13 @@ export function createCallMedia(deps: CallMediaDeps): CallMedia {
     audio?.setVolume(useTalkStore.getState().speakerMuted ? 0 : s.volume);
   };
   // The microphone track is live only while transmitting (not muted, and held when PTT is on).
-  const applyTransmitting = (s: SettingsState): void => {
+  const applyTransmitting = (s: SettingsState, from: MediaStream | null = stream): void => {
     const on = transmitting({
       muted: s.muted,
       ptt: s.pttMode,
       held: useTalkStore.getState().held,
     });
-    for (const t of stream?.getAudioTracks() ?? []) t.enabled = on;
+    for (const t of from?.getAudioTracks() ?? []) t.enabled = on;
   };
   applyTransmitting(settings.getState());
   const unsubscribeTalk = useTalkStore.subscribe((t, prev) => {
@@ -418,6 +420,12 @@ export function createCallMedia(deps: CallMediaDeps): CallMedia {
     refreshCapture() {
       const s = deps.stream;
       if (s !== null) capture?.refresh(s);
+    },
+    refreshAudioSource(next) {
+      if (stopped) return;
+      // The handle keeps its mute, mic gain and output wiring; only the source node changes.
+      audio?.refresh(next);
+      applyTransmitting(settings.getState(), next);
     },
     pipeline: () => pipeline,
     stop() {

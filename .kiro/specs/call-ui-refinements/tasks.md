@@ -73,7 +73,7 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - Test file: `apps/web/src/menus/menuActions.property.test.ts`
     - **Validates: Requirements 2.6, 2.7**
 
-- [ ] 3. Hide and show participant video
+- [x] 3. Hide and show participant video
   - [x] 3.1 Create the hidden-state stores in `apps/web/src/stores/`
     - `hiddenStore.ts`: in-memory zustand store (no `persist`) with `hidden`, `isHidden`, `hide`, `show`, `toggle`, `clear`; plus the subscription that closes `remote` and `restored` when an id becomes hidden and calls `openRemoteWindow()` when it is shown.
     - `participantSelectionStore.ts`: `selected` and `select(id)`.
@@ -110,7 +110,7 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - **Property 90: The Remote_Window's close box and the Video_Cell toggle agree**
     - Test file: `apps/web/src/stores/hiddenStore.property.test.ts`
     - **Validates: Requirements 2.10, 3.1, 3.2, 3.3, 3.11**
-  - [ ] 3.9 Request a keyframe when a hidden participant is shown
+  - [x] 3.9 Request a keyframe when a hidden participant is shown
     - `apps/web/src/video/frame-codec.ts`: add `requestKeyFrame()` and `expectKeyFrame()` to `FrameCodec`; `WebCodecsPipeline` gets a `keyRequested` flag used as `keyFrame: changed || this.keyRequested` (cleared after the encode call), and `expectKeyFrame()` sets `decoderNeedsKey = true`; both are no-ops for the JPEG pipeline. Update fake codecs in tests that implement `FrameCodec`.
     - `apps/web/src/app/call-media.ts`: export `KEYFRAME_REQUEST` (`{"type":"keyframe-request"}`) and `KEYFRAME_REQUEST_TIMEOUT_MS = 2000`; add optional `subscribeHidden` to `CallMediaDeps`; on hidden-to-shown call `codec.expectKeyFrame()` and send one request on the `chat` channel when it is open and no request is outstanding (`outstandingSince` null, or 2000 ms old); clear `outstandingSince` after a decoded keyframe (`readHeader(bytes).header.key`); in `channels.chat.onmessage`, handle a strict `keyframe-request` message with `codec.requestKeyFrame()` before `WireChatSchema`, without reaching `useChatStore`.
     - `apps/web/src/app/compose.ts`: pass `subscribeHidden` built from `hiddenStore.subscribe` and `isHidden(call.peerId)`. Demo runtime is unchanged.
@@ -175,11 +175,11 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - Fall back to the camera (then to the PS 7.4 error and silence) via `onPlaybackFailed`; release the file playback, camera and microphone at Session end while keeping the chosen file for the next Session.
     - Demo runtime implements both methods as no-ops.
     - _Requirements: 1.8, 1.9, 1.10, 1.12, 1.13, 1.14, 1.15, 1.17, 1.18, 7.1, 7.2, 7.4_
-  - [~] 6.5 Add the Local_Window controls and title in `apps/web/src/panels/LocalPanel.tsx`, `apps/web/src/windows/WindowHost.tsx`, `apps/web/src/app/App.tsx`
+  - [x] 6.5 Add the Local_Window controls and title in `apps/web/src/panels/LocalPanel.tsx`, `apps/web/src/windows/WindowHost.tsx`, `apps/web/src/app/App.tsx`
     - "Use Video File..." button (hidden `<input type="file" accept="video/*">` with a test id) and "Use Camera and Microphone" button, each with an accessible name; "Use Video File..." disabled in Demo Mode with description "Not available in Demo Mode".
     - Show the Source_Message in the Local_Window; `windowTitle('local', …)` takes `sourceLabel` ahead of the existing fallback chain.
     - _Requirements: 1.1, 1.11, 1.12, 1.13, 1.14, 1.15, 1.17, 1.19_
-  - [~] 6.6 Add the Edit menu items in `apps/web/src/menus/menuModel.ts` and `apps/web/src/menus/menuActions.ts`
+  - [-] 6.6 Add the Edit menu items in `apps/web/src/menus/menuModel.ts` and `apps/web/src/menus/menuActions.ts`
     - `edit.useFile` "Use Video File..." (disabled in Demo Mode with "Not available in Demo Mode") and `edit.useCamera` "Use Camera and Microphone"; extend `MenuContext` with `useVideoFile` and `useCamera`.
     - _Requirements: 1.1, 1.17, 1.19_
   - [ ]* 6.7 Write property test for a missing audio track

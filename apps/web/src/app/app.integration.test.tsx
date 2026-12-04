@@ -156,6 +156,7 @@ function harness(): Harness {
         setMuted: () => undefined,
         setVolume: () => undefined,
         setMicGain: () => undefined,
+        refresh: () => undefined,
         playRestored: () => undefined,
         close: () => undefined,
       });

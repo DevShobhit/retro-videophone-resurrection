@@ -18,11 +18,23 @@ export interface LocalPanelProps {
   onSelectCamera(deviceId: string): void;
   /** Camera denied or unavailable (7.4). The session continues with audio only. */
   error?: string | null;
+  /** Opens the file chooser and switches to the chosen Video_File_Source (Requirement 1.1). */
+  onUseVideoFile?: () => void;
+  /** Returns to the camera and microphone (Requirement 1.15). */
+  onUseCamera?: () => void;
+  /** Demo Mode: the file source is unavailable. */
+  demo?: boolean;
+  /** Source_Message to show, or null (Requirements 1.11 to 1.14). */
+  sourceMessage?: string | null;
+  /** Name of the chosen video file, or null while the camera is the source. */
+  sourceLabel?: string | null;
 }
 
 /** Local preview, camera switch and camera select (Requirement 7). */
 export function LocalPanel(props: LocalPanelProps): ReactElement {
-  const { stream, cameraOn, onCameraOnChange, cameras, selectedCameraId, onSelectCamera, error = null } = props;
+  const { stream, cameraOn, onCameraOnChange, cameras, selectedCameraId, onSelectCamera, error = null,
+    onUseVideoFile, onUseCamera, demo = false, sourceMessage = null, sourceLabel = null,
+  } = props;
   const video = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     const el = video.current;
@@ -38,6 +50,25 @@ export function LocalPanel(props: LocalPanelProps): ReactElement {
         <video ref={video} autoPlay muted playsInline aria-label="Local camera preview" className="rvr-panel-preview" />
       ) : (
         <p role="status">Camera off</p>
+      )}
+      {sourceLabel !== null && <p>Source: {sourceLabel}</p>}
+      {sourceMessage !== null && <p role="status" data-testid="source-message">{sourceMessage}</p>}
+      {onUseVideoFile && (
+        <button
+          type="button"
+          className="rvr-button"
+          disabled={demo}
+          aria-label="Use Video File..."
+          {...(demo ? { 'aria-description': 'Not available in Demo Mode' } : {})}
+          onClick={onUseVideoFile}
+        >
+          <span className="rvr-button-label">Use Video File...</span>
+        </button>
+      )}
+      {onUseCamera && (
+        <button type="button" className="rvr-button" aria-label="Use Camera and Microphone" onClick={onUseCamera}>
+          <span className="rvr-button-label">Use Camera and Microphone</span>
+        </button>
       )}
       <label className="rvr-panel-check" htmlFor="rvr-camera">
         <input

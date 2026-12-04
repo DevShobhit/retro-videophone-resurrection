@@ -92,6 +92,21 @@ describe('LocalPanel', () => {
     expect(screen.getByRole('combobox', { name: 'Camera' }).textContent).toContain('Front');
     expect(screen.getByRole('status').textContent).toBe('Camera off');
   });
+  it('offers the source buttons and shows the Source_Message (1.1, 1.11, 1.15, 1.17)', () => {
+    const onUseVideoFile = vi.fn();
+    const onUseCamera = vi.fn();
+    render(<LocalPanel {...base} onUseVideoFile={onUseVideoFile} onUseCamera={onUseCamera} sourceMessage="Cannot play this file." />);
+    fireEvent.click(screen.getByRole('button', { name: 'Use Video File...' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Use Camera and Microphone' }));
+    expect([onUseVideoFile.mock.calls.length, onUseCamera.mock.calls.length]).toEqual([1, 1]);
+    expect(screen.getByTestId('source-message').textContent).toBe('Cannot play this file.');
+  });
+  it('disables Use Video File in Demo Mode with a description (1.17)', () => {
+    render(<LocalPanel {...base} demo onUseVideoFile={() => {}} onUseCamera={() => {}} />);
+    const b = screen.getByRole('button', { name: 'Use Video File...' });
+    expect((b as HTMLButtonElement).disabled).toBe(true);
+    expect(b.getAttribute('aria-description')).toBe('Not available in Demo Mode');
+  });
 });
 
 function frame(seq: number): Frame {

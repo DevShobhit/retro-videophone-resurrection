@@ -411,36 +411,43 @@ export interface ParticipantRow {
   id: string;
   name: string;
   transmittingAudio: boolean;
+  /** True when this participant's video is hidden. */
+  hidden: boolean;
 }
 export interface ParticipantGroup {
-  id: 'visible' | 'hidden' | 'lurkers';
+  id: 'visible' | 'hidden';
   label: string;
   count: number;
   rows: ParticipantRow[];
 }
 export interface ParticipantListModel {
-  groups: [ParticipantGroup, ParticipantGroup, ParticipantGroup];
+  groups: [ParticipantGroup, ParticipantGroup];
   footer: string;
 }
-
-/** Visible Users lists every connected participant; Hidden Users and Lurkers are 0 in v1. */
-export function participantRows(participants: ReadonlyArray<ParticipantInfo>): ParticipantListModel {
-  const rows = participants.map((p) => ({
+/**
+ * Visible Users lists connected participants that are not hidden; Hidden Users lists those in
+ * `hiddenIds`. Both counts and the footer derive from the same `rows` array.
+ */
+export function participantRows(
+  participants: ReadonlyArray<ParticipantInfo>,
+  hiddenIds: ReadonlySet<string> = new Set(),
+): ParticipantListModel {
+  const rows: ParticipantRow[] = participants.map((p) => ({
     id: p.id,
     name: usableName(p.displayName) ?? usableName(p.id) ?? FALLBACK_NAME,
     transmittingAudio: p.transmittingAudio,
+    hidden: hiddenIds.has(p.id),
   }));
-  const n = rows.length;
+  const visible = rows.filter((r) => !r.hidden);
+  const hiddenRows = rows.filter((r) => r.hidden);
   return {
     groups: [
-      { id: 'visible', label: `Visible Users (${n})`, count: n, rows },
-      { id: 'hidden', label: 'Hidden Users (0)', count: 0, rows: [] },
-      { id: 'lurkers', label: 'Lurkers (0)', count: 0, rows: [] },
+      { id: 'visible', label: `Visible Users (${visible.length})`, count: visible.length, rows: visible },
+      { id: 'hidden', label: `Hidden Users (${hiddenRows.length})`, count: hiddenRows.length, rows: hiddenRows },
     ],
-    footer: n === 1 ? '1 participant' : `${n} participants`,
+    footer: rows.length === 1 ? '1 participant' : `${rows.length} participants`,
   };
 }
-
 /* ----------------------------------- chat --------------------------------- */
 
 export type ChatFilter = 'all' | 'public' | 'private';

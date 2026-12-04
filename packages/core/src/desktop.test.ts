@@ -301,7 +301,7 @@ describe('level meter and peer id', () => {
 describe('participant list', () => {
   it('has no rows and 0 participants when nobody is connected', () => {
     const m = participantRows([]);
-    expect(m.groups.map((g) => g.label)).toEqual(['Visible Users (0)', 'Hidden Users (0)', 'Lurkers (0)']);
+    expect(m.groups.map((g) => g.label)).toEqual(['Visible Users (0)', 'Hidden Users (0)']);
     expect(m.footer).toBe('0 participants');
   });
   it('pluralises the footer from real participants', () => {
@@ -313,7 +313,17 @@ describe('participant list', () => {
     expect(m.groups[0].label).toBe('Visible Users (2)');
     expect(m.groups[0].rows.map((r) => r.name)).toEqual(['Ann', 'Bob']);
     expect(m.groups[1].rows).toEqual([]);
-    expect(m.groups[2].count).toBe(0);
+    expect(m.groups[1].count).toBe(0);
+  });
+  it('moves hidden participants to Hidden Users and keeps the footer at the total', () => {
+    const a = { id: 'a', displayName: 'Ann', transmittingAudio: true };
+    const b = { id: 'b', displayName: 'Bob', transmittingAudio: false };
+    const m = participantRows([a, b], new Set(['b']));
+    expect(m.groups.map((g) => g.label)).toEqual(['Visible Users (1)', 'Hidden Users (1)']);
+    expect(m.groups[0].rows.map((r) => [r.id, r.hidden])).toEqual([['a', false]]);
+    expect(m.groups[1].rows.map((r) => [r.id, r.hidden])).toEqual([['b', true]]);
+    expect(m.footer).toBe('2 participants');
+    expect(participantRows([b], new Set(['b'])).footer).toBe('1 participant');
   });
 });
 

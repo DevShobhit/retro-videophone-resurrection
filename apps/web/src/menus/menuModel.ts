@@ -63,6 +63,9 @@ export const ACTION_CONNECT = 'file.connect';
 export const ACTION_DEMO_TOGGLE = 'demo.toggle';
 export const DEMO_LABEL = 'Demo';
 export const ACTION_HANG_UP = 'session.hangUp';
+export const ACTION_USE_VIDEO_FILE = 'edit.useFile';
+export const ACTION_USE_CAMERA = 'edit.useCamera';
+export const NO_DEMO_DESCRIPTION = 'Not available in Demo Mode';
 export const ACTION_HIDE_SHOW = 'part.hideShow';
 export const NO_PARTICIPANT_DESCRIPTION = 'Select a participant first';
 export const ACTION_MATCHED_FRAME = 'view.matchedFrame';
@@ -145,6 +148,9 @@ export function buildMenus(state: MenuState): MenuModel {
     items: [
       act('edit.picture', 'Picture Adjust...', openAction('picture')),
       act('edit.local', 'Local Window...', openAction('local')),
+      sep('edit.sep'),
+      act('edit.useFile', 'Use Video File...', ACTION_USE_VIDEO_FILE, !state.demo, NO_DEMO_DESCRIPTION),
+      act('edit.useCamera', 'Use Camera and Microphone', ACTION_USE_CAMERA),
     ],
   };
   const conference: Menu = {

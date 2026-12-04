@@ -151,3 +151,16 @@ describe('part.hideShow', () => {
     expect(hiddenStore.getState().hidden.size).toBe(0);
   });
 });
+
+describe('Edit menu source items', () => {
+  it('dispatches Use Video File and Use Camera to the context handlers', () => {
+    const useVideoFile = vi.fn();
+    const useCamera = vi.fn();
+    const ctx = { hangUp: vi.fn(), useVideoFile, useCamera };
+    dispatchMenuAction('edit.useFile', ctx);
+    expect(useVideoFile).toHaveBeenCalledOnce();
+    expect(useCamera).not.toHaveBeenCalled();
+    dispatchMenuAction('edit.useCamera', ctx);
+    expect(useCamera).toHaveBeenCalledOnce();
+  });
+});

@@ -24,6 +24,7 @@ import {
 } from '../session/signaling-client';
 import { useCallerIdStore } from '../stores/callerIdStore';
 import { useChatStore } from '../stores/chatStore';
+import { hiddenStore } from '../stores/hiddenStore';
 import { reflectorStore } from '../stores/reflectorStore';
 import { phoneBookStore } from '../stores/phoneBookStore';
 import { useSettingsStore } from '../stores/settingsStore';
@@ -257,6 +258,7 @@ export function createAppRuntime(deps: AppRuntimeDeps): AppRuntime {
       sessionId: call.sessionId,
       selfId,
       availableKbps: () => availableKbps(pc),
+      isHidden: () => hiddenStore.getState().isHidden(call.peerId),
       ...(deps.createPipeline !== undefined ? { createPipeline: deps.createPipeline } : {}),
     });
     store.setState({ whiteboardChannel: channels.whiteboard });

@@ -6,46 +6,46 @@ import { createIdbPhoneBook, createPhoneBook } from './idb-store';
 import { addContact, ContactSchema, type Contact } from './validation';
 
 // Small address alphabet so duplicates and NOT_FOUND cases occur often.
-const addressArb = fc.constantFrom('a@x', 'b@x', 'c@x', 'd@x', '', '  ');
+const addressArb = fc.constantFrom('a-x', 'b-x', 'c-x', 'd-x', '', '  ');
 const nameArb = fc.constantFrom('Ann', 'Bob', 'Cy', '', ' ', '\t');
-const contactArb: fc.Arbitrary<Contact> = fc.record({ name: nameArb, address: addressArb });
+const contactArb: fc.Arbitrary<Contact> = fc.record({ name: nameArb, participantId: addressArb });
 
 type Op =
   | { kind: 'add'; c: Contact }
-  | { kind: 'edit'; address: string; c: Contact }
-  | { kind: 'remove'; address: string }
+  | { kind: 'edit'; participantId: string; c: Contact }
+  | { kind: 'remove'; participantId: string }
   | { kind: 'restart' };
 
 const opArb: fc.Arbitrary<Op> = fc.oneof(
   fc.record({ kind: fc.constant('add' as const), c: contactArb }),
-  fc.record({ kind: fc.constant('edit' as const), address: addressArb, c: contactArb }),
-  fc.record({ kind: fc.constant('remove' as const), address: addressArb }),
+  fc.record({ kind: fc.constant('edit' as const), participantId: addressArb, c: contactArb }),
+  fc.record({ kind: fc.constant('remove' as const), participantId: addressArb }),
   fc.record({ kind: fc.constant('restart' as const) }),
 );
 
 const blank = (s: string) => s.trim() === '';
 const byAddress = (l: readonly Contact[]) =>
-  [...l].sort((x, y) => (x.address < y.address ? -1 : x.address > y.address ? 1 : 0));
+  [...l].sort((x, y) => (x.participantId < y.participantId ? -1 : x.participantId > y.participantId ? 1 : 0));
 
 /** Reference model: an ordered list with the rules of Requirements 19.1, 19.5, 19.6. */
 function modelStep(model: Contact[], op: Op): { model: Contact[]; ok?: boolean } {
   switch (op.kind) {
     case 'add': {
       const ok =
-        !blank(op.c.name) && !blank(op.c.address) && !model.some((x) => x.address === op.c.address);
+        !blank(op.c.name) && !blank(op.c.participantId) && !model.some((x) => x.participantId === op.c.participantId);
       return { model: ok ? [...model, op.c] : model, ok };
     }
     case 'edit': {
-      const i = model.findIndex((x) => x.address === op.address);
+      const i = model.findIndex((x) => x.participantId === op.participantId);
       const ok =
         i >= 0 &&
         !blank(op.c.name) &&
-        !blank(op.c.address) &&
-        !model.some((x, j) => j !== i && x.address === op.c.address);
+        !blank(op.c.participantId) &&
+        !model.some((x, j) => j !== i && x.participantId === op.c.participantId);
       return { model: ok ? model.map((x, j) => (j === i ? op.c : x)) : model, ok };
     }
     case 'remove':
-      return { model: model.filter((x) => x.address !== op.address) };
+      return { model: model.filter((x) => x.participantId !== op.participantId) };
     case 'restart':
       return { model };
   }
@@ -65,9 +65,9 @@ describe('Phone_Book properties', () => {
           return r.ok ? r.book : b;
         }, []);
         const r = addContact(book, c);
-        const expected = !blank(c.name) && !blank(c.address) && !book.some((x) => x.address === c.address);
+        const expected = !blank(c.name) && !blank(c.participantId) && !book.some((x) => x.participantId === c.participantId);
         expect(r.ok).toBe(expected);
-        expect(ContactSchema.safeParse(c).success).toBe(!blank(c.name) && !blank(c.address));
+        expect(ContactSchema.safeParse(c).success).toBe(!blank(c.name) && !blank(c.participantId));
       }),
       fcOptions,
     );
@@ -86,8 +86,8 @@ describe('Phone_Book properties', () => {
         for (const op of ops) {
           const step = modelStep(model, op);
           if (op.kind === 'add') expect((await pb.add(op.c)).ok).toBe(step.ok);
-          else if (op.kind === 'edit') expect((await pb.edit(op.address, op.c)).ok).toBe(step.ok);
-          else if (op.kind === 'remove') await pb.remove(op.address);
+          else if (op.kind === 'edit') expect((await pb.edit(op.participantId, op.c)).ok).toBe(step.ok);
+          else if (op.kind === 'remove') await pb.remove(op.participantId);
           else {
             store = createIdbPhoneBook(name);
             pb = createPhoneBook(store);
@@ -98,7 +98,7 @@ describe('Phone_Book properties', () => {
           }
           model = step.model;
           expect(pb.contacts()).toEqual(model);
-          expect(new Set(model.map((x) => x.address)).size).toBe(model.length);
+          expect(new Set(model.map((x) => x.participantId)).size).toBe(model.length);
         }
         // Simulated restart: persisted contents equal the model (store order is key order).
         const reloaded = createPhoneBook(createIdbPhoneBook(name));

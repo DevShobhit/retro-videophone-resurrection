@@ -29,6 +29,7 @@ import { TalkPanel } from './panels/TalkPanel';
 import { TransmissionPanel } from './panels/TransmissionPanel';
 import { RestoredVideoPanel } from './panels/RestoredVideoPanel';
 import { VideoPanel } from './panels/VideoPanel';
+import { participantSelectionStore } from './stores/participantSelectionStore';
 import { hiddenStore } from './stores/hiddenStore';
 import { useSettingsStore } from './stores/settingsStore';
 import { installRemoteWindowBridge } from './stores/remoteWindowBridge';
@@ -226,6 +227,9 @@ function AppView({ runtime, phoneBookStore }: ViewProps): ReactElement {
   const selectedCameraId = useApp(runtime, (s) => s.selectedCameraId);
   const cameraError = useApp(runtime, (s) => s.cameraError);
   const peerName = useApp(runtime, (s) => s.peerName);
+  const sourceLabel = useApp(runtime, (s) => s.localSourceLabel);
+  const sourceMessage = useApp(runtime, (s) => s.sourceMessage);
+  const demo = useDemoStore((s) => s.enabled);
   useEffect(() => installRemoteWindowBridge(runtime.store), [runtime]);
   return (
     <>
@@ -238,7 +242,7 @@ function AppView({ runtime, phoneBookStore }: ViewProps): ReactElement {
         }}
         participants={participants.map((id) => ({ id, displayName: peerName, transmittingAudio: false }))}
         titles={{
-          video: windowTitle('local', { peerId: selfId }),
+          video: windowTitle('local', { sourceLabel, peerId: selfId }),
           remote: windowTitle('remote', { displayName: peerName, peerId: participants[0] ?? null }),
           restored: windowTitle('restored', { displayName: peerName, peerId: participants[0] ?? null }),
         }}
@@ -264,6 +268,11 @@ function AppView({ runtime, phoneBookStore }: ViewProps): ReactElement {
               selectedCameraId={selectedCameraId}
               onSelectCamera={(id) => void runtime.selectCamera(id)}
               error={cameraError}
+              onUseVideoFile={() => void runtime.useVideoFile()}
+              onUseCamera={() => void runtime.useCamera()}
+              demo={demo}
+              sourceMessage={sourceMessage}
+              sourceLabel={sourceLabel}
             />
           ),
           picture: <PicturePanel />,
@@ -347,6 +356,11 @@ export function App(props: AppProps): ReactElement {
   const clipStatus = useClipStore((s) => s.status);
   const clipEntries = useClipStore((s) => s.entries);
   const clipRemoteId = useClipStore((s) => s.remoteId);
+  const participants = useApp(active ?? { store: idleStore }, (s) => s.participants);
+  const peerName = useApp(active ?? { store: idleStore }, (s) => s.peerName);
+  const selectedId = participantSelectionStore((s) => s.selected);
+  const menuParticipantId = selectedId ?? participants[0] ?? null;
+  const selectedHidden = hiddenStore((s) => (menuParticipantId === null ? null : s.hidden.has(menuParticipantId)));
   const hangUp = (): void => {
     active?.hangUp();
   };
@@ -361,11 +375,21 @@ export function App(props: AppProps): ReactElement {
               viewMode,
               restorationEnabled,
               hasSession: callState !== 'None',
+              selectedParticipantHidden: selectedHidden,
+              selectedParticipantName: menuParticipantId === null
+                ? null
+                : menuParticipantId === participants[0]
+                  ? (peerName ?? menuParticipantId)
+                  : menuParticipantId,
               matchedFrame,
               demo,
               clips: { status: clipStatus, entries: clipEntries, remoteId: clipRemoteId },
             }}
-            onAction={(id) => dispatchMenuAction(id, { hangUp, hasSession: () => callState !== 'None' })}
+            onAction={(id) => dispatchMenuAction(id, {
+                hangUp,
+                hasSession: () => callState !== 'None',
+                onlyParticipantId: () => participants[0] ?? null,
+              })}
           />
         }
       >

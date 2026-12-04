@@ -8,11 +8,23 @@ afterEach(cleanup);
 const p = (id: string, displayName: string | null) => ({ id, displayName, transmittingAudio: false });
 
 describe('ParticipantListPanel (29.24, 29.25, 29.26)', () => {
-  it('shows the three groups and a zero footer when empty', () => {
+  it('shows exactly the two groups and a zero footer when empty', () => {
     render(<ParticipantListPanel participants={[]} />);
     expect(screen.getByText('Visible Users (0)')).toBeTruthy();
     expect(screen.getByText('Hidden Users (0)')).toBeTruthy();
     expect(screen.getByRole('status').textContent).toBe('0 participants');
+    expect(screen.getAllByRole('button')).toHaveLength(2);
+    expect(screen.queryByText(/lurkers/i)).toBeNull();
+  });
+
+  it('lists hidden participants under Hidden Users and keeps the footer total', () => {
+    render(
+      <ParticipantListPanel participants={[p('a', 'Ann'), p('b', 'Bob')]} hiddenIds={new Set(['b'])} />,
+    );
+    expect(screen.getByText('Visible Users (1)')).toBeTruthy();
+    expect(screen.getByText('Hidden Users (1)')).toBeTruthy();
+    expect(screen.getByRole('listbox', { name: 'Hidden Users (1)' }).textContent).toContain('Bob');
+    expect(screen.getByRole('status').textContent).toBe('2 participants');
   });
 
   it('falls back to the peer id and never shows an IP', () => {

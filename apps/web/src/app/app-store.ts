@@ -2,6 +2,7 @@ import type { SessionState } from '../session/session-manager';
 import type { SignalingStatus } from '../session/signaling-client';
 import type { PaneSpec } from '@rvr/core/view';
 import { createStore, type StoreApi } from 'zustand/vanilla';
+import type { LocalSourceKind } from './local-source';
 import type { DataChannelLike } from './types';
 
 export interface CameraInfo {
@@ -26,6 +27,12 @@ export interface AppState {
   cameras: readonly CameraInfo[];
   selectedCameraId: string | null;
   cameraError: string | null;
+  /** The Local_Source the next or current Session sends (Requirement 1.9). */
+  localSourceKind: LocalSourceKind;
+  /** File name while the Video_File_Source is chosen, else null (Requirement 1.11). */
+  localSourceLabel: string | null;
+  /** Source_Message for the Local_Window (Requirement 1.12 to 1.15), null when there is none. */
+  sourceMessage: string | null;
   inputLevel: number;
   outputLevel: number;
   /** Measured send rate. */
@@ -59,6 +66,9 @@ export function createAppStore(selfId: string, signalingConfigured: boolean): Ap
     cameras: [],
     selectedCameraId: null,
     cameraError: null,
+    localSourceKind: 'camera',
+    localSourceLabel: null,
+    sourceMessage: null,
     inputLevel: 0,
     outputLevel: 0,
     measured: null,

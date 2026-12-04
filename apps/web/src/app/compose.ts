@@ -32,6 +32,12 @@ import { createWhiteboardSync, type WhiteboardSync } from '../whiteboard/sync';
 import { createAppStore, type AppStore } from './app-store';
 import { createCallMedia, type CallMedia } from './call-media';
 import {
+  SOURCE_MESSAGES,
+  chooseVideoFile,
+  createVideoFileSource,
+  type LocalSource,
+} from './local-source';
+import {
   CHANNEL_LABELS,
   type AppMediaDevices,
   type AppPeerConnection,
@@ -72,6 +78,12 @@ export interface AppRuntimeDeps {
   createPipeline?: typeof createRestorationPipeline;
   /** How long the first `/ice` fetch waits for the first SESSION_TOKEN. Defaults to 3 s. */
   firstTokenWaitMs?: number;
+  /** Opens the file chooser (Requirement 1.2). Defaults to `chooseVideoFile`. */
+  chooseFile?: () => Promise<File | null>;
+  /** Builds the Video_File_Source. Defaults to `createVideoFileSource`. */
+  createFileSource?: typeof createVideoFileSource;
+  /** Groups tracks into one stream. Defaults to `new MediaStream(tracks)`. */
+  createStream?: (tracks: MediaStreamTrack[]) => MediaStream;
 }
 
 export interface AppRuntime {
@@ -89,6 +101,12 @@ export interface AppRuntime {
   transmitChat(msg: ChatMessage): boolean;
   setCameraOn(on: boolean): void;
   selectCamera(deviceId: string): Promise<void>;
+  /** Opens the file chooser and makes the chosen file the Local_Source (Requirement 1.2, 1.3). */
+  useVideoFile(): Promise<void>;
+  /** Makes the camera and microphone the Local_Source again (Requirement 1.8). */
+  useCamera(): Promise<void>;
+  /** The file name while the Video_File_Source is chosen, else null. Mirrors store `localSourceLabel`. */
+  localSourceLabel(): string | null;
   now(): number;
   /** The pipeline of the current call, once its config has loaded. */
   pipeline(): RestorationPipeline | null;
@@ -143,6 +161,10 @@ export function createAppRuntime(deps: AppRuntimeDeps): AppRuntime {
   let current: ActiveCall | null = null;
   let reservedSessionId: string | null = null;
   let lastStream: MediaStream | null = null;
+  // Local_Source state. `chosenFile` survives a Session end (Requirement 1.18); the source objects do not.
+  let currentSource: LocalSource | null = null;
+  let chosenFile: File | null = null;
+  let switchSeq = 0;
   let latestTurn: IceServerConfig | null = null;
   let polling = false;
 
@@ -183,9 +205,62 @@ export function createAppRuntime(deps: AppRuntimeDeps): AppRuntime {
     latestTurn = await fetchRuntimeTurn(env.proxyUrl, selfId, deps.fetchFn, { tokenSource: iceTokens });
   };
 
+  /** The camera as a `LocalSource`. Its tracks are remembered because the shared stream is mutated later. */
+  const cameraSource = (stream: MediaStream): LocalSource => {
+    const tracks = stream.getTracks();
+    return {
+      kind: 'camera',
+      label: null,
+      stream,
+      error: null,
+      close() {
+        for (const t of tracks) t.stop();
+      },
+    };
+  };
+
+  /** Builds the Video_File_Source; a playback failure while it is current falls back to the camera. */
+  async function buildFileSource(file: File): Promise<LocalSource> {
+    let self: LocalSource | null = null;
+    const create = deps.createFileSource ?? createVideoFileSource;
+    const source = await create(file, {
+      acquireCamera: acquireCameraStream,
+      onPlaybackFailed: () => {
+        if (self !== null && currentSource === self) void fallbackToCamera();
+      },
+    });
+    self = source;
+    return source;
+  }
+
   const mediaDevices = {
     async getUserMedia(constraints: { audio: boolean; video: boolean }): Promise<MediaStreamLike> {
-      const stream = await deps.mediaDevices.getUserMedia(constraints);
+      let stream: MediaStream | null = null;
+      if (chosenFile !== null && constraints.audio && constraints.video) {
+        try {
+          const source = await buildFileSource(chosenFile);
+          const tracks = source.stream.getTracks();
+          stream = (deps.createStream ?? ((t) => new MediaStream(t)))(tracks);
+          currentSource = source;
+          store.setState({
+            localSourceKind: 'file',
+            localSourceLabel: source.label,
+            sourceMessage: source.error?.message ?? null,
+          });
+        } catch (e) {
+          // Requirement 1.12, 1.14: the file no longer plays; use the camera for this Session.
+          chosenFile = null;
+          store.setState({
+            localSourceKind: 'camera',
+            localSourceLabel: null,
+            sourceMessage: e instanceof Error ? e.message : SOURCE_MESSAGES.unplayable,
+          });
+        }
+      }
+      if (stream === null) {
+        stream = await deps.mediaDevices.getUserMedia(constraints);
+        currentSource = cameraSource(stream);
+      }
       lastStream = stream;
       store.setState({ localStream: stream, cameraOn: stream.getVideoTracks().length > 0 });
       void listCameras(stream);
@@ -217,6 +292,66 @@ export function createAppRuntime(deps: AppRuntimeDeps): AppRuntime {
     } catch {
       return null;
     }
+  }
+
+  /** Acquires the camera and microphone without touching the shared stream (switching sources). */
+  async function acquireCameraStream(): Promise<MediaStream | null> {
+    try {
+      return await deps.mediaDevices.getUserMedia({ audio: true, video: true });
+    } catch {
+      ui.showMessage('Camera unavailable. Continuing with audio only.');
+    }
+    try {
+      return await deps.mediaDevices.getUserMedia({ audio: true, video: false });
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Replaces the tracks of the shared stream with those of `next` (null leaves it empty), re-points
+   * the capture and the LPC-10 input, and closes the old source afterwards. Media travels over data
+   * channels, so no Peer_Connection renegotiation is involved (Requirement 1.10).
+   */
+  function swapSource(next: LocalSource | null): void {
+    const shared = lastStream;
+    const call = current;
+    if (shared === null || call === null) {
+      next?.close();
+      return;
+    }
+    const old = currentSource;
+    const cameraOn = store.getState().cameraOn;
+    for (const t of shared.getTracks()) shared.removeTrack(t);
+    for (const t of next?.stream.getTracks() ?? []) shared.addTrack(t);
+    for (const t of shared.getVideoTracks()) t.enabled = cameraOn;
+    currentSource = next;
+    call.media?.refreshCapture();
+    // `createMediaStreamSource` rejects a stream without audio: silence then means no input.
+    if (shared.getAudioTracks().length > 0) call.media?.refreshAudioSource(shared);
+    old?.close();
+    const hasVideo = shared.getVideoTracks().length > 0;
+    store.setState({
+      cameraOn: hasVideo && cameraOn,
+      localSourceKind: next?.kind ?? 'camera',
+      localSourceLabel: next?.label ?? null,
+      ...(hasVideo ? { cameraError: null } : {}),
+    });
+    if (next?.kind === 'camera') void listCameras(shared);
+  }
+
+  /** Requirement 1.15: file playback failed, so the camera takes over, else silence and the PS 7.4 error. */
+  async function fallbackToCamera(): Promise<void> {
+    const call = current;
+    if (call === null) return;
+    const seq = ++switchSeq;
+    const camera = await acquireCameraStream();
+    if (!isCurrent(call) || seq !== switchSeq) {
+      for (const t of camera?.getTracks() ?? []) t.stop();
+      return;
+    }
+    swapSource(camera === null ? null : cameraSource(camera));
+    store.setState({ sourceMessage: SOURCE_MESSAGES.stopped });
   }
 
   async function availableKbps(pc: AppPeerConnection): Promise<number | null> {
@@ -272,6 +407,11 @@ export function createAppRuntime(deps: AppRuntimeDeps): AppRuntime {
     current = null;
     reservedSessionId = null;
     call.media?.stop();
+    // Requirement 1.18: stop the file, the camera and the microphone; `chosenFile` stays for the next Session.
+    switchSeq++;
+    currentSource?.close();
+    currentSource = null;
+    for (const t of lastStream?.getTracks() ?? []) t.stop();
     lastStream = null;
     store.setState({
       callState: 'None',
@@ -309,6 +449,7 @@ export function createAppRuntime(deps: AppRuntimeDeps): AppRuntime {
       participants: [call.peerId],
       turnHint: false,
       cameraError: null,
+      sourceMessage: null,
       cameraOn: true,
     });
     pollState();
@@ -611,7 +752,7 @@ export function createAppRuntime(deps: AppRuntimeDeps): AppRuntime {
     async selectCamera(deviceId) {
       const call = current;
       const stream = lastStream;
-      if (call === null || stream === null) return;
+      if (call === null || stream === null || currentSource?.kind === 'file') return;
       try {
         const next = await deps.mediaDevices.getUserMedia({ audio: false, video: { deviceId: { exact: deviceId } } });
         const track = next.getVideoTracks()[0];
@@ -630,6 +771,68 @@ export function createAppRuntime(deps: AppRuntimeDeps): AppRuntime {
         ui.notify('Could not switch camera');
       }
     },
+    async useVideoFile() {
+      const file = await (deps.chooseFile ?? chooseVideoFile)();
+      if (file === null) return;
+      const call = current;
+      const seq = ++switchSeq;
+      let source: LocalSource;
+      try {
+        source = await buildFileSource(file);
+      } catch (e) {
+        // Requirement 1.12, 1.14: keep the previous Local_Source.
+        if (seq === switchSeq) {
+          store.setState({ sourceMessage: e instanceof Error ? e.message : SOURCE_MESSAGES.unplayable });
+        }
+        return;
+      }
+      const stale = seq !== switchSeq || current !== call;
+      if (stale || call === null) {
+        // No Session (Requirement 1.9): the file was only checked; the next Session builds it again.
+        source.close();
+        if (!stale) {
+          chosenFile = file;
+          store.setState({
+            localSourceKind: 'file',
+            localSourceLabel: file.name,
+            sourceMessage: source.error?.message ?? null,
+          });
+        }
+        return;
+      }
+      if (lastStream === null) {
+        source.close();
+        return;
+      }
+      chosenFile = file;
+      swapSource(source);
+      store.setState({ sourceMessage: source.error?.message ?? null });
+    },
+    async useCamera() {
+      const call = current;
+      const seq = ++switchSeq;
+      const previousFile = chosenFile;
+      chosenFile = null;
+      if (call === null) {
+        store.setState({ localSourceKind: 'camera', localSourceLabel: null, sourceMessage: null });
+        return;
+      }
+      if (currentSource?.kind === 'camera') return;
+      const camera = await acquireCameraStream();
+      if (!isCurrent(call) || seq !== switchSeq) {
+        for (const t of camera?.getTracks() ?? []) t.stop();
+        return;
+      }
+      if (camera === null) {
+        // Keep the file playing rather than going silent.
+        chosenFile = previousFile;
+        ui.notify('Could not switch to the camera');
+        return;
+      }
+      swapSource(cameraSource(camera));
+      store.setState({ sourceMessage: null });
+    },
+    localSourceLabel: () => store.getState().localSourceLabel,
     now: () => clock.now(),
     pipeline: () => current?.media?.pipeline() ?? null,
   };

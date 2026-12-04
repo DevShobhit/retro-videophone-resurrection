@@ -80,6 +80,10 @@ export function createDemoAppRuntime(demo: Runtime): AppRuntime {
     transmitChat: () => true,
     setCameraOn: (on) => store.setState({ cameraOn: on }),
     selectCamera: async () => undefined,
+    // Demo Mode keeps the Camera_Source; "Use Video File..." is disabled there (Requirement 1.17).
+    useVideoFile: async () => undefined,
+    useCamera: async () => undefined,
+    localSourceLabel: () => null,
     now: () => parts.clock.now(),
     pipeline: () => null,
   };

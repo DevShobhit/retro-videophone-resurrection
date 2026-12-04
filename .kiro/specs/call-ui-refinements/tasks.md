@@ -222,7 +222,7 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
   - Ensure all tests pass (`pnpm test`, `pnpm typecheck`, `pnpm lint`), ask the user if questions arise.
 
 - [ ] 9. Participant ID wording
-  - [-] 9.1 Rename the user-facing term in `apps/web/src/dialogs/ConnectDialog.tsx`, `apps/web/src/App.tsx`, and every other visible string, and update the unit tests
+  - [x] 9.1 Rename the user-facing term in `apps/web/src/dialogs/ConnectDialog.tsx`, `apps/web/src/App.tsx`, and every other visible string, and update the unit tests
     - `ConnectDialog.tsx`: label "Participant ID of the other person:"; `CONNECT_ERROR` becomes "Enter a valid Participant ID: 1 to 64 letters, digits, dots, colons, dashes or underscores."; comments use the new term.
     - `App.tsx` status header: "Your Participant ID:" followed by `selfId`.
     - Search `apps/web/src` (non-test files) for "peer id", "Peer id", "address", "Address" in JSX text, string literals, `aria-label`, `aria-description`, and `title`; replace each user-facing hit and leave internal identifiers (`parsePeerId`, `peerId`) and IP-address statements unchanged.
@@ -234,12 +234,12 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - _Requirements: 9.3, 9.5_
 
 - [ ] 10. Text_Button padding
-  - [~] 10.1 Add the shared padding rule and tokens
+  - [x] 10.1 Add the shared padding rule and tokens
     - `packages/core/src/theme.ts`: add `buttonPadX: 2`, `buttonPadY: 1`, `buttonMinHeight: 13` (and `buttonLineHeight: 11`) to `THEME_METRICS`; regenerate `apps/web/src/styles/theme.generated.css` with `scripts/gen-theme-css.ts`. Create `packages/core/src/buttonMetrics.ts` with `textButtonBox(labelWidth, minWidth)`.
     - `apps/web/src/styles/mac-controls.css`: one shared rule for `.rvr-button` and `.rvr-tab` (padding `1px 2px`, `min-height: 13px`, `height: auto`, `line-height: 11px`); `.rvr-button-filter` / `-reset` / `-config` become `min-width` 35 / 36 / 38 px; add `.rvr-button-label`; the pressed shift is `translate(1px, 1px)` on the label and the unwrapped-text padding rule is deleted.
     - `apps/web/src/styles/mac-dialog.css` (`.rvr-button-ok`, `.rvr-connect-buttons .rvr-button-ok` to `min-width: 58px`), `apps/web/src/panels/secondary-panels.css` (`.rvr-tab` `min-height: 15px`, `padding-inline: 6px`), `apps/web/src/panels/AudioPanel.css` (drop the Lurkers `nth-child`, `.rvr-audio-next`, `padding: 0` and `margin: 0 -2px` rules, PTT `flex: 1 1 auto`, `.rvr-audio-talk` `min-height: 30px`), `apps/web/src/panels/phone-book.css` (`.rvr-pb-actions` column `min-width: 54px; width: max-content`, buttons `min-width: 100%`), and `apps/web/src/panels/talk-panel.css` (Chat bar padding and gaps for 15 px buttons). Keep the Audio_Panel at 96 px and the default rects unchanged.
     - _Requirements: 10.1, 10.2, 10.3, 10.5, 10.6_
-  - [~] 10.2 Wrap every Text_Button label in `<span className="rvr-button-label">`
+  - [-] 10.2 Wrap every Text_Button label in `<span className="rvr-button-label">`
     - Search `apps/web/src` for `rvr-button` and `rvr-tab` and wrap the text of each Text_Button: `AudioPanel.tsx`, `TalkPanel.tsx`, `PhoneBookPanel.tsx`, `PicturePanel.tsx`, `MacFields.tsx`, `ConnectDialog.tsx`, `ReflectorDialog.tsx`, and the secondary panels; leave icon-only buttons, menu items, and the Video_Cell unchanged. Accessible names stay identical.
     - Update component unit tests that match button text by `textContent` of the button.
     - _Requirements: 10.1, 10.4, 10.5_
@@ -263,7 +263,7 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 8.9, 8.10, 8.11_
 
 - [ ] 12. Playwright coverage and baselines
-  - [~] 12.1 Update call-scoped geometry in `apps/web/e2e/ui-helpers.ts` and `apps/web/e2e/ui-layout.spec.ts`
+  - [x] 12.1 Update call-scoped geometry in `apps/web/e2e/ui-helpers.ts` and `apps/web/e2e/ui-layout.spec.ts`
     - Demo Mode simulates an Active call, so the existing five-window default table, non-overlap, chrome and restored-window tests stay unchanged (remote at `306,36,162,186`, restored at `484,36,162,186`). Add: after File > Hang Up in Demo Mode, `window-remote` and `window-restored` are not visible and the four other windows keep their table rects (helper `afterHangUp(page)`); in a non-demo page without a call, `window-remote` is not visible at startup; Audio panel 96x222 check.
     - Confirm `demo-clips.spec.ts` (expects `window-remote` and `window-restored` visible at startup) and the `call.spec.ts` `remoteFrameHasPixels` checks (remote canvas exists after connect) still pass.
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.11, 4.4_
@@ -271,7 +271,7 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - Hide via the Video_Cell: Remote_Window closes, "Hidden Users (1)" and "Visible Users (0)", footer stays "1 participant". Show via Participants > Show Video: reverse. Close box hides; no "Lurkers" text on the page.
     - Change the view mode to Side_By_Side while the participant is hidden: `window-remote` and `window-restored` stay closed and the row stays under "Hidden Users (1)".
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.11, 3.15, 4.1_
-  - [~] 12.3 Create the test-time video helper
+  - [x] 12.3 Create the test-time video helper
     - Add `apps/web/e2e/generate-test-video.ts`: a `page.evaluate` that draws a moving pattern on a canvas, takes `canvas.captureStream()` plus an `AudioContext` oscillator `MediaStreamDestination` audio track, records about 1.5 s with `MediaRecorder` (`video/webm`), and returns the bytes as a `Buffer` for `setInputFiles({ name, mimeType, buffer })`. The helper reports a skip when `MediaRecorder.isTypeSupported('video/webm')` is false.
     - Commit no binary file and use no `ffmpeg`.
     - _Requirements: 1.2, 1.3, 7.5_

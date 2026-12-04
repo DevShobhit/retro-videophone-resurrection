@@ -1,19 +1,23 @@
 import { participantRows, type ParticipantInfo } from '@rvr/core/desktop';
 import { useState, type KeyboardEvent, type ReactElement } from 'react';
+import { hiddenStore } from '../stores/hiddenStore';
+import { participantSelectionStore } from '../stores/participantSelectionStore';
 import './participant-list.css';
 
 export interface ParticipantListPanelProps {
   /** Connected participants. Real ones outside Demo Mode, demo ones in Demo Mode. */
   participants: ReadonlyArray<ParticipantInfo>;
-  /** Ids of participants whose video cell is hidden. They move to the Hidden Users group. */
+  /** Overrides the hidden store (tests). Hidden participants move to the Hidden Users group. */
   hiddenIds?: ReadonlySet<string>;
 }
 
 /** Classic CU-SeeMe Participant List: Visible Users, Hidden Users and a count footer. */
 export function ParticipantListPanel({ participants, hiddenIds }: ParticipantListPanelProps): ReactElement {
-  const model = participantRows(participants, hiddenIds);
+  const storeHidden = hiddenStore((s) => s.hidden);
+  const model = participantRows(participants, hiddenIds ?? storeHidden);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
-  const [selected, setSelected] = useState<string | null>(null);
+  const selected = participantSelectionStore((s) => s.selected);
+  const setSelected = participantSelectionStore.getState().select;
 
   const toggle = (id: string): void =>
     setCollapsed((prev) => {
@@ -68,7 +72,16 @@ export function ParticipantListPanel({ participants, hiddenIds }: ParticipantLis
                         onFocus={() => setSelected(r.id)}
                         onKeyDown={(e) => onRowKey(e, i, ids)}
                       >
-                        <span className="rvr-plist-cell rvr-plist-video" aria-hidden="true" />
+                        <button
+                          type="button"
+                          className="rvr-plist-cell rvr-plist-video"
+                          data-hidden={g.id === 'hidden'}
+                          aria-label={`${g.id === 'hidden' ? 'Show' : 'Hide'} video of ${r.name}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            hiddenStore.getState().toggle(r.id);
+                          }}
+                        />
                         <span
                           className="rvr-plist-cell rvr-plist-speaker"
                           data-on={r.transmittingAudio}

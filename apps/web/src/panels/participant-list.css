@@ -83,6 +83,20 @@
   border: 1px solid currentColor;
   box-sizing: content-box;
 }
+.rvr-plist-video {
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  color: inherit;
+  cursor: default;
+}
+.rvr-plist-video[data-hidden='true'] {
+  background: var(--rvr-chrome);
+}
+.rvr-plist-video:focus-visible {
+  outline: var(--rvr-focus-ring-width) solid var(--rvr-focus-ring);
+  outline-offset: 1px;
+}
 .rvr-plist-speaker {
   width: 5px;
 }

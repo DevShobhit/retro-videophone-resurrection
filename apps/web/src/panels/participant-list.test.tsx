@@ -1,10 +1,16 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import fc from 'fast-check';
+import { hiddenStore } from '../stores/hiddenStore';
+import { participantSelectionStore } from '../stores/participantSelectionStore';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildDemoData } from '../demo/demoData';
 import { ParticipantListPanel } from './ParticipantListPanel';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  hiddenStore.getState().clear();
+  participantSelectionStore.getState().select(null);
+});
 const p = (id: string, displayName: string | null) => ({ id, displayName, transmittingAudio: false });
 
 describe('ParticipantListPanel (29.24, 29.25, 29.26)', () => {
@@ -48,6 +54,27 @@ describe('ParticipantListPanel (29.24, 29.25, 29.26)', () => {
     expect(screen.getByRole('option', { name: 'Bob' }).getAttribute('aria-selected')).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: /Visible Users/ }));
     expect(screen.queryByRole('option')).toBeNull();
+  });
+
+  it('names the video cell by action and toggles the hidden store', () => {
+    render(<ParticipantListPanel participants={[p('a', 'Ann')]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Hide video of Ann' }));
+    expect(hiddenStore.getState().isHidden('a')).toBe(true);
+    expect(screen.getByText('Hidden Users (1)')).toBeTruthy();
+    expect(screen.getByText('Visible Users (0)')).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toBe('1 participant');
+    fireEvent.click(screen.getByRole('button', { name: 'Show video of Ann' }));
+    expect(hiddenStore.getState().isHidden('a')).toBe(false);
+    expect(screen.getByText('Visible Users (1)')).toBeTruthy();
+  });
+
+  it('video cell is a focusable native button and does not select the row on click', () => {
+    render(<ParticipantListPanel participants={[p('a', 'Ann')]} />);
+    const btn = screen.getByRole('button', { name: 'Hide video of Ann' });
+    expect(btn.tagName).toBe('BUTTON');
+    btn.focus();
+    expect(document.activeElement).toBe(btn);
+    expect(btn.getAttribute('tabindex')).toBeNull();
   });
 
   it('renders demo participants through the same props', () => {

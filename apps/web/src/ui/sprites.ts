@@ -1,4 +1,4 @@
-import type { ThemeColorToken } from '@rvr/core/theme';
+import type { ThemeColorToken, ThemeId } from '@rvr/core/theme';
 
 /**
  * Pixel art as rows of characters. Each character maps to a theme token through `palette`;
@@ -267,3 +267,87 @@ export const SETTINGS_ICON_SPRITE: Sprite = make(
   ],
   ICON_PALETTE,
 );
+
+/** Draws a 1 px diagonal slash (bottom left to top right) so a muted state differs by shape, not color alone. */
+function withSlash(sprite: Sprite): Sprite {
+  const { width, height } = sprite;
+  const rows = sprite.rows.map((row, y) => {
+    const x = Math.round(((height - 1 - y) * (width - 1)) / (height - 1));
+    return `${row.slice(0, x)}k${row.slice(x + 1)}`;
+  });
+  return make(rows, sprite.palette);
+}
+
+/** Muted speaker: the speaker with a slash across it. */
+export const SPEAKER_MUTED_SPRITE: Sprite = withSlash(SPEAKER_SPRITE);
+/** Muted microphone: the microphone with a slash across it. */
+export const MIC_MUTED_SPRITE: Sprite = withSlash(MIC_SPRITE);
+
+const APP_ICON_PALETTE = {
+  o: 'orange',
+  g: 'green',
+  p: 'purple',
+  n: 'iconNavy',
+} as const satisfies Sprite['palette'];
+
+/** 12x12 generic multicolour application icon of the menu bar (four quadrants, no Apple logo). */
+export const APP_ICON_SPRITE: Sprite = make(
+  [
+    ...Array<string>(6).fill('oooooogggggg'),
+    ...Array<string>(6).fill('ppppppnnnnnn'),
+  ],
+  APP_ICON_PALETTE,
+);
+
+const BOX_PALETTE = { k: 'outline', w: 'bevelLight' } as const satisfies Sprite['palette'];
+
+function box11(inner: (x: number, y: number) => boolean): Sprite {
+  const rows: string[] = [];
+  for (let y = 0; y < 11; y += 1) {
+    let r = '';
+    for (let x = 0; x < 11; x += 1) {
+      const edge = x === 0 || y === 0 || x === 10 || y === 10;
+      r += edge || inner(x, y) ? 'k' : 'w';
+    }
+    rows.push(r);
+  }
+  return make(rows, BOX_PALETTE);
+}
+
+/** 11x11 close box: outline on a light face, as `.rvr-close-box` draws it in CSS. */
+export const CLOSE_BOX_SPRITE: Sprite = box11(() => false);
+
+/** 11x11 zoom box: outline plus a 5x5 outlined square at (2,2), as `.rvr-zoom-box::after` draws it. */
+export const ZOOM_BOX_SPRITE: Sprite = box11((x, y) => {
+  const inSq = x >= 2 && y >= 2 && x <= 6 && y <= 6;
+  return inSq && (x === 2 || y === 2 || x === 6 || y === 6);
+});
+
+/** One entry per place a themed Sprite is drawn (Requirement 6.2). */
+export const CLASSIC_SPRITES = {
+  appIcon: APP_ICON_SPRITE,
+  speaker: SPEAKER_SPRITE,
+  speakerMuted: SPEAKER_MUTED_SPRITE,
+  mic: MIC_SPRITE,
+  micMuted: MIC_MUTED_SPRITE,
+  picture: PICTURE_ICON_SPRITE,
+  transmission: TRANSMISSION_ICON_SPRITE,
+  settings: SETTINGS_ICON_SPRITE,
+  document: DOCUMENT_SPRITE,
+  closeBox: CLOSE_BOX_SPRITE,
+  zoomBox: ZOOM_BOX_SPRITE,
+  growBox: GROW_BOX_SPRITE,
+} as const satisfies Record<string, Sprite>;
+
+export type SpriteSlot = keyof typeof CLASSIC_SPRITES;
+
+/**
+ * Halloween artwork lands in task 7.2 (`halloweenSprites.ts`). Until then the Halloween theme
+ * uses the Classic Sprites, which keeps every slot defined.
+ */
+const HALLOWEEN_SPRITES_PLACEHOLDER: Readonly<Record<SpriteSlot, Sprite>> = CLASSIC_SPRITES;
+
+/** Theme-dependent Sprite for one Sprite_Slot (Requirement 6.2, 6.3). */
+export function spriteFor(slot: SpriteSlot, theme: ThemeId): Sprite {
+  return (theme === 'halloween' ? HALLOWEEN_SPRITES_PLACEHOLDER : CLASSIC_SPRITES)[slot];
+}

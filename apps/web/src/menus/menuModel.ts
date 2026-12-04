@@ -56,7 +56,7 @@ export const DEMO_LABEL = 'Demo';
 export const ACTION_HANG_UP = 'session.hangUp';
 export const ACTION_MATCHED_FRAME = 'view.matchedFrame';
 export const openAction = (id: MacWindowId): string => `window.open:${id}`;
-export const toggleAction = (id: MacWindowId | 'video-windows'): string => `window.toggle:${id}`;
+export const toggleAction = (id: MacWindowId): string => `window.toggle:${id}`;
 export const viewModeAction = (mode: ViewMode): string => `view.mode:${mode}`;
 
 export const NO_SESSION_DESCRIPTION = 'Available during a call';
@@ -92,13 +92,20 @@ const act = (id: string, label: string, action: string, enabled = true, descript
 
 export function buildMenus(state: MenuState): MenuModel {
   const open = new Set<MacWindowId>(state.openWindows);
-  const check = (id: string, label: string, window: MacWindowId | 'video-windows'): MenuItem => ({
+  const check = (
+    id: string,
+    label: string,
+    window: MacWindowId,
+    enabled = true,
+    description?: string,
+  ): MenuItem => ({
     id,
     label,
     kind: 'checkbox',
     action: toggleAction(window),
-    enabled: true,
-    checked: window === 'video-windows' ? open.has('video') && open.has('remote') : open.has(window),
+    enabled,
+    checked: open.has(window),
+    ...(description && !enabled ? { description } : {}),
   });
 
   const file: Menu = {
@@ -137,7 +144,10 @@ export function buildMenus(state: MenuState): MenuModel {
       act('conf.whiteboard', 'Whiteboard...', openAction('whiteboard')),
       sep('conf.sep'),
       ...VIEW_MODE_ITEMS.map(({ mode, label }): MenuItem => {
-        const enabled = state.restorationEnabled || mode === 'Authentic_Only';
+        const enabled =
+          mode === 'Authentic_Only' || (state.restorationEnabled && state.hasSession);
+        // A missing call is the reason only when restoration itself is available.
+        const reason = state.restorationEnabled ? NO_SESSION_DESCRIPTION : NO_RESTORATION_DESCRIPTION;
         return {
           id: `conf.view.${mode}`,
           label,
@@ -145,7 +155,7 @@ export function buildMenus(state: MenuState): MenuModel {
           action: viewModeAction(mode),
           enabled,
           checked: state.viewMode === mode,
-          ...(enabled ? {} : { description: NO_RESTORATION_DESCRIPTION }),
+          ...(enabled ? {} : { description: reason }),
         };
       }),
       sep('conf.sep2'),
@@ -163,11 +173,11 @@ export function buildMenus(state: MenuState): MenuModel {
     id: 'participants',
     label: 'Participants',
     items: [
-      check('part.video', 'Video Windows', 'video-windows'),
+      check('part.video', 'Local Video Window', 'video'),
       check('part.audio', 'Audio', 'audio'),
       check('part.talk', 'Chat Window', 'talk'),
       check('part.list', 'Participant List', 'participants'),
-      check('part.restored', 'Restored Window', 'restored'),
+      check('part.restored', 'Restored Window', 'restored', state.hasSession, NO_SESSION_DESCRIPTION),
     ],
   };
 

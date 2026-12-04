@@ -95,6 +95,22 @@ describe('menuActions', () => {
     expect(useLayoutStore.getState().open).not.toContain('restored');
     expect(useLayoutStore.getState().layout.remote.collapsed).toBeFalsy();
   });
+  it('Local Video Window toggles only the local video', () => {
+    const ctx = { hangUp: vi.fn() };
+    const before = useLayoutStore.getState().open.includes('remote');
+    dispatchMenuAction(toggleAction('video'), ctx);
+    expect(useLayoutStore.getState().open).not.toContain('video');
+    expect(useLayoutStore.getState().open.includes('remote')).toBe(before);
+  });
+  it('Side_By_Side and Restored_Only do nothing without a session', () => {
+    useSettingsStore.getState().setRestorationEnabled(true);
+    const ctx = { hangUp: vi.fn(), hasSession: () => false };
+    dispatchMenuAction(viewModeAction('Side_By_Side'), ctx);
+    expect(useSettingsStore.getState().viewMode).toBe('Authentic_Only');
+    expect(useLayoutStore.getState().open).not.toContain('restored');
+    dispatchMenuAction(viewModeAction('Authentic_Only'), ctx);
+    expect(useSettingsStore.getState().viewMode).toBe('Authentic_Only');
+  });
   it('Demo Clip actions select the remote clip and open the info window', () => {
     clipStore.getState().reset();
     clipStore.getState().set({

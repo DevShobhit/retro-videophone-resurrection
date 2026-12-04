@@ -21,6 +21,8 @@ import {
 export interface MenuContext {
   /** Ends the current Session, if any. */
   hangUp(): void;
+  /** True while a Session exists. Omitted means unknown, which does not block view modes. */
+  hasSession?: () => boolean;
 }
 export type MenuHandler = (ctx: MenuContext) => void;
 /** Windows opened from File, Edit and Conference. */
@@ -32,15 +34,17 @@ const OPENABLE: readonly MacWindowId[] = [
   'whiteboard',
   'clipinfo',
 ];
-/** Windows toggled from the Participants menu (the video pair has its own handler). */
-const TOGGLEABLE: readonly MacWindowId[] = ['audio', 'talk', 'participants', 'restored'];
+/** Windows toggled from the Participants menu . */
+const TOGGLEABLE: readonly MacWindowId[] = ['video', 'audio', 'talk', 'participants', 'restored'];
 const open = (id: MacWindowId): MenuHandler => () => {
   const layout = useLayoutStore.getState();
   layout.openWindow(id);
   layout.focus(id);
 };
 const toggle = (id: MacWindowId): MenuHandler => () => useLayoutStore.getState().toggleWindow(id);
-const setView = (mode: ViewMode): MenuHandler => () => {
+const setView = (mode: ViewMode): MenuHandler => (ctx) => {
+  // Side_By_Side and Restored_Only need a call (Requirement 2.6); Authentic_Only is always allowed.
+  if (mode !== 'Authentic_Only' && ctx.hasSession?.() === false) return;
   useSettingsStore.getState().setViewMode(mode);
   // Only apply the window set when the settings store accepted the mode.
   if (useSettingsStore.getState().viewMode === mode) useLayoutStore.getState().applyViewMode(mode);
@@ -63,14 +67,6 @@ export const menuActions: Readonly<Record<string, MenuHandler>> = {
   },
   ...Object.fromEntries(OPENABLE.map((id) => [openAction(id), open(id)])),
   ...Object.fromEntries(TOGGLEABLE.map((id) => [toggleAction(id), toggle(id)])),
-  [toggleAction('video-windows')]: () => {
-    const layout = useLayoutStore.getState();
-    const both = layout.open.includes('video') && layout.open.includes('remote');
-    for (const id of ['video', 'remote'] as const) {
-      if (both) layout.close(id);
-      else layout.openWindow(id);
-    }
-  },
   ...Object.fromEntries(VIEW_MODE_ITEMS.map(({ mode }) => [viewModeAction(mode), setView(mode)])),
 };
 /** Runs the handler for a menu action id. Unknown ids are ignored. */

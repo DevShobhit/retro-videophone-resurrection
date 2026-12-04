@@ -46,12 +46,29 @@ describe('buildMenus', () => {
     expect(find(base, 'conference', 'conf.view.Authentic_Only').enabled).toBe(true);
     expect(find(base, 'conference', 'conf.view.Side_By_Side').enabled).toBe(false);
     expect(find(base, 'conference', 'conf.view.Restored_Only').description).toBeTruthy();
-    expect(find({ ...base, restorationEnabled: true }, 'conference', 'conf.view.Restored_Only').enabled).toBe(true);
+    expect(find({ ...base, restorationEnabled: true, hasSession: true }, 'conference', 'conf.view.Restored_Only').enabled).toBe(true);
+  });
+  it('enables Side By Side and Restored Only only with restoration and a call', () => {
+    const on = { ...base, restorationEnabled: true };
+    const noCall = find(on, 'conference', 'conf.view.Side_By_Side');
+    expect(noCall.enabled).toBe(false);
+    expect(noCall.description).toBe('Available during a call');
+    expect(find({ ...on, hasSession: true }, 'conference', 'conf.view.Restored_Only').enabled).toBe(true);
+    expect(find({ ...base, hasSession: true }, 'conference', 'conf.view.Side_By_Side').enabled).toBe(false);
+    expect(find(on, 'conference', 'conf.view.Authentic_Only').enabled).toBe(true);
+  });
+  it('labels the local video toggle and disables Restored Window outside a call', () => {
+    expect(find(base, 'participants', 'part.video').label).toBe('Local Video Window');
+    expect(find(base, 'participants', 'part.video').action).toBe('window.toggle:video');
+    const r = find(base, 'participants', 'part.restored');
+    expect(r.enabled).toBe(false);
+    expect(r.description).toBe('Available during a call');
+    expect(find({ ...base, hasSession: true }, 'participants', 'part.restored').enabled).toBe(true);
   });
   it('reflects open windows in checkbox state', () => {
     expect(find(base, 'participants', 'part.audio').checked).toBe(true);
     expect(find(base, 'participants', 'part.restored').checked).toBe(false);
-    expect(find({ ...base, openWindows: new Set(['video']) }, 'participants', 'part.video').checked).toBe(false);
+    expect(find({ ...base, openWindows: new Set(['remote']) }, 'participants', 'part.video').checked).toBe(false);
   });
   it('property: ids are unique, actions are strings, checked only on checkbox/radio', () => {
     const states = fc.record({
@@ -149,7 +166,7 @@ describe('MenuBar', () => {
     expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Participants' }));
   });
   it('uses menuitemradio and menuitemcheckbox roles with checked state', () => {
-    const onAction = setup({ restorationEnabled: true });
+    const onAction = setup({ restorationEnabled: true, hasSession: true });
     const conf = screen.getByRole('menuitem', { name: 'Conference' });
     fireEvent.pointerDown(conf);
     expect(screen.getByRole('menuitemradio', { name: /Authentic Only/ }).getAttribute('aria-checked')).toBe('true');

@@ -66,13 +66,16 @@ describe('clampRect', () => {
 });
 
 describe('WindowHost', () => {
-  it('renders every window with a focusable title bar and shows only the default five', () => {
+  it('renders every window with a focusable title bar and shows only the default four, then the remote window on a call', () => {
     render(<WindowHost />);
     const bars = screen.getAllByRole('group', { hidden: true });
     expect(bars).toHaveLength(12);
     for (const b of bars) expect(b.tabIndex).toBe(0);
-    const openIds = ['video', 'remote', 'audio', 'talk', 'participants'];
+    const openIds = ['video', 'audio', 'talk', 'participants'];
     for (const id of openIds) expect(screen.getByTestId(`window-${id}`).getAttribute('data-open')).toBe('true');
+    expect(screen.getByTestId('window-remote').getAttribute('data-open')).toBe('false');
+    act(() => useLayoutStore.getState().openRemoteWindow());
+    expect(screen.getByTestId('window-remote').getAttribute('data-open')).toBe('true');
     expect(screen.getByTestId('window-picture').getAttribute('data-open')).toBe('false');
   });
 

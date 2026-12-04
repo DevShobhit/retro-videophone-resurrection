@@ -121,7 +121,7 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - Test file: `apps/web/src/app/call-media-keyframe.property.test.ts`
     - **Validates: Requirements 3.9, 3.17**
 
-- [ ] 4. Checkpoint - Remote window and hidden participants
+- [-] 4. Checkpoint - Remote window and hidden participants
   - Ensure all tests pass (`pnpm --filter @rvr/web test`, `pnpm typecheck`, `pnpm lint`), ask the user if questions arise.
 
 - [x] 5. Simplify the Phone_Book
@@ -287,7 +287,7 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
   - [x] 12.7 Prove baseline stability
     - Run `pnpm --filter @rvr/web exec playwright test` five consecutive times without `--update-snapshots`; all five runs must pass. If any run differs, fix the nondeterminism (fonts, animation, demo data) and regenerate.
     - _Requirements: 7.5, 7.6_
-  - [ ] 12.8 Dependency audit fixes
+  - [x] 12.8 Dependency audit fixes
     - Fix the new dependency audit failures found at checkpoint 4 (user-approved 2026-12-01):
     - Add pnpm overrides in `pnpm-workspace.yaml` (same style and comment as the existing lodash-es / nanoid entries, "reached only through @excalidraw/excalidraw"): `'cross-spawn@>=7 <7.1.0': '^7.1.0'` (GHSA-ghv9-86vm-4v8m critical, GHSA-m6qr-m48x-3xhh high; path @excalidraw/excalidraw > cross-env > cross-spawn) and `'dompurify@<3.5.0': '^3.5.0'` (GHSA-hrxw-jjj6-2g2j high; path @excalidraw/excalidraw > @excalidraw/mermaid-to-excalidraw > mermaid > dompurify). Run one `pnpm install` with registry access (approved for this task only) to update `pnpm-lock.yaml`.
     - sonner (apps/web direct dependency, currently 2.0.8): the audit fails with "unknown release date" because the registry time map has no entry for 2.0.8. Pin sonner to the newest version that has a published release date and still satisfies the app's usage (check the registry metadata). If no 2.x version has a date, instead change `scripts/audit_deps.py` so an unknown release date is a non-blocking warning (like the transitive warnings), add a test for it, and update the dependency audit section of `.kiro/specs/retro-videophone-resurrection/design.md` (Requirement 27 policy).

@@ -97,6 +97,25 @@ describe('buildMenus', () => {
   });
 });
 
+describe('Hide_Show_Item', () => {
+  const item = (s: Partial<MenuState>) => find({ ...base, hasSession: true, ...s }, 'participants', 'part.hideShow');
+  it('is disabled with a description when no participant is selected', () => {
+    const i = item({ selectedParticipantHidden: null });
+    expect(i.enabled).toBe(false);
+    expect(i.description).toBe('Select a participant first');
+  });
+  it('is disabled without a call', () => {
+    const i = find({ ...base, selectedParticipantHidden: false }, 'participants', 'part.hideShow');
+    expect(i.enabled).toBe(false);
+    expect(i.description).toBe('Available during a call');
+  });
+  it('reads Hide Video / Show Video with a named accessible label', () => {
+    const hide = item({ selectedParticipantHidden: false, selectedParticipantName: 'Ann' });
+    expect([hide.label, hide.ariaLabel, hide.enabled]).toEqual(['Hide Video', 'Hide video of Ann', true]);
+    const show = item({ selectedParticipantHidden: true, selectedParticipantName: 'Ann' });
+    expect([show.label, show.ariaLabel]).toEqual(['Show Video', 'Show video of Ann']);
+  });
+});
 describe('MenuBar', () => {
   const setup = (state: Partial<MenuState> = {}) => {
     const onAction = vi.fn();

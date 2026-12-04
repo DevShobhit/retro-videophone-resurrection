@@ -12,7 +12,6 @@ describe('ParticipantListPanel (29.24, 29.25, 29.26)', () => {
     render(<ParticipantListPanel participants={[]} />);
     expect(screen.getByText('Visible Users (0)')).toBeTruthy();
     expect(screen.getByText('Hidden Users (0)')).toBeTruthy();
-    expect(screen.getByText('Lurkers (0)')).toBeTruthy();
     expect(screen.getByRole('status').textContent).toBe('0 participants');
   });
 

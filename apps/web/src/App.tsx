@@ -29,6 +29,7 @@ import { TalkPanel } from './panels/TalkPanel';
 import { TransmissionPanel } from './panels/TransmissionPanel';
 import { RestoredVideoPanel } from './panels/RestoredVideoPanel';
 import { VideoPanel } from './panels/VideoPanel';
+import { hiddenStore } from './stores/hiddenStore';
 import { useSettingsStore } from './stores/settingsStore';
 import { installRemoteWindowBridge } from './stores/remoteWindowBridge';
 import { installViewModeBridge } from './stores/viewModeBridge';
@@ -102,14 +103,16 @@ function RemoteVideoWindow({ runtime }: ViewProps): ReactElement {
   const fpsCap = useSettingsStore((s) => s.fps);
   const kbpsCap = useSettingsStore((s) => s.kbps);
   const filter = usePictureFilter();
-  // The authentic pane is the one without restoration lag.
-  const frame = panes.find((p) => p.lagSec === undefined)?.frame ?? null;
+  const peerId = useApp(runtime, (s) => s.participants[0]);
+  const hidden = useStore(hiddenStore, (s) => peerId !== undefined && s.hidden.has(peerId));
+  // The authentic pane is the one without restoration lag. A hidden participant is never decoded or drawn.
+  const frame = hidden ? null : (panes.find((p) => p.lagSec === undefined)?.frame ?? null);
   return (
     <div style={{ filter, width: '100%', height: '100%' }}>
       <VideoPanel
         direction="receiving"
         // Demo Mode shows the test pattern or the remote clip.
-        stream={demo ? (remoteStream ?? localStream) : null}
+        stream={demo && !hidden ? (remoteStream ?? localStream) : null}
         frame={frame}
         stats={stats}
         fpsCap={fpsCap}
@@ -228,6 +231,11 @@ function AppView({ runtime, phoneBookStore }: ViewProps): ReactElement {
     <>
       <StatusBar runtime={runtime} />
       <WindowHost
+        onRemoteClose={() => {
+          const id = participants[0];
+          if (id !== undefined) hiddenStore.getState().hide(id);
+          else useLayoutStore.getState().close('remote');
+        }}
         participants={participants.map((id) => ({ id, displayName: peerName, transmittingAudio: false }))}
         titles={{
           video: windowTitle('local', { peerId: selfId }),
@@ -357,7 +365,7 @@ export function App(props: AppProps): ReactElement {
               demo,
               clips: { status: clipStatus, entries: clipEntries, remoteId: clipRemoteId },
             }}
-            onAction={(id) => dispatchMenuAction(id, { hangUp })}
+            onAction={(id) => dispatchMenuAction(id, { hangUp, hasSession: () => callState !== 'None' })}
           />
         }
       >

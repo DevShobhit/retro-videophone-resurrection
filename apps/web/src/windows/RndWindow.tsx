@@ -8,6 +8,8 @@ export interface RndWindowProps {
   id: MacWindowId;
   title: string;
   children?: ReactNode;
+  /** Replaces the default `close(id)` of the close box. */
+  onClose?: (() => void) | undefined;
 }
 
 const HANDLE_CLASS = 'rvr-drag-handle';
@@ -40,7 +42,7 @@ const GROW_HANDLE = { bottomRight: { right: 0, bottom: 0, width: 15, height: 15 
  * react-rnd works inside the Desktop_Area (`bounds="parent"`), so y is shifted by the bar height.
  * The title bar is the focusable handle (21.5).
  */
-export function RndWindow({ id, title, children }: RndWindowProps) {
+export function RndWindow({ id, title, children, onClose }: RndWindowProps) {
   const rect = useLayoutStore((s) => s.layout[id]);
   const isOpen = useLayoutStore((s) => s.open.includes(id));
   const z = useLayoutStore((s) => s.order.indexOf(id) + 1);
@@ -85,7 +87,7 @@ export function RndWindow({ id, title, children }: RndWindowProps) {
         collapsed={rect.collapsed}
         handleClassName={HANDLE_CLASS}
         onFocus={() => focus(id)}
-        onClose={() => close(id)}
+        onClose={onClose ?? (() => close(id))}
         onZoom={() => zoom(id)}
         onArrowKey={(key, shift) => nudge(id, key, shift)}
       >

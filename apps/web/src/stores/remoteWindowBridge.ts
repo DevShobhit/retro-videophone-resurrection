@@ -1,6 +1,7 @@
 import type { StoreApi } from 'zustand/vanilla';
 import type { AppState } from '../app/app-store';
 import { useLayoutStore } from '../windows/layoutStore';
+import { hiddenStore } from './hiddenStore';
 import { useSettingsStore } from './settingsStore';
 
 function sync(active: boolean, wasActive: boolean): void {
@@ -9,6 +10,7 @@ function sync(active: boolean, wasActive: boolean): void {
     layout.openRemoteWindow();
     layout.applyViewMode(useSettingsStore.getState().viewMode);
   } else if (!active && wasActive) {
+    hiddenStore.getState().clear();
     layout.closeRemoteWindow();
   }
 }

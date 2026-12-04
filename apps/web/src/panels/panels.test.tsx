@@ -171,7 +171,7 @@ describe('VideoPanel', () => {
 function fakeAlert(state: PendingAlertState = 'Ringing') {
   const alert = {
     sessionId: 's1',
-    fromParticipant: 'ann@x',
+    fromParticipant: 'ann-x',
     displayName: 'Ann',
     state,
     accept: vi.fn(async () => {}),
@@ -220,17 +220,17 @@ describe('CallerIdDialog', () => {
 });
 
 function memoryBook(): PhoneBookStore {
-  let contacts: Contact[] = [{ name: 'Ann', address: 'ann@x' }];
+  let contacts: Contact[] = [{ name: 'Ann', participantId: 'ann-x' }];
   return {
     list: async () => contacts,
     put: async (c) => {
-      contacts = [...contacts.filter((x) => x.address !== c.address), c];
+      contacts = [...contacts.filter((x) => x.participantId !== c.participantId), c];
     },
     delete: async (a) => {
-      contacts = contacts.filter((x) => x.address !== a);
+      contacts = contacts.filter((x) => x.participantId !== a);
     },
     replace: async (old, c) => {
-      contacts = contacts.map((x) => (x.address === old ? c : x));
+      contacts = contacts.map((x) => (x.participantId === old ? c : x));
     },
     recordMissedCall: async () => {},
     listMissedCalls: async () => [],
@@ -245,48 +245,48 @@ describe('PhoneBookPanel', () => {
     await screen.findByRole('button', { name: 'Call Ann' });
     return { store, onCall };
   }
-  const fill = (name: string, address: string) => {
+  const fill = (name: string, id: string) => {
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: name } });
-    fireEvent.change(screen.getByLabelText('Address'), { target: { value: address } });
+    fireEvent.change(screen.getByLabelText('Address'), { target: { value: id } });
   };
 
   it('calls a contact (19.3)', async () => {
     const { onCall } = await setup();
     fireEvent.click(screen.getByRole('button', { name: 'Call Ann' }));
-    expect(onCall).toHaveBeenCalledWith({ name: 'Ann', address: 'ann@x' });
+    expect(onCall).toHaveBeenCalledWith({ name: 'Ann', participantId: 'ann-x' });
   });
 
   it('adds a contact (19.1)', async () => {
     const { store } = await setup();
     fireEvent.click(screen.getByRole('button', { name: 'Add contact' }));
-    fill('Bob', 'bob@x');
+    fill('Bob', 'bob-x');
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await screen.findByRole('button', { name: 'Call Bob' });
-    expect(store.getState().contacts.map((c) => c.address)).toEqual(['ann@x', 'bob@x']);
+    expect(store.getState().contacts.map((c) => c.participantId)).toEqual(['ann-x', 'bob-x']);
   });
 
-  it('shows a validation message for an empty name or address (19.5)', async () => {
+  it('shows a validation message for an empty name or Participant ID (19.5)', async () => {
     const { store } = await setup();
     fireEvent.click(screen.getByRole('button', { name: 'Add contact' }));
-    fill('', 'bob@x');
+    fill('', 'bob-x');
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Name is required')).toBeTruthy();
     expect(store.getState().contacts).toHaveLength(1);
   });
 
-  it('shows a duplicate message for an existing address (19.6)', async () => {
+  it('shows a duplicate message for an existing Participant ID (19.6)', async () => {
     const { store } = await setup();
     fireEvent.click(screen.getByRole('button', { name: 'Add contact' }));
-    fill('Other', 'ann@x');
+    fill('Other', 'ann-x');
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect(await screen.findByText('A contact with this address already exists')).toBeTruthy();
+    expect(await screen.findByText('A contact with this Participant ID already exists')).toBeTruthy();
     expect(store.getState().contacts).toHaveLength(1);
   });
 
   it('edits and deletes (19.2)', async () => {
     const { store } = await setup();
     fireEvent.click(screen.getByRole('button', { name: 'Edit Ann' }));
-    fill('Ann B', 'ann@x');
+    fill('Ann B', 'ann-x');
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await screen.findByRole('button', { name: 'Call Ann B' });
     fireEvent.click(screen.getByRole('button', { name: 'Delete Ann B' }));
@@ -301,7 +301,7 @@ describe('PhoneBookPanel', () => {
   });
   it('lists names only and keeps the reference-dialog controls disabled with a reason', async () => {
     await setup();
-    expect(screen.queryByText('ann@x')).toBeNull();
+    expect(screen.queryByText('ann-x')).toBeNull();
     for (const name of ['Directory Services', 'Help']) {
       const b = screen.getByRole('button', { name });
       expect((b as HTMLButtonElement).disabled).toBe(true);
@@ -320,7 +320,7 @@ describe('PhoneBookPanel', () => {
   it('lists only the demo entries from an in-memory source and writes nothing to IndexedDB (30.6)', async () => {
     const open = vi.fn();
     vi.stubGlobal('indexedDB', { open });
-    const store = createPhoneBookStore(createDemoPhoneBook([{ name: 'Demo Dana', address: 'demo-dana' }]));
+    const store = createPhoneBookStore(createDemoPhoneBook([{ name: 'Demo Dana', participantId: 'demo-dana' }]));
     render(<PhoneBookPanel store={store} onCall={() => {}} />);
     await screen.findByRole('option', { name: 'Demo Dana' });
     fireEvent.click(screen.getByRole('button', { name: 'Add contact' }));

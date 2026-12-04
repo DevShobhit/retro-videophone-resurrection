@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
-import { filterChat, statusStrips, looksLikeIp, participantRows, windowTitle } from '@rvr/core/desktop';
+import { filterChat, parsePeerId, statusStrips, looksLikeIp, participantRows, windowTitle } from '@rvr/core/desktop';
 import { FakeClock } from '@rvr/core/clock';
 import { PROBE_INTERVAL_MS } from '@rvr/core/restoration-controller';
 import fc from 'fast-check';
@@ -171,6 +171,9 @@ describe('fake restored view', () => {
 });
 
 describe('demo phone book', () => {
+  it('seeds only valid Participant IDs', () => {
+    for (const c of buildDemoData().phoneBook) expect(parsePeerId(c.participantId)).toBe(c.participantId);
+  });
   it('works in memory and never opens IndexedDB', async () => {
     const open = vi.spyOn(indexedDB, 'open');
     const book = createDemoPhoneBook(buildDemoData().phoneBook);

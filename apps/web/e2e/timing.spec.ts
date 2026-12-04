@@ -15,7 +15,7 @@ async function establishCall(browser: Browser) {
   await chooseMenuItem(caller.page, 'File', 'Phone Book...');
   await caller.page.getByRole('button', { name: 'Add contact' }).click();
   await caller.page.getByLabel('Name').fill(PEER_NAME);
-  await caller.page.getByLabel('Address').fill(callee.id);
+  await caller.page.getByLabel('Participant ID').fill(callee.id);
   await caller.page.getByRole('button', { name: 'Save' }).click();
   await caller.page.getByRole('button', { name: `Call ${PEER_NAME}` }).click();
   await callee.page.getByRole('alertdialog').getByRole('button', { name: 'Accept' }).click();

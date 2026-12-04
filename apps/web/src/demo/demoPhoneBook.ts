@@ -7,7 +7,7 @@ export type PhoneBookSource = PhoneBook;
 /** In-memory Phone Book. It imports no storage code and never opens IndexedDB (Requirement 30.6). */
 export function createDemoPhoneBook(seedContacts: readonly Contact[]): PhoneBookSource {
   let book: Contact[] = seedContacts.map((c) => ({ ...c }));
-  const missed: Array<{ address: string; at: number }> = [];
+  const missed: Array<{ participantId: string; at: number }> = [];
   return {
     async load() {
       return book;
@@ -29,8 +29,8 @@ export function createDemoPhoneBook(seedContacts: readonly Contact[]): PhoneBook
       return book;
     },
     findByParticipantId: (participantId) => book.find((x) => x.participantId === participantId),
-    async recordMissedCall(address, at = 0) {
-      missed.push({ address, at });
+    async recordMissedCall(participantId, at = 0) {
+      missed.push({ participantId, at });
     },
   };
 }

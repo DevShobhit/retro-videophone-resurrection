@@ -387,6 +387,8 @@ export function App(props: AppProps): ReactElement {
             }}
             onAction={(id) => dispatchMenuAction(id, {
                 hangUp,
+                useVideoFile: () => void active?.useVideoFile(),
+                useCamera: () => void active?.useCamera(),
                 hasSession: () => callState !== 'None',
                 onlyParticipantId: () => participants[0] ?? null,
               })}

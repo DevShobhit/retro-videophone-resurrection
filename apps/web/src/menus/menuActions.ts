@@ -15,6 +15,8 @@ import {
   ACTION_HIDE_SHOW,
   ACTION_MATCHED_FRAME,
   ACTION_THEME_TOGGLE,
+  ACTION_USE_CAMERA,
+  ACTION_USE_VIDEO_FILE,
   VIEW_MODE_ITEMS,
   openAction,
   toggleAction,
@@ -28,6 +30,10 @@ export interface MenuContext {
   hasSession?: () => boolean;
   /** Id of the only participant, used when none is selected. Omitted means no fallback. */
   onlyParticipantId?: () => string | null;
+  /** Opens the file picker and uses the chosen video file as the Local_Source (Edit menu). */
+  useVideoFile?: () => void;
+  /** Switches the Local_Source back to the camera and microphone (Edit menu). */
+  useCamera?: () => void;
 }
 export type MenuHandler = (ctx: MenuContext) => void;
 /** Windows opened from File, Edit and Conference. */
@@ -66,6 +72,8 @@ export const menuActions: Readonly<Record<string, MenuHandler>> = {
     const s = useSettingsStore.getState();
     s.setTheme(s.theme === 'classic' ? 'halloween' : 'classic');
   },
+  [ACTION_USE_VIDEO_FILE]: (ctx) => ctx.useVideoFile?.(),
+  [ACTION_USE_CAMERA]: (ctx) => ctx.useCamera?.(),
   [ACTION_HIDE_SHOW]: (ctx) => {
     if (ctx.hasSession?.() === false) return;
     const id = participantSelectionStore.getState().selected ?? ctx.onlyParticipantId?.() ?? null;

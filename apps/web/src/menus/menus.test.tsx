@@ -241,3 +241,17 @@ describe('Demo label and Demo Mode item', () => {
     expect(demo.checked).toBe(true);
   });
 });
+
+describe('Edit menu source items', () => {
+  it('enables both items outside Demo Mode', () => {
+    expect(find(base, 'edit', 'edit.useFile').label).toBe('Use Video File...');
+    expect(find(base, 'edit', 'edit.useFile').enabled).toBe(true);
+    expect(find(base, 'edit', 'edit.useCamera').label).toBe('Use Camera and Microphone');
+    expect(find(base, 'edit', 'edit.useCamera').enabled).toBe(true);
+  });
+  it('disables Use Video File in Demo Mode with a description', () => {
+    const item = find({ ...base, demo: true }, 'edit', 'edit.useFile');
+    expect(item.enabled).toBe(false);
+    expect(item.description).toBe('Not available in Demo Mode');
+  });
+});

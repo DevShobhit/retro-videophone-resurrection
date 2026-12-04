@@ -10,7 +10,7 @@ export async function openParticipant(browser: Browser, label = 'page') {
   page.on('pageerror', (e) => console.log(`[${label}] pageerror: ${e.message}`));
   await page.goto('/');
   await expect(page.getByRole('status', { name: 'Signaling status' })).toHaveText('Online');
-  // The own peer id is only exposed in the screen-reader status header; the UI has no visible field for it.
+  // The own Participant ID is only exposed in the screen-reader status header; the UI has no visible field for it.
   const id = (await page.locator('header[aria-label="Status"] strong').innerText()).trim();
   return { context, page, id };
 }

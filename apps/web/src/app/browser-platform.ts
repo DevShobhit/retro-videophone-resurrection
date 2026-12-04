@@ -58,7 +58,7 @@ export function createBrowserPlatform(env: ViteEnv, clock: Clock): MediaPlatform
           handlers.onLevel(lastInput, lastOutput);
         },
       });
-      const source = ctx.createMediaStreamSource(stream);
+      let source = ctx.createMediaStreamSource(stream);
       const micGain = ctx.createGain();
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 1024;
@@ -83,6 +83,12 @@ export function createBrowserPlatform(env: ViteEnv, clock: Clock): MediaPlatform
         setVolume: (g) => node.setVolume(g),
         setMicGain(g) {
           micGain.gain.value = g;
+        },
+        refresh(next) {
+          if (closed) return;
+          source.disconnect();
+          source = ctx.createMediaStreamSource(next);
+          source.connect(micGain);
         },
         playRestored(clip) {
           const buffer = ctx.createBuffer(1, clip.samples.length, clip.sampleRate);

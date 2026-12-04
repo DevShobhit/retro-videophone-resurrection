@@ -57,6 +57,8 @@ export interface AudioHandle {
   setVolume(gain: number): void;
   /** Linear gain applied to the microphone before the LPC-10 encoder. */
   setMicGain(gain: number): void;
+  /** Swaps the capture stream feeding the mic gain, analyser and encoder; mute, gain and PTT stay wired. */
+  refresh(stream: MediaStream): void;
   /** Plays an in-budget restored clip. */
   playRestored(clip: AudioClip): void;
   close(): void;

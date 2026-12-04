@@ -133,7 +133,7 @@ const CASCADE_SIZES = {
   phonebook: { width: 260, height: 300 },
   picture: { width: 240, height: 180 },
   transmission: { width: 240, height: 160 },
-  local: { width: 200, height: 180 },
+  local: { width: 200, height: 280 },
   whiteboard: { width: 400, height: 300 },
   clipinfo: { width: 360, height: 320 },
 } as const;

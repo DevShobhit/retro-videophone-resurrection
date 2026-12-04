@@ -2,7 +2,7 @@
 
 ## Overview
 
-This feature changes six areas of the Videophone_App, plus two cross-cutting refinements (Decision 7: Participant ID wording; Decision 8: Text_Button padding): a Video_File_Source joins the Camera_Source as a Local_Source, the Remote_Window exists only for the duration of a call, a caller can hide and show a remote participant's video from the Participant_List, the Lurkers controls are removed, the Phone_Book is simplified to Name and Participant_ID, and the Halloween_Theme gets its own Sprite artwork. It extends `.kiro/specs/retro-videophone-resurrection` (Properties 1–67) and `.kiro/specs/server-security-hardening` (Properties 68–80); this design's properties are numbered from 81 (81–98).
+This feature changes six areas of the Videophone_App, plus two cross-cutting refinements (Decision 7: Participant ID wording; Decision 8: Text_Button padding): a Video_File_Source joins the Camera_Source as a Local_Source, the Remote_Window exists only for the duration of a call, a caller can hide and show a remote participant's video from the Participant_List, the Lurkers controls are removed, the Phone_Book is simplified to Name and Participant_ID, and the Halloween_Theme gets its own Sprite artwork. It extends `.kiro/specs/retro-videophone-resurrection` (Properties 1–67) and `.kiro/specs/server-security-hardening` (Properties 68–80); this design's properties are numbered from 81 (81–99).
 
 The feature touches:
 
@@ -336,13 +336,63 @@ channels.video.onmessage = (ev) => {
 };
 ```
 
-`deps.isHidden` is a new optional `() => boolean` field of `CallMediaDeps`, supplied by `compose.ts` as `() => hiddenStore.getState().isHidden(call.peerId)`. This is the mechanism behind Requirement 3.7 ("stop decoding and rendering") without touching the wire protocol or the peer's own sending rate (the peer keeps sending; only the receiver discards undecoded bytes, which is strictly cheaper than decoding and discarding the frame, and avoids a new signaling message that would complicate the v1 two-party assumption).
+`deps.isHidden` is a new optional `() => boolean` field of `CallMediaDeps`, supplied by `compose.ts` as `() => hiddenStore.getState().isHidden(call.peerId)`. This is the mechanism behind Requirement 3.7 ("stop decoding and rendering") without touching the peer's own sending rate (the peer keeps sending; only the receiver discards undecoded bytes, which is strictly cheaper than decoding and discarding the frame). Skipping deltas leaves the VP8 decoder without its reference frame, so showing the participant again needs a keyframe; see "Keyframe request on Show" below.
 
 Audio is untouched by `isHidden` (Requirement 3.8): `channels.audio.onmessage` has no such gate, so `audio?.pushFrame(frame)` and `feedAudio(frame)` keep running, and the Participant_List's existing per-row audio indicator (`transmittingAudio`, already wired from existing speaking-detection — unchanged by this spec) keeps working while hidden.
 
 ### View_Mode change while hidden (Requirement 3.15)
 
 `applyViewMode` reads `hiddenStore` (Decision 2) and keeps `remote` and `restored` closed while the participant is hidden, so Side_By_Side or Restored_Only never reopens a hidden Remote_Window and never un-hides the participant. The saved View_Mode is stored as usual and takes effect when the participant is shown again: the `hiddenStore` subscription calls `openRemoteWindow()` and then `applyViewMode(settings.viewMode)`. Hiding the only participant (v1, two-party) stays as specified: the Participant_List shows "Visible Users (0)" and "Hidden Users (1)".
+
+### Keyframe request on Show (Requirement 3.17)
+
+`frame-codec.ts` emits a VP8 keyframe only at stream start and when the settings change (`encoder.encode(frame, { keyFrame: changed })`). While a participant is hidden, `call-media.ts` drops every video message undecoded, so the decoder's reference frame goes stale. Without a keyframe on Show, the first deltas would decode against a reference the decoder never saw and the picture would stay corrupt until the far end changes a setting. On Show the app therefore (a) makes its own decoder wait for a keyframe, as it already does at stream start, and (b) asks the far end for one.
+
+**Codec additions** (`apps/web/src/video/frame-codec.ts`, `FrameCodec` interface):
+
+```typescript
+export interface FrameCodec {
+  // ...existing members
+  /** Encoder side: the next encode() emits a keyframe. No-op for the JPEG pipeline (every JPEG is a key). */
+  requestKeyFrame(): void;
+  /** Decoder side: drop deltas until a keyframe arrives (sets decoderNeedsKey). No-op for JPEG. */
+  expectKeyFrame(): void;
+}
+```
+
+`WebCodecsPipeline` gets a `keyRequested` flag. `encode` calls `encoder.encode(frame, { keyFrame: changed || this.keyRequested })` and clears the flag after the call, so one request yields exactly one keyframe and later frames are deltas again. `expectKeyFrame()` sets the existing `decoderNeedsKey = true`; the existing check in `decode` (`if (this.decoderNeedsKey && !h.key) throw ...`) then drops deltas, and `call-media.ts` already swallows that rejection. No renegotiation happens, and no bandwidth is spent beyond the one keyframe.
+
+**Message shape.** The request travels on the existing reliable, ordered `chat` data channel (id 3), because the video channel is unordered with `maxRetransmits: 0`, where the request could be lost, and the chat channel already carries JSON text messages. It is a JSON text message with a fixed shape and no user data:
+
+```typescript
+// apps/web/src/app/call-media.ts
+export const KEYFRAME_REQUEST = JSON.stringify({ type: 'keyframe-request' });
+const KeyframeRequestSchema = z.object({ type: z.literal('keyframe-request') }).strict();
+```
+
+**Receiver (the far end).** `channels.chat.onmessage` already parses JSON text. Before `WireChatSchema` it tests `KeyframeRequestSchema.safeParse(json)`. On a match it calls `codec.requestKeyFrame()` and returns, so the message never reaches `useChatStore`. Calling it twice before the next encode still yields one keyframe (the flag is idempotent), which bounds the cost of a misbehaving peer to one keyframe per encoded frame. An older client fails `WireChatSchema` (no `id`, `sender`, `text`) and drops the message silently.
+
+**Sender (the viewer).** `CallMediaDeps` gains an optional `subscribeHidden?: (listener: (hidden: boolean) => void) => () => void`. `compose.ts` supplies it from `hiddenStore.subscribe`, reporting `isHidden(call.peerId)` each time that value changes. On a hidden-to-shown transition `call-media.ts` runs:
+
+```typescript
+const onShown = (): void => {
+  codec.expectKeyFrame(); // always: deltas are dropped until a keyframe decodes
+  const now = clock.now();
+  const ch = channels.chat;
+  if (ch.readyState !== 'open') return;
+  if (outstandingSince !== null && now - outstandingSince < KEYFRAME_REQUEST_TIMEOUT_MS) return;
+  ch.send(KEYFRAME_REQUEST);
+  outstandingSince = now;
+};
+```
+
+`KEYFRAME_REQUEST_TIMEOUT_MS = 2000`. `outstandingSince` is `null` when no request is outstanding. In the `channels.video.onmessage` decode path, `outstandingSince` is reset to `null` after a frame whose header has the key flag (`readHeader(bytes).header.key`) has been decoded and drawn. A new request is therefore sent only when none is outstanding, a keyframe has arrived since the last one, or 2 s have passed. Repeated Show/Hide toggles inside the 2 s window send nothing more: the decoder is re-armed each time (no cost), and the one outstanding request already makes the far end emit a keyframe on its next frame. If the chat channel is not open, nothing is sent and `outstandingSince` stays unchanged.
+
+**Timing and interaction with `decoderNeedsKey`.** The far end encodes the keyframe on its next frame, so the picture returns within one frame interval of the far end's `fps`, at most 1 s at the 1 fps minimum, plus the channel round trip. Between Show and that keyframe, deltas are discarded by `decoderNeedsKey`, so a corrupt picture is never drawn. The Remote_Window opens immediately (Decision 2) and shows its last or empty content until the first keyframe is drawn. Capture, encoding and sending of the local authentic path are unchanged (Requirement 7.2).
+
+**Accepted limitation.** A far end that ignores the message (an older client) never sends the keyframe, and the decoder keeps waiting until that peer's next settings-change keyframe. No retry loop is added.
+
+**Demo Mode.** The demo runtime has no `call-media.ts`, no channels and no codec, so nothing is sent (Requirement 3.17).
 
 ### Participant_List changes
 
@@ -835,6 +885,8 @@ See Decision 6.
 | Phone_Book migration: a v1 `address` fails `parsePeerId` | Contact kept, shown, flagged `invalidId`; Call disabled until edited to a valid value (5.9) |
 | Phone_Book IndexedDB open fails (quota, blocked) | Existing `persistError` surface in `phoneBookStore.ts` unchanged; no new failure mode introduced by this spec |
 | Demo Mode on, Edit > "Use Video File..." activated | Item is disabled (`enabled: !state.demo`); no handler runs (1.17) |
+| Show while the chat channel is not open | Decoder re-armed with `expectKeyFrame()`; no request sent; the next settings-change keyframe recovers the picture (3.17) |
+| Far end ignores the keyframe request (older client) | Decoder keeps dropping deltas until that peer's next settings-change keyframe; accepted (3.17) |
 
 ## Testing Strategy
 
@@ -854,7 +906,7 @@ See Decision 6.
 
 *A property is a characteristic or behavior that should hold true across all valid executions of a system — essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
 
-This spec's properties are numbered 81–98, continuing immediately after the product spec's Properties 1–67 and the security-hardening spec's Properties 68–80, so the three specs share one global numbering. TypeScript property tests use `*.property.test.ts` in `apps/web`/`packages/core`, per `structure.md`'s naming convention.
+This spec's properties are numbered 81–99, continuing immediately after the product spec's Properties 1–67 and the security-hardening spec's Properties 68–80, so the three specs share one global numbering. TypeScript property tests use `*.property.test.ts` in `apps/web`/`packages/core`, per `structure.md`'s naming convention.
 
 ### Property 81: A missing audio track never blocks sending video from a Local_Source
 
@@ -981,3 +1033,8 @@ For any label width from 0 to 400 px and any minimum width from `{0, 35, 36, 38,
 
 **Validates: Requirements 10.2, 10.3, 10.4**
 Test files: `packages/core/src/buttonMetrics.property.test.ts` (metrics) and `apps/web/test/verify-button-css.test.ts` (CSS rule check)
+
+### Property 99: Showing a hidden participant never draws a delta before a keyframe and never floods keyframe requests
+For any sequence of events drawn from hide, show, incoming video message (key or delta), chat-channel open/close, and clock advances of 0 to 5000 ms, run through `call-media.ts` with a fake codec that models `decoderNeedsKey`: (a) after every show, no frame is passed to `onRemoteFrame` until a keyframe has been decoded, and every delta that arrives before it is discarded; (b) the number of `{"type":"keyframe-request"}` messages sent on the chat channel never exceeds one per outstanding period, that is, between two sent requests either a keyframe was decoded or at least 2000 ms passed; (c) no request is sent while the chat channel is not open; (d) for any number of received keyframe-request messages before the next `encode`, the fake encoder's next frame is a keyframe and the frame after it is a delta, and no request message reaches the chat store.
+**Validates: Requirements 3.9, 3.17**
+Test file: `apps/web/src/app/call-media-keyframe.property.test.ts`

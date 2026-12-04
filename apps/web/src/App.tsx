@@ -30,6 +30,7 @@ import { TransmissionPanel } from './panels/TransmissionPanel';
 import { RestoredVideoPanel } from './panels/RestoredVideoPanel';
 import { VideoPanel } from './panels/VideoPanel';
 import { useSettingsStore } from './stores/settingsStore';
+import { installRemoteWindowBridge } from './stores/remoteWindowBridge';
 import { installViewModeBridge } from './stores/viewModeBridge';
 import { useTalkStore } from './stores/talkStore';
 import { WhiteboardPanel } from './whiteboard/WhiteboardPanel';
@@ -222,6 +223,7 @@ function AppView({ runtime, phoneBookStore }: ViewProps): ReactElement {
   const selectedCameraId = useApp(runtime, (s) => s.selectedCameraId);
   const cameraError = useApp(runtime, (s) => s.cameraError);
   const peerName = useApp(runtime, (s) => s.peerName);
+  useEffect(() => installRemoteWindowBridge(runtime.store), [runtime]);
   return (
     <>
       <StatusBar runtime={runtime} />

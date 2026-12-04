@@ -89,11 +89,11 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - Pass `hiddenStore.hidden` to `participantRows`; replace local `selected` state with `participantSelectionStore`; keep the audio indicator for hidden rows.
     - Update the panel's CSS for the focus indicator; add unit tests for keyboard activation and accessible names.
     - _Requirements: 3.1, 3.4, 3.5, 3.6, 3.8, 3.12, 3.13_
-  - [~] 3.4 Gate the remote window and redirect its close box in `apps/web/src/app/App.tsx`, `apps/web/src/windows/WindowHost.tsx`, `apps/web/src/windows/RndWindow.tsx`
+  - [x] 3.4 Gate the remote window and redirect its close box in `apps/web/src/app/App.tsx`, `apps/web/src/windows/WindowHost.tsx`, `apps/web/src/windows/RndWindow.tsx`
     - `RemoteVideoWindow` renders `VideoPanel` with `stream={null}` and `frame={null}` while hidden.
     - `WindowHost` takes `onRemoteClose`; `AppView` wires it to `hiddenStore.hide(participants[0])`; `RndWindow` accepts an `onClose` override that replaces `close(id)`.
     - _Requirements: 2.10, 3.7, 3.11, 3.14_
-  - [~] 3.5 Add the Hide_Show_Item in `apps/web/src/menus/menuModel.ts`, `apps/web/src/menus/menuActions.ts`, `apps/web/src/menus/MenuBar.tsx`
+  - [x] 3.5 Add the Hide_Show_Item in `apps/web/src/menus/menuModel.ts`, `apps/web/src/menus/menuActions.ts`, `apps/web/src/menus/MenuBar.tsx`
     - `MenuState.selectedParticipantHidden: boolean | null`; Participants menu item `part.hideShow` labelled "Hide Video" / "Show Video", disabled with "Select a participant first" when null.
     - `ACTION_HIDE_SHOW` toggles the selected id in `hiddenStore`; `MenuBar` supplies the state from the two stores.
     - Add menu unit tests.
@@ -166,7 +166,7 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - `LocalSource`, `LocalSourceError`, `LocalSourceDeps`, `chooseVideoFile()`, `createVideoFileSource(file, deps)` following `clipSource.ts`: object URL only, hidden muted looping `<video>`, canvas `captureStream()` with `imageSmoothingEnabled = false`, audio from the element's `captureStream()`, silence fallback when no audio track.
     - Map errors to `unplayable`, `no-video`, `no-audio`, and call `deps.onPlaybackFailed()` on later failure; `close()` revokes the URL and stops tracks.
     - _Requirements: 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.12, 1.13, 1.14, 1.15_
-  - [~] 6.3 Add `refreshAudioSource(stream)` to `apps/web/src/app/call-media.ts`
+  - [x] 6.3 Add `refreshAudioSource(stream)` to `apps/web/src/app/call-media.ts`
     - Calls `audio?.refresh(stream)`; do not recreate `capture` or `audio`.
     - _Requirements: 1.10, 1.16_
   - [~] 6.4 Wire the Local_Source switching into `apps/web/src/app/compose.ts` and `apps/web/src/app/demoAppRuntime.ts`

@@ -98,7 +98,7 @@ describe('Demo Mode toggle in App', () => {
     act(() => dialogStore.getState().openConnect());
     fireEvent.change(screen.getByRole('textbox', { name: /peer id/i }), { target: { value: 'carol' } });
     fireEvent.keyDown(screen.getByRole('textbox', { name: /peer id/i }), { key: 'Enter' });
-    expect(runtime.startCall).toHaveBeenCalledWith({ name: 'carol', address: 'carol' });
+    expect(runtime.startCall).toHaveBeenCalledWith({ name: 'carol', participantId: 'carol' });
   });
   it('in Demo Mode Connect starts the simulated call without the real runtime', async () => {
     const { runtime } = stubRuntime();

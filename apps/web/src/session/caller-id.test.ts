@@ -32,7 +32,7 @@ function setup(contacts: Contact[] = []) {
     clock,
     signaling: { send: (m) => sent.push(m) },
     phoneBook: {
-      findByAddress: (a) => contacts.find((c) => c.address === a),
+      findByParticipantId: (a) => contacts.find((c) => c.participantId === a),
       recordMissedCall: (address, at) => {
         missed.push({ address, at });
         return Promise.resolve();
@@ -55,7 +55,7 @@ function setup(contacts: Contact[] = []) {
 
 describe('caller id', () => {
   it('shows the alert immediately with the phone book name and plays the sound', () => {
-    const t = setup([{ name: 'Alice B', address: 'alice' }]);
+    const t = setup([{ name: 'Alice B', participantId: 'alice' }]);
     const alert = t.callerId.onIncomingOffer(offer('alice', 'announced'));
     expect(t.shown).toEqual([{ name: 'Alice B', at: 0 }]);
     expect(t.sounds()).toBe(1);
@@ -126,7 +126,7 @@ describe('caller id', () => {
         fc.string({ minLength: 1 }),
         fc.boolean(),
         (address, bookName, announced, inBook) => {
-          const book = { findByAddress: () => (inBook ? { name: bookName, address } : undefined) };
+          const book = { findByParticipantId: () => (inBook ? { name: bookName, participantId: address } : undefined) };
           expect(resolveDisplayName(address, announced, book)).toBe(inBook ? bookName : announced);
         },
       ),

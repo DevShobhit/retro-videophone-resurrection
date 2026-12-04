@@ -24,7 +24,7 @@ import {
 const allStrings = (d: ReturnType<typeof buildDemoData>): string[] => [
   ...d.participants.flatMap((p) => [p.id, p.displayName ?? '']),
   ...d.chat.flatMap((m) => [m.sender, m.text]),
-  ...d.phoneBook.flatMap((c) => [c.name, c.address]),
+  ...d.phoneBook.flatMap((c) => [c.name, c.participantId]),
 ];
 
 describe('seed and demo data', () => {
@@ -175,9 +175,9 @@ describe('demo phone book', () => {
     const open = vi.spyOn(indexedDB, 'open');
     const book = createDemoPhoneBook(buildDemoData().phoneBook);
     expect((await book.load()).length).toBe(3);
-    expect((await book.add({ name: 'Demo Caller 9', address: 'demo-9' })).ok).toBe(true);
-    expect((await book.add({ name: 'Demo Caller 9', address: 'demo-9' })).ok).toBe(false);
-    expect((await book.edit('demo-9', { name: 'Demo Caller 9b', address: 'demo-9' })).ok).toBe(true);
+    expect((await book.add({ name: 'Demo Caller 9', participantId: 'demo-9' })).ok).toBe(true);
+    expect((await book.add({ name: 'Demo Caller 9', participantId: 'demo-9' })).ok).toBe(false);
+    expect((await book.edit('demo-9', { name: 'Demo Caller 9b', participantId: 'demo-9' })).ok).toBe(true);
     expect((await book.remove('demo-9')).length).toBe(3);
     await book.recordMissedCall('demo-2');
     expect(open).not.toHaveBeenCalled();
@@ -238,7 +238,7 @@ describe('Demo Mode makes no network requests', () => {
     rt.signaling.send({} as never);
     await rt.media.getLocalStream();
     await rt.phoneBook.load();
-    await rt.phoneBook.add({ name: 'Demo Caller 7', address: 'demo-7' });
+    await rt.phoneBook.add({ name: 'Demo Caller 7', participantId: 'demo-7' });
     rt.demoParts!.clock.advance(60_000);
     await Promise.resolve();
     rt.dispose();

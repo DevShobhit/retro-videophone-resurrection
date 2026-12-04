@@ -48,7 +48,7 @@ export interface CallerIdDeps {
   selfId: string;
   signaling: CallerIdSignaling;
   clock: Clock;
-  phoneBook: Pick<PhoneBook, 'findByAddress' | 'recordMissedCall'>;
+  phoneBook: Pick<PhoneBook, 'findByParticipantId' | 'recordMissedCall'>;
   ui: CallerIdUi;
   audio: CallerIdAudio;
   answerer: CallerIdAnswerer;
@@ -66,9 +66,9 @@ export interface CallerId {
 export function resolveDisplayName(
   address: string,
   announcedName: string | null | undefined,
-  phoneBook: Pick<PhoneBook, 'findByAddress'>,
+  phoneBook: Pick<PhoneBook, 'findByParticipantId'>,
 ): string {
-  const entry = phoneBook.findByAddress(address);
+  const entry = phoneBook.findByParticipantId(address);
   if (entry !== undefined) return entry.name;
   return announcedName !== undefined && announcedName !== null && announcedName !== ''
     ? announcedName

@@ -7,7 +7,7 @@ import '../styles/mac-controls.css';
 export const CONNECT_ERROR = 'Enter a valid peer id: 1 to 64 letters, digits, dots, colons, dashes or underscores.';
 export interface ConnectDialogProps {
   /** Starts the call. Same path as the Phone Book call action. */
-  onConnect(contact: { name: string; address: string }): void;
+  onConnect(contact: { name: string; participantId: string }): void;
 }
 /** Mac modal "Connect": peer id field, default Connect button and Cancel (File > Connect...). */
 export function ConnectDialog(props: ConnectDialogProps): ReactElement | null {
@@ -29,7 +29,7 @@ function ConnectForm({ onConnect }: ConnectDialogProps): ReactElement {
       return;
     }
     close();
-    onConnect({ name: id, address: id });
+    onConnect({ name: id, participantId: id });
   };
   return (
     <MacModalDialog

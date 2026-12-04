@@ -74,7 +74,7 @@ export function createDemoAppRuntime(demo: Runtime): AppRuntime {
     stop: () => undefined,
     // Connect and the Phone Book Call action start a simulated call that is already Active.
     async startCall(contact) {
-      store.setState({ callState: 'Active', peerName: contact.name, participants: [contact.address] });
+      store.setState({ callState: 'Active', peerName: contact.name, participants: [contact.participantId] });
     },
     hangUp: () => store.setState({ callState: 'None', peerName: null, participants: [] }),
     transmitChat: () => true,

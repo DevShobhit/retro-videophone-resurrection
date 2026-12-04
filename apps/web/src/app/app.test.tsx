@@ -255,7 +255,7 @@ describe('Videophone_App wiring', () => {
   it('sends an OFFER addressed to the contact when a call starts', async () => {
     await mount();
     await act(async () => {
-      await h.runtime.startCall({ name: 'Carol', address: 'carol' });
+      await h.runtime.startCall({ name: 'Carol', participantId: 'carol' });
     });
     const sent = h.socket.sent.find((m) => m.type === 'OFFER');
     expect(sent).toMatchObject({ sessionId: 'sess-1', fromParticipant: 'bob', toParticipant: 'carol' });

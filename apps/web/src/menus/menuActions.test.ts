@@ -86,6 +86,7 @@ describe('menuActions', () => {
     expect(useLayoutStore.getState().open).toContain('audio');
   });
   it('view modes set the settings and the window set in one step', () => {
+    useLayoutStore.getState().openRemoteWindow();
     useSettingsStore.getState().setRestorationEnabled(true);
     const ctx = { hangUp: vi.fn() };
     dispatchMenuAction(viewModeAction('Side_By_Side'), ctx);

@@ -101,9 +101,7 @@ for (const vp of VIEWPORTS) {
       }
     });
 
-    // Known app bug (Requirement 2.3): layoutStore.closeRemoteWindow resets View_Mode to Authentic_Only, the
-    // view-mode bridge then calls applyViewMode, and windowsForViewMode always re-adds 'remote'.
-    test.fixme('after Hang Up from Side By Side the remote and restored windows close', async ({ page }) => {
+    test('after Hang Up from Side By Side the remote and restored windows close', async ({ page }) => {
       await openRestored(page);
       await afterHangUp(page);
       await expect(win(page, 'remote')).toBeHidden();

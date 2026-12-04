@@ -221,19 +221,19 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
 - [~] 8. Checkpoint - Phone book, video file and sprites
   - Ensure all tests pass (`pnpm test`, `pnpm typecheck`, `pnpm lint`), ask the user if questions arise.
 
-- [ ] 9. Participant ID wording
+- [x] 9. Participant ID wording
   - [x] 9.1 Rename the user-facing term in `apps/web/src/dialogs/ConnectDialog.tsx`, `apps/web/src/App.tsx`, and every other visible string, and update the unit tests
     - `ConnectDialog.tsx`: label "Participant ID of the other person:"; `CONNECT_ERROR` becomes "Enter a valid Participant ID: 1 to 64 letters, digits, dots, colons, dashes or underscores."; comments use the new term.
     - `App.tsx` status header: "Your Participant ID:" followed by `selfId`.
     - Search `apps/web/src` (non-test files) for "peer id", "Peer id", "address", "Address" in JSX text, string literals, `aria-label`, `aria-description`, and `title`; replace each user-facing hit and leave internal identifiers (`parsePeerId`, `peerId`) and IP-address statements unchanged.
     - Update `apps/web/src/dialogs/connect.test.tsx`, `apps/web/src/demo/demo-network.test.tsx`, and `apps/web/src/app/app-demo-toggle.test.tsx` (matcher `/peer id/i` becomes `/participant id/i`); add a unit test for the label, the error message, and the "Your Participant ID:" status text.
     - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.5_
-  - [-] 9.2 Update the Playwright files and add the wording check
+  - [x] 9.2 Update the Playwright files and add the wording check
     - `apps/web/e2e/call.spec.ts` and `apps/web/e2e/session.ts`: comments and any matcher use "Participant ID"; `session.ts` keeps reading the own id from `header[aria-label="Status"] strong`.
     - Add `apps/web/test/verify-participant-id-wording.test.ts` (same shape as `verify-no-secrets.test.ts`) failing when a non-comment, non-test file under `apps/web/src` has a string literal or JSX text matching `/\bpeer id\b|\byour address\b/i`.
     - _Requirements: 9.3, 9.5_
 
-- [ ] 10. Text_Button padding
+- [x] 10. Text_Button padding
   - [x] 10.1 Add the shared padding rule and tokens
     - `packages/core/src/theme.ts`: add `buttonPadX: 2`, `buttonPadY: 1`, `buttonMinHeight: 13` (and `buttonLineHeight: 11`) to `THEME_METRICS`; regenerate `apps/web/src/styles/theme.generated.css` with `scripts/gen-theme-css.ts`. Create `packages/core/src/buttonMetrics.ts` with `textButtonBox(labelWidth, minWidth)`.
     - `apps/web/src/styles/mac-controls.css`: one shared rule for `.rvr-button` and `.rvr-tab` (padding `1px 2px`, `min-height: 13px`, `height: auto`, `line-height: 11px`); `.rvr-button-filter` / `-reset` / `-config` become `min-width` 35 / 36 / 38 px; add `.rvr-button-label`; the pressed shift is `translate(1px, 1px)` on the label and the unwrapped-text padding rule is deleted.
@@ -243,7 +243,7 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - Search `apps/web/src` for `rvr-button` and `rvr-tab` and wrap the text of each Text_Button: `AudioPanel.tsx`, `TalkPanel.tsx`, `PhoneBookPanel.tsx`, `PicturePanel.tsx`, `MacFields.tsx`, `ConnectDialog.tsx`, `ReflectorDialog.tsx`, and the secondary panels; leave icon-only buttons, menu items, and the Video_Cell unchanged. Accessible names stay identical.
     - Update component unit tests that match button text by `textContent` of the button.
     - _Requirements: 10.1, 10.4, 10.5_
-  - [~] 10.3 Add the geometry test `apps/web/e2e/button-padding.spec.ts`
+  - [x] 10.3 Add the geometry test `apps/web/e2e/button-padding.spec.ts`
     - For both themes at 1280x800 and 640x400 in Demo Mode, open every window and dialog with text buttons (Phone Book, Picture Adjust, Transmission, Local, Demo Clip Info, Connect, Reflector Message). For every visible `.rvr-button` and `.rvr-tab`: assert a `.rvr-button-label` exists when it has text; assert the label rect keeps at least 2 px from the left and right Inner_Edge and 1 px from the top and bottom Inner_Edge (border widths read with `getComputedStyle`); assert the button lies inside its window; assert the Filter, Reset, and Config minimum widths (35, 36, 38 px).
     - Add a pressed-state test: `page.mouse.down` on a button and assert the label stays inside the Inner_Edge and the button size is unchanged.
     - If the assertion fails because a label does not fit (for example "Push to Talk" in 96 px), fix the CSS in 10.1; widen the Audio window only as a last resort and then update `defaultMacLayout()`, `.kiro/steering/ui.md`, and the Audio rect checks in `apps/web/e2e/ui-layout.spec.ts`.
@@ -253,8 +253,8 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - Test files: `packages/core/src/buttonMetrics.property.test.ts` (metrics) and `apps/web/test/verify-button-css.test.ts` (no fixed `width`/`height` and no padding below 1 px / 2 px on a Text_Button rule)
     - **Validates: Requirements 10.2, 10.3, 10.4**
 
-- [ ] 11. Update the UI rules
-  - [~] 11.1 Edit `.kiro/steering/ui.md`
+- [x] 11. Update the UI rules
+  - [x] 11.1 Edit `.kiro/steering/ui.md`
     - State: four windows at start and the Remote_Window opening on connect and closing on call end at `306,36,162,186`; Edit items "Use Video File..." and "Use Camera and Microphone"; Participants "Hide Video" / "Show Video"; groups Visible Users and Hidden Users with no Lurkers group; Audio panel with PTT tab and no Lurkers tab or ">"; Phone Book fields Name and Participant ID; Halloween differs in "tokens and sprite artwork, never geometry" with the 4.5:1 and 2 px focus rules kept.
     - Remove the superseded statements ("Five windows open by default", "Hidden Users and Lurkers = 0 in v1", Lurkers disabled, Phone Book field list, "changes tokens only").
     - Wording: replace "peer id" with "Participant ID" in the Connect dialog rule (line 78) and in decision 5 (line 26); supersedes the "peer id" phrases.
@@ -281,10 +281,10 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
   - [x] 12.5 Extend `apps/web/e2e/ui-visual.spec.ts`
     - Add baselines for the post-hang-up four-window desktop in both themes at both existing viewports, a Halloween Sprite screenshot in Demo Mode, and the simplified Phone Book (Name and Participant ID); assert the Phone Book shows the "Participant ID" label and no Conference ID, Password, Send Video or Receive Video; assert geometry is identical in both themes; the existing baselines that contain buttons change because the buttons grow.
     - _Requirements: 4.4, 5.1, 5.2, 5.13, 6.7, 6.11, 10.6_
-  - [~] 12.6 Regenerate baselines with Playwright
+  - [x] 12.6 Regenerate baselines with Playwright
     - Run `pnpm --filter @rvr/web exec playwright test ui-visual --update-snapshots` to write `apps/web/e2e/__screenshots__/` for both themes; never edit an image by hand. Run it after 10.2 and 10.3 so that the baselines show the padded buttons.
     - _Requirements: 6.11, 7.6, 10.6_
-  - [~] 12.7 Prove baseline stability
+  - [-] 12.7 Prove baseline stability
     - Run `pnpm --filter @rvr/web exec playwright test` five consecutive times without `--update-snapshots`; all five runs must pass. If any run differs, fix the nondeterminism (fonts, animation, demo data) and regenerate.
     - _Requirements: 7.5, 7.6_
 

@@ -21,6 +21,7 @@ import type { ViewMode } from '@rvr/core/types';
 import { create } from 'zustand';
 import { persist, type PersistStorage } from 'zustand/middleware';
 import { useDesktopStore } from '../desktop/desktopStore';
+import { hiddenStore } from '../stores/hiddenStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { currentArea } from './defaultLayout';
 
@@ -179,7 +180,8 @@ export const useLayoutStore = create<LayoutState>()(
         applyViewMode: (mode) =>
           set((s) => {
             const next = windowsForViewMode(mode, new Set(s.open));
-            const open = [...next.open];
+            const hidden = hiddenStore.getState().hidden.size > 0;
+            const open = [...next.open].filter((id) => !(hidden && (id === 'remote' || id === 'restored')));
             const remote = place('remote', {
               ...s.layout.remote,
               collapsed: next.collapsed.has('remote'),

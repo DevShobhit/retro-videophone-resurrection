@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clipStore } from '../stores/clipStore';
 import { dialogStore } from '../stores/dialogStore';
 import { demoStore } from '../stores/demoStore';
+import { hiddenStore } from '../stores/hiddenStore';
+import { participantSelectionStore } from '../stores/participantSelectionStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useLayoutStore } from '../windows/layoutStore';
 import { dispatchMenuAction, menuActions } from './menuActions';
@@ -125,5 +127,27 @@ describe('menuActions', () => {
   });
   it('ignores unknown action ids', () => {
     expect(() => dispatchMenuAction('nope', { hangUp: vi.fn() })).not.toThrow();
+  });
+});
+describe('part.hideShow', () => {
+  beforeEach(() => {
+    hiddenStore.getState().clear();
+    participantSelectionStore.setState({ selected: null });
+  });
+  it('toggles the selected participant, falling back to the only participant', () => {
+    const ctx = { hangUp: vi.fn(), onlyParticipantId: () => 'only' };
+    dispatchMenuAction('part.hideShow', ctx);
+    expect(hiddenStore.getState().isHidden('only')).toBe(true);
+    participantSelectionStore.setState({ selected: 'sel' });
+    dispatchMenuAction('part.hideShow', ctx);
+    expect(hiddenStore.getState().isHidden('sel')).toBe(true);
+    dispatchMenuAction('part.hideShow', ctx);
+    expect(hiddenStore.getState().isHidden('sel')).toBe(false);
+  });
+  it('does nothing without a participant or a call', () => {
+    dispatchMenuAction('part.hideShow', { hangUp: vi.fn() });
+    participantSelectionStore.setState({ selected: 'x' });
+    dispatchMenuAction('part.hideShow', { hangUp: vi.fn(), hasSession: () => false });
+    expect(hiddenStore.getState().hidden.size).toBe(0);
   });
 });

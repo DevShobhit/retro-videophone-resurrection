@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { buildMenus, type MenuItem, type MenuState } from './menuModel';
+import { hiddenStore } from '../stores/hiddenStore';
+import { participantSelectionStore } from '../stores/participantSelectionStore';
 import './menus.css';
 
 export interface MenuBarProps {
@@ -22,7 +24,17 @@ function AppIcon() {
   );
 }
 
-export function MenuBar({ state, onAction }: MenuBarProps) {
+export function MenuBar({ state: given, onAction }: MenuBarProps) {
+  const selected = participantSelectionStore((s) => s.selected);
+  const selectedHidden = hiddenStore((s) => (selected === null ? null : s.hidden.has(selected)));
+  // App may supply the selected-or-only participant; otherwise use the selection store.
+  const state: MenuState = {
+    ...given,
+    selectedParticipantHidden:
+      given.selectedParticipantHidden !== undefined ? given.selectedParticipantHidden : selectedHidden,
+    selectedParticipantName:
+      given.selectedParticipantName !== undefined ? given.selectedParticipantName : selected,
+  };
   const { menus, themeItem, demoLabel } = buildMenus(state);
   const count = menus.length + 1; // menus plus the theme item
   const [top, setTop] = useState(0); // roving tabindex target
@@ -157,6 +169,7 @@ export function MenuBar({ state, onAction }: MenuBarProps) {
                         tabIndex={itemIdx === ii ? 0 : -1}
                         aria-disabled={item.enabled ? undefined : true}
                         aria-checked={item.kind === 'action' ? undefined : !!item.checked}
+                        aria-label={item.ariaLabel}
                         aria-description={item.description}
                         data-checked={item.checked ? 'true' : undefined}
                         ref={(el) => {

@@ -18,6 +18,13 @@ export interface MenuState {
   demo: boolean;
   /** Demo clips (Requirement 30.16). Missing means none are available. */
   clips?: ClipMenuState;
+  /**
+   * Hidden state of the selected (or only) participant, or null when there is none. Missing means
+   * none. Drives the Hide_Show_Item (Requirement 3.2).
+   */
+  selectedParticipantHidden?: boolean | null;
+  /** Display name of that participant, used in the item's accessible name. */
+  selectedParticipantName?: string | null;
 }
 
 export type MenuItemKind = 'action' | 'checkbox' | 'radio' | 'separator' | 'heading';
@@ -33,6 +40,8 @@ export interface MenuItem {
   checked?: boolean;
   /** Accessible description, set on disabled items to say why. */
   description?: string;
+  /** Accessible name when it differs from the visible label. */
+  ariaLabel?: string;
 }
 
 export interface Menu {
@@ -54,6 +63,8 @@ export const ACTION_CONNECT = 'file.connect';
 export const ACTION_DEMO_TOGGLE = 'demo.toggle';
 export const DEMO_LABEL = 'Demo';
 export const ACTION_HANG_UP = 'session.hangUp';
+export const ACTION_HIDE_SHOW = 'part.hideShow';
+export const NO_PARTICIPANT_DESCRIPTION = 'Select a participant first';
 export const ACTION_MATCHED_FRAME = 'view.matchedFrame';
 export const openAction = (id: MacWindowId): string => `window.open:${id}`;
 export const toggleAction = (id: MacWindowId): string => `window.toggle:${id}`;
@@ -181,6 +192,24 @@ export function buildMenus(state: MenuState): MenuModel {
     ],
   };
 
+  const hidden = state.selectedParticipantHidden ?? null;
+  const hideShowEnabled = state.hasSession && hidden !== null;
+  const verb = hidden === true ? 'Show' : 'Hide';
+  const who = state.selectedParticipantName || 'participant';
+  participants.items.push(
+    sep('part.sep'),
+    {
+      id: 'part.hideShow',
+      label: `${verb} Video`,
+      kind: 'action',
+      action: ACTION_HIDE_SHOW,
+      enabled: hideShowEnabled,
+      ...(hideShowEnabled ? { ariaLabel: `${verb} video of ${who}` } : {}),
+      ...(hideShowEnabled
+        ? {}
+        : { description: state.hasSession ? NO_PARTICIPANT_DESCRIPTION : NO_SESSION_DESCRIPTION }),
+    },
+  );
   return {
     menus: [file, edit, conference, participants],
     themeItem: act('theme', themeLabel(state.theme), ACTION_THEME_TOGGLE),

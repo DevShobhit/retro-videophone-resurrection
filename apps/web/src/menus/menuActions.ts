@@ -4,12 +4,15 @@ import { clipIdOfAction } from '../demo/clipMenu';
 import { clipStore } from '../stores/clipStore';
 import { dialogStore } from '../stores/dialogStore';
 import { demoStore } from '../stores/demoStore';
+import { hiddenStore } from '../stores/hiddenStore';
+import { participantSelectionStore } from '../stores/participantSelectionStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useLayoutStore } from '../windows/layoutStore';
 import {
   ACTION_CONNECT,
   ACTION_DEMO_TOGGLE,
   ACTION_HANG_UP,
+  ACTION_HIDE_SHOW,
   ACTION_MATCHED_FRAME,
   ACTION_THEME_TOGGLE,
   VIEW_MODE_ITEMS,
@@ -23,6 +26,8 @@ export interface MenuContext {
   hangUp(): void;
   /** True while a Session exists. Omitted means unknown, which does not block view modes. */
   hasSession?: () => boolean;
+  /** Id of the only participant, used when none is selected. Omitted means no fallback. */
+  onlyParticipantId?: () => string | null;
 }
 export type MenuHandler = (ctx: MenuContext) => void;
 /** Windows opened from File, Edit and Conference. */
@@ -60,6 +65,11 @@ export const menuActions: Readonly<Record<string, MenuHandler>> = {
   [ACTION_THEME_TOGGLE]: () => {
     const s = useSettingsStore.getState();
     s.setTheme(s.theme === 'classic' ? 'halloween' : 'classic');
+  },
+  [ACTION_HIDE_SHOW]: (ctx) => {
+    if (ctx.hasSession?.() === false) return;
+    const id = participantSelectionStore.getState().selected ?? ctx.onlyParticipantId?.() ?? null;
+    if (id !== null) hiddenStore.getState().toggle(id);
   },
   [ACTION_MATCHED_FRAME]: () => {
     const s = useSettingsStore.getState();

@@ -33,7 +33,7 @@ export function PicturePanel(): ReactElement {
         <p className="rvr-panel-note">Color saturation needs 24-bit color mode.</p>
       )}
       <div className="rvr-panel-actions">
-        <button type="button" className="rvr-button" onClick={reset} style={{ padding: '0 8px' }}>
+        <button type="button" className="rvr-button" onClick={reset} style={{ paddingInline: '8px' }}>
           <span className="rvr-button-label">Reset picture</span>
         </button>
       </div>

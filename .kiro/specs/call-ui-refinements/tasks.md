@@ -228,7 +228,7 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - Search `apps/web/src` (non-test files) for "peer id", "Peer id", "address", "Address" in JSX text, string literals, `aria-label`, `aria-description`, and `title`; replace each user-facing hit and leave internal identifiers (`parsePeerId`, `peerId`) and IP-address statements unchanged.
     - Update `apps/web/src/dialogs/connect.test.tsx`, `apps/web/src/demo/demo-network.test.tsx`, and `apps/web/src/app/app-demo-toggle.test.tsx` (matcher `/peer id/i` becomes `/participant id/i`); add a unit test for the label, the error message, and the "Your Participant ID:" status text.
     - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.5_
-  - [~] 9.2 Update the Playwright files and add the wording check
+  - [-] 9.2 Update the Playwright files and add the wording check
     - `apps/web/e2e/call.spec.ts` and `apps/web/e2e/session.ts`: comments and any matcher use "Participant ID"; `session.ts` keeps reading the own id from `header[aria-label="Status"] strong`.
     - Add `apps/web/test/verify-participant-id-wording.test.ts` (same shape as `verify-no-secrets.test.ts`) failing when a non-comment, non-test file under `apps/web/src` has a string literal or JSX text matching `/\bpeer id\b|\byour address\b/i`.
     - _Requirements: 9.3, 9.5_
@@ -239,7 +239,7 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - `apps/web/src/styles/mac-controls.css`: one shared rule for `.rvr-button` and `.rvr-tab` (padding `1px 2px`, `min-height: 13px`, `height: auto`, `line-height: 11px`); `.rvr-button-filter` / `-reset` / `-config` become `min-width` 35 / 36 / 38 px; add `.rvr-button-label`; the pressed shift is `translate(1px, 1px)` on the label and the unwrapped-text padding rule is deleted.
     - `apps/web/src/styles/mac-dialog.css` (`.rvr-button-ok`, `.rvr-connect-buttons .rvr-button-ok` to `min-width: 58px`), `apps/web/src/panels/secondary-panels.css` (`.rvr-tab` `min-height: 15px`, `padding-inline: 6px`), `apps/web/src/panels/AudioPanel.css` (drop the Lurkers `nth-child`, `.rvr-audio-next`, `padding: 0` and `margin: 0 -2px` rules, PTT `flex: 1 1 auto`, `.rvr-audio-talk` `min-height: 30px`), `apps/web/src/panels/phone-book.css` (`.rvr-pb-actions` column `min-width: 54px; width: max-content`, buttons `min-width: 100%`), and `apps/web/src/panels/talk-panel.css` (Chat bar padding and gaps for 15 px buttons). Keep the Audio_Panel at 96 px and the default rects unchanged.
     - _Requirements: 10.1, 10.2, 10.3, 10.5, 10.6_
-  - [-] 10.2 Wrap every Text_Button label in `<span className="rvr-button-label">`
+  - [x] 10.2 Wrap every Text_Button label in `<span className="rvr-button-label">`
     - Search `apps/web/src` for `rvr-button` and `rvr-tab` and wrap the text of each Text_Button: `AudioPanel.tsx`, `TalkPanel.tsx`, `PhoneBookPanel.tsx`, `PicturePanel.tsx`, `MacFields.tsx`, `ConnectDialog.tsx`, `ReflectorDialog.tsx`, and the secondary panels; leave icon-only buttons, menu items, and the Video_Cell unchanged. Accessible names stay identical.
     - Update component unit tests that match button text by `textContent` of the button.
     - _Requirements: 10.1, 10.4, 10.5_
@@ -267,7 +267,7 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - Demo Mode simulates an Active call, so the existing five-window default table, non-overlap, chrome and restored-window tests stay unchanged (remote at `306,36,162,186`, restored at `484,36,162,186`). Add: after File > Hang Up in Demo Mode, `window-remote` and `window-restored` are not visible and the four other windows keep their table rects (helper `afterHangUp(page)`); in a non-demo page without a call, `window-remote` is not visible at startup; Audio panel 96x222 check.
     - Confirm `demo-clips.spec.ts` (expects `window-remote` and `window-restored` visible at startup) and the `call.spec.ts` `remoteFrameHasPixels` checks (remote canvas exists after connect) still pass.
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.11, 4.4_
-  - [~] 12.2 Create `apps/web/e2e/participants.spec.ts`
+  - [x] 12.2 Create `apps/web/e2e/participants.spec.ts`
     - Hide via the Video_Cell: Remote_Window closes, "Hidden Users (1)" and "Visible Users (0)", footer stays "1 participant". Show via Participants > Show Video: reverse. Close box hides; no "Lurkers" text on the page.
     - Change the view mode to Side_By_Side while the participant is hidden: `window-remote` and `window-restored` stay closed and the row stays under "Hidden Users (1)".
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.11, 3.15, 4.1_
@@ -275,10 +275,10 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - Add `apps/web/e2e/generate-test-video.ts`: a `page.evaluate` that draws a moving pattern on a canvas, takes `canvas.captureStream()` plus an `AudioContext` oscillator `MediaStreamDestination` audio track, records about 1.5 s with `MediaRecorder` (`video/webm`), and returns the bytes as a `Buffer` for `setInputFiles({ name, mimeType, buffer })`. The helper reports a skip when `MediaRecorder.isTypeSupported('video/webm')` is false.
     - Commit no binary file and use no `ffmpeg`.
     - _Requirements: 1.2, 1.3, 7.5_
-  - [~] 12.4 Add the video-file scenario to `apps/web/e2e/call.spec.ts`
+  - [x] 12.4 Add the video-file scenario to `apps/web/e2e/call.spec.ts`
     - In the two-context loopback call, generate the video with the 12.3 helper and pass it to `setInputFiles` on the Local_Window file input, assert the Local_Window title shows the file name, the remote canvas changes source using the existing canvas-hash helper, and "Use Camera and Microphone" restores the camera; the Remote_Window exists only after the call connects and closes after hang-up.
     - _Requirements: 1.3, 1.8, 1.10, 1.11, 2.2, 2.3_
-  - [~] 12.5 Extend `apps/web/e2e/ui-visual.spec.ts`
+  - [x] 12.5 Extend `apps/web/e2e/ui-visual.spec.ts`
     - Add baselines for the post-hang-up four-window desktop in both themes at both existing viewports, a Halloween Sprite screenshot in Demo Mode, and the simplified Phone Book (Name and Participant ID); assert the Phone Book shows the "Participant ID" label and no Conference ID, Password, Send Video or Receive Video; assert geometry is identical in both themes; the existing baselines that contain buttons change because the buttons grow.
     - _Requirements: 4.4, 5.1, 5.2, 5.13, 6.7, 6.11, 10.6_
   - [~] 12.6 Regenerate baselines with Playwright

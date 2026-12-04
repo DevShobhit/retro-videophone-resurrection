@@ -315,10 +315,10 @@ function box11(inner: (x: number, y: number) => boolean): Sprite {
   return make(rows, BOX_PALETTE);
 }
 
-/** 11x11 close box: outline on a light face, as `.rvr-close-box` draws it in CSS. */
+/** 11x11 close box: outline on a light face, as the close box was drawn before it became a Sprite. */
 export const CLOSE_BOX_SPRITE: Sprite = box11(() => false);
 
-/** 11x11 zoom box: outline plus a 5x5 outlined square at (2,2), as `.rvr-zoom-box::after` draws it. */
+/** 11x11 zoom box: outline plus a 5x5 outlined square at (2,2), as the zoom box was drawn before it became a Sprite. */
 export const ZOOM_BOX_SPRITE: Sprite = box11((x, y) => {
   const inSq = x >= 2 && y >= 2 && x <= 6 && y <= 6;
   return inSq && (x === 2 || y === 2 || x === 6 || y === 6);

@@ -1,6 +1,7 @@
 import type { KeyboardEvent, ReactNode } from 'react';
 import { PixelSprite } from '../ui/PixelSprite';
-import { GROW_BOX_SPRITE } from '../ui/sprites';
+import { spriteFor } from '../ui/sprites';
+import { useSettingsStore } from '../stores/settingsStore';
 import '../styles/mac-chrome.css';
 
 export interface MacWindowProps {
@@ -40,6 +41,7 @@ export function MacWindow({
   handleClassName,
   children,
 }: MacWindowProps) {
+  const theme = useSettingsStore((s) => s.theme);
   const onBarKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     // Keys pressed on the close and zoom boxes keep their own meaning.
     if (e.target !== e.currentTarget || !ARROWS.has(e.key)) return;
@@ -77,7 +79,9 @@ export function MacWindow({
           aria-label={`Close ${title}`}
           onClick={onClose}
           onKeyDown={onCloseKeyDown}
-        />
+        >
+          <PixelSprite sprite={spriteFor('closeBox', theme)} />
+        </button>
         <span className="rvr-title-stripes" aria-hidden="true" />
         <span className="rvr-title-plate">{title}</span>
         <span className="rvr-title-stripes" aria-hidden="true" />
@@ -86,12 +90,14 @@ export function MacWindow({
           className="rvr-box rvr-zoom-box"
           aria-label={`Zoom ${title}`}
           onClick={onZoom}
-        />
+        >
+          <PixelSprite sprite={spriteFor('zoomBox', theme)} />
+        </button>
       </div>
       <div className="rvr-window-body">{children}</div>
       {resizable && !collapsed && (
         <div className="rvr-grow-box" aria-hidden="true">
-          <PixelSprite sprite={GROW_BOX_SPRITE} />
+          <PixelSprite sprite={spriteFor('growBox', theme)} />
         </div>
       )}
     </div>

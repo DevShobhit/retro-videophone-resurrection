@@ -186,7 +186,7 @@ function StatusBar({ runtime }: ViewProps): ReactElement {
   return (
     <header className="sr-only" aria-label="Status">
       <span>
-        Your address: <strong>{selfId}</strong>
+        Your Participant ID: <strong>{selfId}</strong>
       </span>
       <span role="status" aria-label="Signaling status">
         {!configured

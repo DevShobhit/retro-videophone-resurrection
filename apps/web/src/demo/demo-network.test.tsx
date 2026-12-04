@@ -103,7 +103,7 @@ describe('Demo Mode in the App makes no network or storage calls', () => {
     await waitFor(() => expect(screen.getByTestId('demo-label').textContent).toBe('Demo'));
 
     act(() => dialogStore.getState().openConnect());
-    const field = screen.getByRole('textbox', { name: /peer id/i });
+    const field = screen.getByRole('textbox', { name: /participant id/i });
     fireEvent.change(field, { target: { value: 'carol' } });
     fireEvent.keyDown(field, { key: 'Enter' });
     await act(async () => {

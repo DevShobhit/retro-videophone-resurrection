@@ -96,8 +96,8 @@ describe('Demo Mode toggle in App', () => {
     const { runtime } = stubRuntime();
     render(<App runtime={runtime} />);
     act(() => dialogStore.getState().openConnect());
-    fireEvent.change(screen.getByRole('textbox', { name: /peer id/i }), { target: { value: 'carol' } });
-    fireEvent.keyDown(screen.getByRole('textbox', { name: /peer id/i }), { key: 'Enter' });
+    fireEvent.change(screen.getByRole('textbox', { name: /participant id/i }), { target: { value: 'carol' } });
+    fireEvent.keyDown(screen.getByRole('textbox', { name: /participant id/i }), { key: 'Enter' });
     expect(runtime.startCall).toHaveBeenCalledWith({ name: 'carol', participantId: 'carol' });
   });
   it('in Demo Mode Connect starts the simulated call without the real runtime', async () => {
@@ -107,8 +107,8 @@ describe('Demo Mode toggle in App', () => {
     await waitFor(() => expect(screen.getByTestId('demo-label')).toBeTruthy());
     await waitFor(() => expect(useChatStore.getState().messages.length).toBeGreaterThan(0));
     act(() => dialogStore.getState().openConnect());
-    fireEvent.change(screen.getByRole('textbox', { name: /peer id/i }), { target: { value: 'carol' } });
-    fireEvent.keyDown(screen.getByRole('textbox', { name: /peer id/i }), { key: 'Enter' });
+    fireEvent.change(screen.getByRole('textbox', { name: /participant id/i }), { target: { value: 'carol' } });
+    fireEvent.keyDown(screen.getByRole('textbox', { name: /participant id/i }), { key: 'Enter' });
     expect(runtime.startCall).not.toHaveBeenCalled();
     expect(dialogStore.getState().connectOpen).toBe(false);
   });

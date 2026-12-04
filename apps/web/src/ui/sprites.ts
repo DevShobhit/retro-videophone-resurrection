@@ -1,4 +1,5 @@
 import type { ThemeColorToken, ThemeId } from '@rvr/core/theme';
+import { HALLOWEEN_SPRITES } from './halloweenSprites';
 
 /**
  * Pixel art as rows of characters. Each character maps to a theme token through `palette`;
@@ -341,13 +342,7 @@ export const CLASSIC_SPRITES = {
 
 export type SpriteSlot = keyof typeof CLASSIC_SPRITES;
 
-/**
- * Halloween artwork lands in task 7.2 (`halloweenSprites.ts`). Until then the Halloween theme
- * uses the Classic Sprites, which keeps every slot defined.
- */
-const HALLOWEEN_SPRITES_PLACEHOLDER: Readonly<Record<SpriteSlot, Sprite>> = CLASSIC_SPRITES;
-
 /** Theme-dependent Sprite for one Sprite_Slot (Requirement 6.2, 6.3). */
 export function spriteFor(slot: SpriteSlot, theme: ThemeId): Sprite {
-  return (theme === 'halloween' ? HALLOWEEN_SPRITES_PLACEHOLDER : CLASSIC_SPRITES)[slot];
+  return (theme === 'halloween' ? HALLOWEEN_SPRITES : CLASSIC_SPRITES)[slot];
 }

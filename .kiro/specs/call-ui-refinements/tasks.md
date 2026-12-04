@@ -38,7 +38,7 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - Test file: `apps/web/src/panels/panels.property.test.tsx`
     - **Validates: Requirements 4.4**
 
-- [ ] 2. Call-scoped Remote_Window
+- [x] 2. Call-scoped Remote_Window
   - [x] 2.1 Drop `'remote'` from `defaultOpenWindows()` in `packages/core/src/desktop.ts`
     - Four windows open at start (`video`, `audio`, `talk`, `participants`); keep the `306,36,162,186` rect in `defaultMacLayout()` and do not bump `LAYOUT_VERSION`.
     - Update core layout tests for the four-window default and non-overlap at 766x403.
@@ -52,10 +52,10 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - Remove the mount-time `if (initial !== 'Authentic_Only') apply(initial)` branch from `installViewModeBridge`.
     - Rewrite the tests in `apps/web/src/panels/restored-video.test.tsx` that encode the old behaviour (saved non-default mode applied at start; `remote` open after any mode change without a call).
     - _Requirements: 2.2, 2.3, 2.6, 2.7, 2.8_
-  - [-] 2.4 Install the bridge in `AppView` in `apps/web/src/app/App.tsx`
+  - [x] 2.4 Install the bridge in `AppView` in `apps/web/src/app/App.tsx`
     - Add `useEffect(() => installRemoteWindowBridge(runtime.store), [runtime])` so it attaches and detaches across the real/demo runtime remount; Demo Mode (already `Active` when the bridge installs) opens the window at `306,36,162,186` through the install-time sync.
     - _Requirements: 2.2, 2.3, 2.11_
-  - [-] 2.5 Disable view modes outside a call in `apps/web/src/menus/menuModel.ts` and `apps/web/src/menus/menuActions.ts`
+  - [x] 2.5 Disable view modes outside a call in `apps/web/src/menus/menuModel.ts` and `apps/web/src/menus/menuActions.ts`
     - Side_By_Side and Restored_Only are enabled only when `restorationEnabled && hasSession` (Authentic_Only stays always enabled); the description is `NO_SESSION_DESCRIPTION` ("Available during a call") when the missing session is the reason.
     - Participants menu: `part.video` becomes "Local Video Window" and toggles only `video` (remove the `video-windows` action, which opens `remote` and bypasses the hidden state); `part.restored` is disabled with `NO_SESSION_DESCRIPTION` while `!hasSession`.
     - Guard the `setView` action so it does nothing without a session.
@@ -74,17 +74,17 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - **Validates: Requirements 2.6, 2.7**
 
 - [ ] 3. Hide and show participant video
-  - [-] 3.1 Create the hidden-state stores in `apps/web/src/stores/`
+  - [x] 3.1 Create the hidden-state stores in `apps/web/src/stores/`
     - `hiddenStore.ts`: in-memory zustand store (no `persist`) with `hidden`, `isHidden`, `hide`, `show`, `toggle`, `clear`; plus the subscription that closes `remote` and `restored` when an id becomes hidden and calls `openRemoteWindow()` when it is shown.
     - `participantSelectionStore.ts`: `selected` and `select(id)`.
     - In `layoutStore.ts` `applyViewMode`, keep `remote` and `restored` closed while a participant is hidden.
     - In `remoteWindowBridge.ts`, call `hiddenStore.getState().clear()` on leaving `Active`.
     - _Requirements: 3.1, 3.2, 3.7, 3.9, 3.10, 3.11_
-  - [~] 3.2 Gate remote video decoding in `apps/web/src/app/call-media.ts` and `apps/web/src/app/compose.ts`
+  - [-] 3.2 Gate remote video decoding in `apps/web/src/app/call-media.ts` and `apps/web/src/app/compose.ts`
     - Add optional `isHidden?: () => boolean` to `CallMediaDeps`; skip `codec.decode` in `channels.video.onmessage` while hidden; leave the audio handler untouched.
     - `compose.ts` passes `isHidden: () => hiddenStore.getState().isHidden(call.peerId)`.
     - _Requirements: 3.7, 3.8, 7.2_
-  - [~] 3.3 Add the Video_Cell button and hidden rows to `apps/web/src/panels/ParticipantListPanel.tsx`
+  - [-] 3.3 Add the Video_Cell button and hidden rows to `apps/web/src/panels/ParticipantListPanel.tsx`
     - Replace the decorative video `<span>` with a `<button class="rvr-plist-video">` named "Hide video of <name>" / "Show video of <name>", `stopPropagation` on click, Enter and Space activate.
     - Pass `hiddenStore.hidden` to `participantRows`; replace local `selected` state with `participantSelectionStore`; keep the audio indicator for hidden rows.
     - Update the panel's CSS for the focus indicator; add unit tests for keyboard activation and accessible names.
@@ -126,11 +126,11 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - Extract the record transform as a pure exported `migrateContacts` function for testing, and add a fake-indexeddb test that opens a version-1 database before the upgrade.
     - `phoneBookStore` exposes `invalidContactIds: ReadonlySet<string>` computed at `load()`.
     - _Requirements: 5.7, 5.8, 5.9_
-  - [-] 5.3 Rework `apps/web/src/panels/PhoneBookPanel.tsx` and `phone-book.css`
+  - [x] 5.3 Rework `apps/web/src/panels/PhoneBookPanel.tsx` and `phone-book.css`
     - Fields "Name" and "Participant ID" only; delete Conference ID, Password, Send Video and Receive Video; keep Directory Services and Help disabled with "Not available in this version".
     - Disable Call for a contact with an invalid id and show the `role="status"` hint; collapse the grid to two rows with no leftover space.
     - _Requirements: 5.1, 5.2, 5.4, 5.5, 5.9, 5.10, 5.11_
-  - [~] 5.4 Update the demo phone book and the e2e label
+  - [-] 5.4 Update the demo phone book and the e2e label
     - `apps/web/src/demo/demoData.ts`: entries become `{ name, participantId }` with ids satisfying `parsePeerId`; `demoPhoneBook.ts` (including `findByParticipantId`) and `demoAppRuntime.ts` (`startCall` uses `contact.participantId`) follow; `demoPhoneBook.ts` stays in memory only.
     - `apps/web/e2e/timing.spec.ts`: `getByLabel('Address')` becomes `getByLabel('Participant ID')`.
     - _Requirements: 5.12, 5.13_

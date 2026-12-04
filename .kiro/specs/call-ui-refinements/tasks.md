@@ -80,11 +80,11 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - In `layoutStore.ts` `applyViewMode`, keep `remote` and `restored` closed while a participant is hidden.
     - In `remoteWindowBridge.ts`, call `hiddenStore.getState().clear()` on leaving `Active`.
     - _Requirements: 3.1, 3.2, 3.7, 3.9, 3.10, 3.11_
-  - [-] 3.2 Gate remote video decoding in `apps/web/src/app/call-media.ts` and `apps/web/src/app/compose.ts`
+  - [x] 3.2 Gate remote video decoding in `apps/web/src/app/call-media.ts` and `apps/web/src/app/compose.ts`
     - Add optional `isHidden?: () => boolean` to `CallMediaDeps`; skip `codec.decode` in `channels.video.onmessage` while hidden; leave the audio handler untouched.
     - `compose.ts` passes `isHidden: () => hiddenStore.getState().isHidden(call.peerId)`.
     - _Requirements: 3.7, 3.8, 7.2_
-  - [-] 3.3 Add the Video_Cell button and hidden rows to `apps/web/src/panels/ParticipantListPanel.tsx`
+  - [x] 3.3 Add the Video_Cell button and hidden rows to `apps/web/src/panels/ParticipantListPanel.tsx`
     - Replace the decorative video `<span>` with a `<button class="rvr-plist-video">` named "Hide video of <name>" / "Show video of <name>", `stopPropagation` on click, Enter and Space activate.
     - Pass `hiddenStore.hidden` to `participantRows`; replace local `selected` state with `participantSelectionStore`; keep the audio indicator for hidden rows.
     - Update the panel's CSS for the focus indicator; add unit tests for keyboard activation and accessible names.
@@ -110,11 +110,21 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - **Property 90: The Remote_Window's close box and the Video_Cell toggle agree**
     - Test file: `apps/web/src/stores/hiddenStore.property.test.ts`
     - **Validates: Requirements 2.10, 3.1, 3.2, 3.3, 3.11**
+  - [ ] 3.9 Request a keyframe when a hidden participant is shown
+    - `apps/web/src/video/frame-codec.ts`: add `requestKeyFrame()` and `expectKeyFrame()` to `FrameCodec`; `WebCodecsPipeline` gets a `keyRequested` flag used as `keyFrame: changed || this.keyRequested` (cleared after the encode call), and `expectKeyFrame()` sets `decoderNeedsKey = true`; both are no-ops for the JPEG pipeline. Update fake codecs in tests that implement `FrameCodec`.
+    - `apps/web/src/app/call-media.ts`: export `KEYFRAME_REQUEST` (`{"type":"keyframe-request"}`) and `KEYFRAME_REQUEST_TIMEOUT_MS = 2000`; add optional `subscribeHidden` to `CallMediaDeps`; on hidden-to-shown call `codec.expectKeyFrame()` and send one request on the `chat` channel when it is open and no request is outstanding (`outstandingSince` null, or 2000 ms old); clear `outstandingSince` after a decoded keyframe (`readHeader(bytes).header.key`); in `channels.chat.onmessage`, handle a strict `keyframe-request` message with `codec.requestKeyFrame()` before `WireChatSchema`, without reaching `useChatStore`.
+    - `apps/web/src/app/compose.ts`: pass `subscribeHidden` built from `hiddenStore.subscribe` and `isHidden(call.peerId)`. Demo runtime is unchanged.
+    - Unit tests in `apps/web/src/video/frame-codec.test.ts` (one forced keyframe, then deltas; deltas dropped after `expectKeyFrame()`) and `apps/web/src/app/call-media.test.ts` (request sent once on Show, no flood on repeated toggles, resend after a keyframe or 2 s, nothing sent with the channel closed, request message never shown as chat).
+    - _Requirements: 3.9, 3.14, 3.17, 7.2_
+  - [ ]* 3.10 Write property test for the keyframe request
+    - **Property 99: Showing a hidden participant never draws a delta before a keyframe and never floods keyframe requests**
+    - Test file: `apps/web/src/app/call-media-keyframe.property.test.ts`
+    - **Validates: Requirements 3.9, 3.17**
 
 - [~] 4. Checkpoint - Remote window and hidden participants
   - Ensure all tests pass (`pnpm --filter @rvr/web test`, `pnpm typecheck`, `pnpm lint`), ask the user if questions arise.
 
-- [ ] 5. Simplify the Phone_Book
+- [x] 5. Simplify the Phone_Book
   - [x] 5.1 Change the `Contact` model and validation in `apps/web/src/phone-book/validation.ts`
     - `Contact = { name, participantId }`; `ContactSchema` uses `parsePeerId` from `@rvr/core/desktop`; add `INVALID_ID` to `ContactError` and `VALIDATION_MESSAGES` (duplicate and invalid messages name "Participant ID").
     - `addContact`/`editContact` key by `participantId`.
@@ -130,7 +140,7 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - Fields "Name" and "Participant ID" only; delete Conference ID, Password, Send Video and Receive Video; keep Directory Services and Help disabled with "Not available in this version".
     - Disable Call for a contact with an invalid id and show the `role="status"` hint; collapse the grid to two rows with no leftover space.
     - _Requirements: 5.1, 5.2, 5.4, 5.5, 5.9, 5.10, 5.11_
-  - [-] 5.4 Update the demo phone book and the e2e label
+  - [x] 5.4 Update the demo phone book and the e2e label
     - `apps/web/src/demo/demoData.ts`: entries become `{ name, participantId }` with ids satisfying `parsePeerId`; `demoPhoneBook.ts` (including `findByParticipantId`) and `demoAppRuntime.ts` (`startCall` uses `contact.participantId`) follow; `demoPhoneBook.ts` stays in memory only.
     - `apps/web/e2e/timing.spec.ts`: `getByLabel('Address')` becomes `getByLabel('Participant ID')`.
     - _Requirements: 5.12, 5.13_
@@ -284,8 +294,8 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for a faster MVP.
-- Each task references requirement criteria for traceability; properties 81 to 98 each have exactly one test sub-task.
-- Same-file edits are sequenced across waves: `desktop.ts` (1.1, 2.1), `ParticipantListPanel.tsx` (1.2, 3.3), `AudioPanel.tsx` (1.3, 7.3), `remoteWindowBridge.ts` (2.3, 3.1), `App.tsx` (2.4, 3.4, 6.5), `menuModel.ts`/`menuActions.ts` (2.5, 3.5, 6.6), `compose.ts` (5.1, 3.2, 6.4), `call-media.ts` (3.2, 6.3), `MenuBar.tsx` (3.5, 7.3), `WindowHost.tsx` (3.4, 6.5), `ConnectDialog.tsx` (5.1, 9.1, 10.2), `App.tsx` (2.4, 3.4, 6.5, 9.1), `AudioPanel.tsx`/`AudioPanel.css` (1.3, 7.3, 10.1, 10.2), `ReflectorDialog.tsx` (7.3, 10.2), `PhoneBookPanel.tsx` (5.3, 10.2), `call.spec.ts` (12.4, 9.2), `ui-visual.spec.ts` (12.5, 12.6 baselines), and shared property test files.
+- Each task references requirement criteria for traceability; properties 81 to 99 each have exactly one test sub-task.
+- Same-file edits are sequenced across waves: `desktop.ts` (1.1, 2.1), `ParticipantListPanel.tsx` (1.2, 3.3), `AudioPanel.tsx` (1.3, 7.3), `remoteWindowBridge.ts` (2.3, 3.1), `App.tsx` (2.4, 3.4, 6.5), `menuModel.ts`/`menuActions.ts` (2.5, 3.5, 6.6), `compose.ts` (5.1, 3.2, 6.4, 3.9), `call-media.ts` (3.2, 6.3, 3.9), `frame-codec.ts` and its test (3.9), `MenuBar.tsx` (3.5, 7.3), `WindowHost.tsx` (3.4, 6.5), `ConnectDialog.tsx` (5.1, 9.1, 10.2), `App.tsx` (2.4, 3.4, 6.5, 9.1), `AudioPanel.tsx`/`AudioPanel.css` (1.3, 7.3, 10.1, 10.2), `ReflectorDialog.tsx` (7.3, 10.2), `PhoneBookPanel.tsx` (5.3, 10.2), `call.spec.ts` (12.4, 9.2), `ui-visual.spec.ts` (12.5, 12.6 baselines), and shared property test files.
 - Participant ID wording (group 9) and Text_Button padding (group 10) follow the sprite wiring so that the same-file tasks above stay in different waves; the Audio_Panel stays 96 px wide (PTT tab alone on its row), so the default rect and the steering table need no change.
 - Demo Mode makes no network requests and writes nothing to IndexedDB for any feature here.
 
@@ -300,8 +310,8 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     { "id": 3, "tasks": ["2.8", "3.2", "3.3", "3.7", "3.8", "5.4", "5.7", "7.5"] },
     { "id": 4, "tasks": ["3.4", "3.5", "3.6", "6.3"] },
     { "id": 5, "tasks": ["6.4", "7.3"] },
-    { "id": 6, "tasks": ["6.5", "6.6", "6.8", "6.9"] },
-    { "id": 7, "tasks": ["9.1", "10.1", "12.1", "12.3"] },
+    { "id": 6, "tasks": ["3.9", "6.5", "6.6", "6.8", "6.9"] },
+    { "id": 7, "tasks": ["3.10", "9.1", "10.1", "12.1", "12.3"] },
     { "id": 8, "tasks": ["10.2", "12.2", "12.4", "12.5"] },
     { "id": 9, "tasks": ["9.2", "10.3", "10.4", "11.1"] },
     { "id": 10, "tasks": ["12.6"] },

@@ -72,18 +72,23 @@ async function measureButtons(page: Page): Promise<Measure[]> {
       let insideContainer = false;
       if (container) {
         const c = container.getBoundingClientRect();
-        // A window body that scrolls vertically (overflow auto) may hold a button below its visible area; the button is
-        // then reachable by scrolling, so only the horizontal fit and the top edge are strict.
-        let scrolls = false;
+        // The button must be fully visible without scrolling: inside the window frame and inside every clipping ancestor.
+        let clipped = false;
         for (let p = el.parentElement; p && p !== container.parentElement; p = p.parentElement) {
+          const ox = getComputedStyle(p).overflowX;
           const oy = getComputedStyle(p).overflowY;
-          if ((oy === 'auto' || oy === 'scroll') && p.scrollHeight > p.clientHeight) scrolls = true;
+          if (ox === 'visible' && oy === 'visible') continue;
+          const pr = p.getBoundingClientRect();
+          if (rect.left < pr.left - 0.5 || rect.right > pr.right + 0.5 || rect.top < pr.top - 0.5 || rect.bottom > pr.bottom + 0.5) {
+            clipped = true;
+          }
         }
         insideContainer =
+          !clipped &&
           rect.left >= c.left - 0.5 &&
           rect.right <= c.right + 0.5 &&
           rect.top >= c.top - 0.5 &&
-          (scrolls || rect.bottom <= c.bottom + 0.5);
+          rect.bottom <= c.bottom + 0.5;
       }
       out.push({
         where,
@@ -153,11 +158,7 @@ for (const vp of VIEWPORTS) {
         expect(m.top, `${id} top clearance`).toBeGreaterThanOrEqual(MIN_Y - 0.01);
         expect(m.bottom, `${id} bottom clearance`).toBeGreaterThanOrEqual(MIN_Y - 0.01);
         expect(m.height, `${id} height`).toBeGreaterThanOrEqual(13);
-        // Excalidraw lays its top-right UI out in a toolbar row that is wider than the default 400 px whiteboard window
-        // (its own layout, not the button's), so the Clear button is only checked for padding, not for containment.
-        if (m.where !== 'window-whiteboard') {
-          expect(m.insideContainer, `${id} lies inside ${m.where}: ${m.rects}`).toBe(true);
-        }
+        expect(m.insideContainer, `${id} is fully visible inside ${m.where} without scrolling: ${m.rects}`).toBe(true);
         const min = MIN_WIDTHS[m.name];
         if (min !== undefined) expect(m.width, `${id} width`).toBeGreaterThanOrEqual(min);
         minima[m.where] = Math.min(minima[m.where] ?? Infinity, m.left, m.right, m.top, m.bottom);

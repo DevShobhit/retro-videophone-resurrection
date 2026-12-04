@@ -5,11 +5,13 @@ import './participant-list.css';
 export interface ParticipantListPanelProps {
   /** Connected participants. Real ones outside Demo Mode, demo ones in Demo Mode. */
   participants: ReadonlyArray<ParticipantInfo>;
+  /** Ids of participants whose video cell is hidden. They move to the Hidden Users group. */
+  hiddenIds?: ReadonlySet<string>;
 }
 
-/** Classic CU-SeeMe Participant List: Visible Users, Hidden Users, Lurkers and a count footer. */
-export function ParticipantListPanel({ participants }: ParticipantListPanelProps): ReactElement {
-  const model = participantRows(participants);
+/** Classic CU-SeeMe Participant List: Visible Users, Hidden Users and a count footer. */
+export function ParticipantListPanel({ participants, hiddenIds }: ParticipantListPanelProps): ReactElement {
+  const model = participantRows(participants, hiddenIds);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [selected, setSelected] = useState<string | null>(null);
 

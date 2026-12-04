@@ -45,6 +45,8 @@ export interface LayoutState {
   order: MacWindowId[];
   /** Size before the last zoom of a resizable window. Not persisted. */
   previous: Partial<Record<MacWindowId, MacRect>>;
+  /** True between openRemoteWindow and closeRemoteWindow. View modes never open call windows otherwise (Requirement 2.3). Not persisted. */
+  callWindowsOpen: boolean;
   setRect: (id: MacWindowId, rect: Partial<Omit<MacRect, 'collapsed'>>) => void;
   /** Arrow key on a title bar: move by 8 px, or resize with Shift. */
   nudge: (id: MacWindowId, key: string, shift: boolean) => void;
@@ -141,6 +143,7 @@ export const useLayoutStore = create<LayoutState>()(
         open: defaultOpenWindows(),
         order: orderFor(defaultOpenWindows()),
         previous: {},
+        callWindowsOpen: false,
         setRect: (id, rect) =>
           set((s) => place(id, { ...s.layout[id], ...stripUndefined(rect) })),
         nudge: (id, key, shift) =>
@@ -160,9 +163,15 @@ export const useLayoutStore = create<LayoutState>()(
             order: [...s.order.filter((w) => w !== id), id],
           })),
         close: (id) => set((s) => ({ open: s.open.filter((w) => w !== id) })),
-        openRemoteWindow: () => get().openWindow('remote'),
+        openRemoteWindow: () => {
+          set({ callWindowsOpen: true });
+          get().openWindow('remote');
+        },
         closeRemoteWindow: () => {
-          set((s) => ({ open: s.open.filter((w) => w !== 'remote' && w !== 'restored') }));
+          set((s) => ({
+            callWindowsOpen: false,
+            open: s.open.filter((w) => w !== 'remote' && w !== 'restored'),
+          }));
           useSettingsStore.getState().setViewMode('Authentic_Only');
         },
         zoom: (id) =>
@@ -181,7 +190,9 @@ export const useLayoutStore = create<LayoutState>()(
           set((s) => {
             const next = windowsForViewMode(mode, new Set(s.open));
             const hidden = hiddenStore.getState().hidden.size > 0;
-            const open = [...next.open].filter((id) => !(hidden && (id === 'remote' || id === 'restored')));
+            const open = [...next.open].filter(
+              (id) => !((hidden || !s.callWindowsOpen) && (id === 'remote' || id === 'restored')),
+            );
             const remote = place('remote', {
               ...s.layout.remote,
               collapsed: next.collapsed.has('remote'),
@@ -208,6 +219,7 @@ export const useLayoutStore = create<LayoutState>()(
             open: defaultOpenWindows(),
             order: orderFor(defaultOpenWindows()),
             previous: {},
+            callWindowsOpen: false,
           })),
       };
     },

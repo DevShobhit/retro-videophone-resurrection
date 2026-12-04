@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { useSettingsStore } from './settingsStore';
 import { hiddenStore } from './hiddenStore';
 import { installRemoteWindowBridge } from './remoteWindowBridge';
+import { installViewModeBridge } from './viewModeBridge';
 import { participantSelectionStore } from './participantSelectionStore';
 import { useLayoutStore } from '../windows/layoutStore';
 
@@ -48,6 +49,24 @@ describe('hiddenStore (Requirements 3.1, 3.2, 3.7, 3.10, 3.11)', () => {
       expect(useLayoutStore.getState().open).not.toContain('restored');
     }
     expect(hiddenStore.getState().isHidden('a')).toBe(true);
+  });
+  it('after the call ends no view mode reopens the remote or restored window (Requirement 2.3)', () => {
+    const s = createStore<{ callState: string }>(() => ({ callState: 'Active' }));
+    const stop = installRemoteWindowBridge(s as unknown as Parameters<typeof installRemoteWindowBridge>[0]);
+    useSettingsStore.getState().setRestorationEnabled(true);
+    const stopModes = installViewModeBridge();
+    useSettingsStore.getState().setViewMode('Side_By_Side');
+    expect(useLayoutStore.getState().open).toEqual(expect.arrayContaining(['remote', 'restored']));
+    s.setState({ callState: 'Closed' });
+    expect(useLayoutStore.getState().open).not.toContain('remote');
+    expect(useLayoutStore.getState().open).not.toContain('restored');
+    for (const m of ['Side_By_Side', 'Restored_Only', 'Authentic_Only'] as const) {
+      useLayoutStore.getState().applyViewMode(m);
+      expect(useLayoutStore.getState().open).not.toContain('remote');
+      expect(useLayoutStore.getState().open).not.toContain('restored');
+    }
+    stopModes();
+    stop();
   });
   it('showing re-applies the saved view mode', () => {
     useLayoutStore.getState().openRemoteWindow();

@@ -201,6 +201,11 @@ export const THEME_COLORS = THEMES.halloween;
 export const THEME_METRICS = {
   bevelWidthPx: 2,
   focusRingWidthPx: 2,
+  /** Text_Button padding inside the 1 px border, minimum height and label line height. */
+  buttonPadX: 2,
+  buttonPadY: 1,
+  buttonMinHeight: 13,
+  buttonLineHeight: 11,
   /** Chicago look-alike: menu, window titles, buttons. */
   fontFamily: "'RvrChicago', monospace",
   /** Geneva 9 look-alike: transcript, status strips, list rows, slider labels. */

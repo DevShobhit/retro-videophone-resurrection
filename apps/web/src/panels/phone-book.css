@@ -57,10 +57,11 @@
   flex-direction: column;
   gap: 4px;
   flex: none;
-  width: 54px;
+  min-width: 54px;
+  width: max-content;
 }
 .rvr-pb-actions .rvr-button {
-  width: 100%;
+  min-width: 100%;
 }
 .rvr-pb-group {
   margin: 0;

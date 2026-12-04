@@ -60,7 +60,7 @@
   margin-top: 12px;
 }
 .rvr-button-ok {
-  width: 58px;
+  min-width: 58px;
 }
 .rvr-connect-label {
   display: block;
@@ -102,5 +102,5 @@
   align-items: center;
 }
 .rvr-connect-buttons .rvr-button-ok {
-  width: 58px;
+  min-width: 58px;
 }

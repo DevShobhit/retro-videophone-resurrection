@@ -124,17 +124,15 @@
   z-index: 1;
 }
 .rvr-tab {
-  box-sizing: border-box;
-  height: 15px;
+  min-height: 15px;
   margin: 0 0 -1px;
-  padding: 0 6px;
+  padding-inline: 6px;
   border: 1px solid var(--rvr-outline);
   border-radius: 0;
   background: var(--rvr-chrome);
   color: var(--rvr-chrome-text);
   font-family: var(--rvr-font-chicago);
   font-size: var(--rvr-chicago-size);
-  line-height: 13px;
   cursor: default;
 }
 .rvr-tab[aria-selected='true'] {

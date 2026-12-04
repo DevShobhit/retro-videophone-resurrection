@@ -32,6 +32,10 @@ export function renderThemeCss(): string {
   lines.push(':root {');
   lines.push(`  --rvr-bevel-width: ${THEME_METRICS.bevelWidthPx}px;`);
   lines.push(`  --rvr-focus-ring-width: ${THEME_METRICS.focusRingWidthPx}px;`);
+  lines.push(`  --rvr-button-pad-x: ${THEME_METRICS.buttonPadX}px;`);
+  lines.push(`  --rvr-button-pad-y: ${THEME_METRICS.buttonPadY}px;`);
+  lines.push(`  --rvr-button-min-height: ${THEME_METRICS.buttonMinHeight}px;`);
+  lines.push(`  --rvr-button-line-height: ${THEME_METRICS.buttonLineHeight}px;`);
   lines.push(`  --rvr-font-family: ${THEME_METRICS.fontFamily};`);
   lines.push(`  --rvr-font-chicago: ${THEME_METRICS.fontFamily};`);
   lines.push(`  --rvr-font-geneva: ${THEME_METRICS.fontFamilyBody};`);

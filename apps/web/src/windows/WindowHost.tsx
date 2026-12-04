@@ -26,13 +26,15 @@ export interface WindowHostProps {
   titles?: Partial<Record<MacWindowId, string>>;
   /** Connected participants for the Participant List (real, or demo in Demo Mode). */
   participants?: ReadonlyArray<ParticipantInfo>;
+  /** Replaces the close box of the remote window (it hides the participant). */
+  onRemoteClose?: (() => void) | undefined;
 }
 
 /**
  * Renders every window inside a positioned container. Closed windows stay mounted but hidden,
  * so panel state (whiteboard, camera) survives closing and reopening.
  */
-export function WindowHost({ panels = {}, titles = {}, participants = [] }: WindowHostProps) {
+export function WindowHost({ panels = {}, titles = {}, participants = [], onRemoteClose }: WindowHostProps) {
   // One map for every window id: caller panels override the built-in Participant List.
   const content: Record<MacWindowId, ReactNode> = {
     video: null,
@@ -52,7 +54,9 @@ export function WindowHost({ panels = {}, titles = {}, participants = [] }: Wind
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden' }}>
       {MAC_WINDOW_IDS.map((id) => (
-        <RndWindow key={id} id={id} title={titles[id] ?? WINDOW_TITLES[id]}>
+        <RndWindow key={id} id={id} title={titles[id] ?? WINDOW_TITLES[id]}
+          onClose={id === 'remote' ? onRemoteClose : undefined}
+        >
           {content[id]}
         </RndWindow>
       ))}

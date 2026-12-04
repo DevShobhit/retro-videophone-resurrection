@@ -139,6 +139,16 @@ describe('WindowHost', () => {
     expect(useLayoutStore.getState().open).toContain('audio');
   });
 
+  it('routes only the remote close box to onRemoteClose', () => {
+    let calls = 0;
+    useLayoutStore.getState().openRemoteWindow();
+    render(<WindowHost titles={{ remote: 'Peer' }} onRemoteClose={() => void (calls += 1)} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Close Peer' }));
+    expect(calls).toBe(1);
+    expect(useLayoutStore.getState().open).toContain('remote');
+    fireEvent.click(screen.getByRole('button', { name: 'Close Audio' }));
+    expect(calls).toBe(1);
+  });
   it('collapses a window to its title bar and restores it', () => {
     render(<WindowHost />);
     act(() => useLayoutStore.getState().setCollapsed('audio', true));

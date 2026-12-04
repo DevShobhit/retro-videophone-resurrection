@@ -42,6 +42,11 @@ export interface CallMediaDeps {
   selfId: string;
   /** Measured available outgoing bandwidth, or null when unknown (Requirement 9.5). */
   availableKbps?: () => Promise<number | null>;
+  /**
+   * True while the remote participant's video is hidden. Remote video frames are then neither
+   * decoded nor drawn (Requirement 3.7); audio is unaffected (Requirement 3.8).
+   */
+  isHidden?: () => boolean;
   createPipeline?: typeof createRestorationPipeline;
 }
 
@@ -165,10 +170,14 @@ export function createCallMedia(deps: CallMediaDeps): CallMedia {
   channels.video.binaryType = 'arraybuffer';
   channels.video.onmessage = (ev) => {
     const bytes = toBytes(ev.data);
-    if (bytes === null) return;
+    if (bytes === null || deps.isHidden?.() === true) return;
     codec
       .decode(bytes)
-      .then((f) => onRemoteFrame({ ...f, receivedAt: clock.now() }))
+      .then((f) => {
+        // A frame that was already decoding when the participant was hidden is not drawn.
+        if (deps.isHidden?.() === true) return;
+        onRemoteFrame({ ...f, receivedAt: clock.now() });
+      })
       .catch(() => undefined);
   };
 

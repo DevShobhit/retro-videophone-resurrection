@@ -4,7 +4,13 @@ import fc from 'fast-check';
 import { describe, expect, it, vi } from 'vitest';
 import { useSettingsStore } from '../stores/settingsStore';
 import { createAppStore } from './app-store';
-import { AUDIO_MESSAGE_BYTES, createCallMedia } from './call-media';
+import {
+  AUDIO_MESSAGE_BYTES,
+  createCallMedia,
+  KEYFRAME_REQUEST,
+  KEYFRAME_REQUEST_TIMEOUT_MS,
+} from './call-media';
+import { useChatStore } from '../stores/chatStore';
 import type { CallChannels, DataChannelLike, MediaPlatform } from './types';
 
 function channel(label: string): DataChannelLike {
@@ -37,11 +43,24 @@ function setup() {
     }),
   );
   const authentic = vi.fn();
+  const requestKeyFrame = vi.fn();
+  const expectKeyFrame = vi.fn();
+  const chatSent: string[] = [];
+  channels.chat.send = (d: unknown): void => {
+    chatSent.push(d as string);
+  };
+  const listeners = new Set<(hidden: boolean) => void>();
   const audioPush = vi.fn();
   const platform = {
     createCapture: () => null,
     startAudio: async () => null,
-    createFrameCodec: () => ({ configure: () => undefined, encode: async () => new Uint8Array(), decode }),
+    createFrameCodec: () => ({
+      configure: () => undefined,
+      encode: async () => new Uint8Array(),
+      decode,
+      requestKeyFrame,
+      expectKeyFrame,
+    }),
     createRestorationClient: () => ({
       fetchConfig: async () => ({
         available: true,
@@ -64,6 +83,10 @@ function setup() {
     sessionId: 's',
     selfId: 'self',
     isHidden: () => hidden.value,
+    subscribeHidden: (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
     createPipeline: () =>
       ({
         onAuthenticFrame: authentic,
@@ -76,7 +99,25 @@ function setup() {
       }) as never,
   });
   const send = (): void => channels.video.onmessage?.({ data: new Uint8Array([1, 2, 3]) });
-  return { media, channels, decode, authentic, audioPush, hidden, send, store };
+  const setHidden = (h: boolean): void => {
+    hidden.value = h;
+    for (const l of listeners) l(h);
+  };
+  return {
+    media,
+    channels,
+    decode,
+    authentic,
+    audioPush,
+    hidden,
+    send,
+    store,
+    clock,
+    requestKeyFrame,
+    expectKeyFrame,
+    chatSent,
+    setHidden,
+  };
 }
 
 const flush = async (): Promise<void> => {
@@ -152,6 +193,71 @@ describe('call-media hidden gating (Requirements 3.7, 3.8, 3.9)', () => {
   });
 });
 
+describe('call-media keyframe request (Requirement 3.17)', () => {
+  const keyFrameBytes = new Uint8Array([1, 1, 0, 0, 0, 1, 9]);
+  const toggle = (t: ReturnType<typeof setup>): void => {
+    t.setHidden(true);
+    t.setHidden(false);
+  };
+
+  it('sends one request on Show and re-arms the decoder', async () => {
+    const t = setup();
+    toggle(t);
+    expect(t.expectKeyFrame).toHaveBeenCalledTimes(1);
+    expect(t.chatSent).toEqual([KEYFRAME_REQUEST]);
+    t.media.stop();
+  });
+
+  it('does not flood on repeated toggles, but re-arms the decoder each time', async () => {
+    const t = setup();
+    toggle(t);
+    toggle(t);
+    toggle(t);
+    expect(t.chatSent).toHaveLength(1);
+    expect(t.expectKeyFrame).toHaveBeenCalledTimes(3);
+    t.media.stop();
+  });
+
+  it('asks again after a decoded keyframe', async () => {
+    const t = setup();
+    toggle(t);
+    t.channels.video.onmessage?.({ data: keyFrameBytes });
+    await flush();
+    toggle(t);
+    expect(t.chatSent).toHaveLength(2);
+    t.media.stop();
+  });
+
+  it('asks again after the timeout', async () => {
+    const t = setup();
+    toggle(t);
+    t.clock.advance(KEYFRAME_REQUEST_TIMEOUT_MS);
+    toggle(t);
+    expect(t.chatSent).toHaveLength(2);
+    t.media.stop();
+  });
+
+  it('sends nothing while the chat channel is closed', async () => {
+    const t = setup();
+    (t.channels.chat as { readyState: string }).readyState = 'closed';
+    toggle(t);
+    expect(t.chatSent).toHaveLength(0);
+    expect(t.expectKeyFrame).toHaveBeenCalledTimes(1);
+    t.media.stop();
+  });
+
+  it('answers a request with a keyframe and never shows it as chat', async () => {
+    const t = setup();
+    const before = useChatStore.getState().messages.length;
+    t.channels.chat.onmessage?.({ data: KEYFRAME_REQUEST });
+    expect(t.requestKeyFrame).toHaveBeenCalledTimes(1);
+    expect(useChatStore.getState().messages).toHaveLength(before);
+    t.channels.chat.onmessage?.({ data: JSON.stringify({ type: 'keyframe-request', x: 1 }) });
+    expect(t.requestKeyFrame).toHaveBeenCalledTimes(1);
+    t.media.stop();
+  });
+});
+
 describe('call-media refreshAudioSource (Requirements 1.10, 1.16)', () => {
   it('refreshes the audio handle and applies the transmit state to the new tracks', async () => {
     const refresh = vi.fn();
@@ -172,7 +278,13 @@ describe('call-media refreshAudioSource (Requirements 1.10, 1.16)', () => {
     const platform = {
       createCapture,
       startAudio,
-      createFrameCodec: () => ({ configure: () => undefined, encode: async () => new Uint8Array(), decode: async () => ({}) }),
+      createFrameCodec: () => ({
+        configure: () => undefined,
+        encode: async () => new Uint8Array(),
+        decode: async () => ({}),
+        requestKeyFrame: () => undefined,
+        expectKeyFrame: () => undefined,
+      }),
       createRestorationClient: () => null,
       playHalloweenAlert: () => undefined,
     } as unknown as MediaPlatform;

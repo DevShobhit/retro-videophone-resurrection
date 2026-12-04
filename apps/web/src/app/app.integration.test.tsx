@@ -167,6 +167,8 @@ function harness(): Harness {
       },
       encode: () => Promise.resolve(new Uint8Array(1)),
       decode: () => Promise.resolve(frame(1)),
+      requestKeyFrame: () => undefined,
+      expectKeyFrame: () => undefined,
     }),
     createRestorationClient: () => ({
       restoreFrame: () => Promise.resolve({ kind: 'error', code: 'NETWORK' }),

@@ -11,6 +11,7 @@ import {
   type RestorationPipeline,
 } from '../restoration/pipeline';
 import { createAudioRouter } from '../restoration/audio-router';
+import { readHeader } from '../video/frame-codec';
 import type { SettingsState } from '../stores/settingsStore';
 import { useChatStore } from '../stores/chatStore';
 import { useTalkStore } from '../stores/talkStore';
@@ -29,6 +30,11 @@ export const AUDIO_BLOCK_FRAMES = 8;
 export const AUDIO_MESSAGE_BYTES = 2 + FRAME_BYTES;
 const MAX_CONCEALED_FRAMES = 4;
 const RING_MAX_BYTES = 32 * 1024 * 1024;
+/** Chat-channel message a viewer sends when it shows a hidden participant again (Requirement 3.17). */
+export const KEYFRAME_REQUEST = JSON.stringify({ type: 'keyframe-request' });
+/** A new keyframe request is sent only after a keyframe decoded or this long after the last one. */
+export const KEYFRAME_REQUEST_TIMEOUT_MS = 2000;
+const KeyframeRequestSchema = z.object({ type: z.literal('keyframe-request') }).strict();
 const LIVE_LABEL = 'Authentic (live)';
 
 export interface CallMediaDeps {
@@ -47,6 +53,8 @@ export interface CallMediaDeps {
    * decoded nor drawn (Requirement 3.7); audio is unaffected (Requirement 3.8).
    */
   isHidden?: () => boolean;
+  /** Reports hidden/shown changes of the remote participant. Returns the unsubscribe function. */
+  subscribeHidden?: (listener: (hidden: boolean) => void) => () => void;
   createPipeline?: typeof createRestorationPipeline;
 }
 
@@ -169,15 +177,44 @@ export function createCallMedia(deps: CallMediaDeps): CallMedia {
     pipeline?.onAuthenticFrame(frame);
     refreshPanes();
   };
+  // ---- Keyframe request on Show (Requirement 3.17) ----
+  let outstandingSince: number | null = null;
+  const onShown = (): void => {
+    codec.expectKeyFrame(); // deltas are dropped until a keyframe decodes
+    const now = clock.now();
+    const ch = channels.chat;
+    if (ch.readyState !== 'open') return;
+    if (outstandingSince !== null && now - outstandingSince < KEYFRAME_REQUEST_TIMEOUT_MS) return;
+    try {
+      ch.send(KEYFRAME_REQUEST);
+      outstandingSince = now;
+    } catch {
+      // the channel closed meanwhile
+    }
+  };
+  let wasHidden = deps.isHidden?.() === true;
+  const unsubscribeHidden = deps.subscribeHidden?.((hidden) => {
+    if (stopped) return;
+    const was = wasHidden;
+    wasHidden = hidden;
+    if (was && !hidden) onShown();
+  });
   channels.video.binaryType = 'arraybuffer';
   channels.video.onmessage = (ev) => {
     const bytes = toBytes(ev.data);
     if (bytes === null || deps.isHidden?.() === true) return;
+    let isKey = false;
+    try {
+      isKey = readHeader(bytes).header.key;
+    } catch {
+      // decode() rejects a truncated frame below
+    }
     codec
       .decode(bytes)
       .then((f) => {
         // A frame that was already decoding when the participant was hidden is not drawn.
         if (deps.isHidden?.() === true) return;
+        if (isKey) outstandingSince = null;
         onRemoteFrame({ ...f, receivedAt: clock.now() });
       })
       .catch(() => undefined);
@@ -274,6 +311,10 @@ export function createCallMedia(deps: CallMediaDeps): CallMedia {
     try {
       json = JSON.parse(ev.data);
     } catch {
+      return;
+    }
+    if (KeyframeRequestSchema.safeParse(json).success) {
+      codec.requestKeyFrame();
       return;
     }
     const parsed = WireChatSchema.safeParse(json);
@@ -435,6 +476,7 @@ export function createCallMedia(deps: CallMediaDeps): CallMedia {
       timers.clear();
       unsubscribe();
       unsubscribeTalk();
+      unsubscribeHidden?.();
       abort.abort();
       pipeline?.stop();
       audio?.close();

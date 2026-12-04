@@ -393,12 +393,15 @@ function usableName(s: string | null | undefined): string | null {
   return t !== '' && !looksLikeIp(t) ? t : null;
 }
 
-/** Display name, else peer id, else "CU-SeeMe User". An IP address is never used. */
+/**
+ * Source label (local window with a Video_File_Source), else display name, else peer id, else
+ * "CU-SeeMe User". An IP address is never used.
+ */
 export function windowTitle(
   kind: 'local' | 'remote' | 'restored',
-  who: { displayName?: string | null; peerId?: string | null } = {},
+  who: { displayName?: string | null; peerId?: string | null; sourceLabel?: string | null } = {},
 ): string {
-  const name = usableName(who.displayName) ?? usableName(who.peerId) ?? FALLBACK_NAME;
+  const name = (kind === 'local' ? usableName(who.sourceLabel) : null) ?? usableName(who.displayName) ?? usableName(who.peerId) ?? FALLBACK_NAME;
   return kind === 'restored' ? `${name} (Restored)` : name;
 }
 

@@ -249,6 +249,9 @@ describe('status strips and titles', () => {
     expect(windowTitle('remote', { displayName: '  Ann ' })).toBe('Ann');
     expect(windowTitle('remote', { displayName: ' ', peerId: 'bob-1' })).toBe('bob-1');
     expect(windowTitle('local', {})).toBe('CU-SeeMe User');
+    expect(windowTitle('local', { sourceLabel: 'clip.mp4', peerId: 'me' })).toBe('clip.mp4');
+    expect(windowTitle('local', { sourceLabel: '10.0.0.1', peerId: 'me' })).toBe('me');
+    expect(windowTitle('remote', { sourceLabel: 'clip.mp4', peerId: 'bob' })).toBe('bob');
     expect(windowTitle('remote', { displayName: '   ' })).toBe('CU-SeeMe User');
     expect(windowTitle('restored', { displayName: 'Ann' })).toBe('Ann (Restored)');
     expect(windowTitle('restored', { peerId: null })).toBe('CU-SeeMe User (Restored)');

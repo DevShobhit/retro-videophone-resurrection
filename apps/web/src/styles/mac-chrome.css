@@ -84,10 +84,19 @@
   height: 11px;
   margin: 3px 0 0;
   padding: 0;
-  border: 1px solid var(--rvr-outline);
-  background: var(--rvr-bevel-light);
+  border: 0;
+  background: var(--rvr-outline);
   color: var(--rvr-chrome-text);
+  line-height: 0;
   cursor: default;
+}
+/* The 11x11 close and zoom glyphs are PixelSprites that fill the box; pressed shows the solid outline colour. */
+.rvr-box svg {
+  display: block;
+  image-rendering: pixelated;
+}
+.rvr-box:active svg {
+  visibility: hidden;
 }
 .rvr-close-box {
   margin-left: 8px;
@@ -96,19 +105,6 @@
 .rvr-zoom-box {
   margin-right: 8px;
   margin-left: 4px;
-}
-.rvr-zoom-box::after {
-  content: '';
-  position: absolute;
-  left: 1px;
-  top: 1px;
-  box-sizing: border-box;
-  width: 5px;
-  height: 5px;
-  border: 1px solid var(--rvr-outline);
-}
-.rvr-box:active {
-  background: var(--rvr-outline);
 }
 
 .rvr-window-body {

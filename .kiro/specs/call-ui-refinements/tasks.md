@@ -14,7 +14,7 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - Derive both counts and the footer from the same `rows` array ("1 participant" / "N participants").
     - Update existing `packages/core` tests that expect three groups.
     - _Requirements: 3.4, 3.5, 3.6, 4.1_
-  - [~] 1.2 Propagate the two-group model in `apps/web/src/panels/ParticipantListPanel.tsx`
+  - [-] 1.2 Propagate the two-group model in `apps/web/src/panels/ParticipantListPanel.tsx`
     - Fix types so the panel renders only "Visible Users (N)" and "Hidden Users (M)"; remove any "Lurkers" text or description.
     - Update `ParticipantListPanel` unit tests.
     - _Requirements: 4.1, 4.5_
@@ -39,7 +39,7 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - **Validates: Requirements 4.4**
 
 - [ ] 2. Call-scoped Remote_Window
-  - [~] 2.1 Drop `'remote'` from `defaultOpenWindows()` in `packages/core/src/desktop.ts`
+  - [-] 2.1 Drop `'remote'` from `defaultOpenWindows()` in `packages/core/src/desktop.ts`
     - Four windows open at start (`video`, `audio`, `talk`, `participants`); keep the `306,36,162,186` rect in `defaultMacLayout()` and do not bump `LAYOUT_VERSION`.
     - Update core layout tests for the four-window default and non-overlap at 766x403.
     - _Requirements: 2.1, 2.4, 2.12_
@@ -47,7 +47,7 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - `openRemoteWindow` calls `openWindow('remote')` (stored rect clamped by `fitMacRect`); `closeRemoteWindow` closes `remote` and `restored` and sets `viewMode` to `Authentic_Only`.
     - In the persist `merge`, filter `'remote'` and `'restored'` out of the restored `open` array while keeping the stored rects.
     - _Requirements: 2.1, 2.3, 2.4, 2.5, 2.8_
-  - [~] 2.3 Create `apps/web/src/stores/remoteWindowBridge.ts` and edit `apps/web/src/stores/viewModeBridge.ts`
+  - [-] 2.3 Create `apps/web/src/stores/remoteWindowBridge.ts` and edit `apps/web/src/stores/viewModeBridge.ts`
     - `installRemoteWindowBridge(store)` first applies the store's CURRENT `callState` (the Demo runtime is already `Active` before the bridge subscribes, so a subscription alone never opens its Remote_Window), then subscribes: on entering `Active` call `openRemoteWindow()` then `applyViewMode(settings.viewMode)`; on leaving `Active` call `closeRemoteWindow()`. The install-time sync with a non-`Active` store also closes a window left open by the previous runtime.
     - Remove the mount-time `if (initial !== 'Authentic_Only') apply(initial)` branch from `installViewModeBridge`.
     - Rewrite the tests in `apps/web/src/panels/restored-video.test.tsx` that encode the old behaviour (saved non-default mode applied at start; `remote` open after any mode change without a call).
@@ -121,7 +121,7 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - Rename the `{ name, address }` parameter of `startCall` in `apps/web/src/app/compose.ts` (AppRuntime and implementation), `ConnectDialog.onConnect`, and the callers in `apps/web/src/App.tsx` to `{ name, participantId }`.
     - Rename `PhoneBook.findByAddress` to `findByParticipantId` in `apps/web/src/session/caller-id.ts` and the wiring in `apps/web/src/app/compose.ts`.
     - _Requirements: 5.1, 5.3, 5.4, 5.5, 5.6, 5.10_
-  - [~] 5.2 Add the IndexedDB v2 migration in `apps/web/src/phone-book/idb-store.ts` and `apps/web/src/stores/phoneBookStore.ts`
+  - [-] 5.2 Add the IndexedDB v2 migration in `apps/web/src/phone-book/idb-store.ts` and `apps/web/src/stores/phoneBookStore.ts`
     - Export `DB_VERSION = 2` (currently an unexported `1`); the `upgrade` callback is async: read all v1 records from the old `contacts` store first, then delete it, recreate it with `keyPath: 'participantId'`, and write the migrated records. Nothing is stored for invalid ids.
     - Extract the record transform as a pure exported `migrateContacts` function for testing, and add a fake-indexeddb test that opens a version-1 database before the upgrade.
     - `phoneBookStore` exposes `invalidContactIds: ReadonlySet<string>` computed at `load()`.
@@ -148,11 +148,11 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - **Validates: Requirements 5.9**
 
 - [ ] 6. Video file as Local_Source
-  - [-] 6.1 Add `refresh(stream)` to the audio path in `apps/web/src/app/types.ts` and `apps/web/src/app/browser-platform.ts`
+  - [x] 6.1 Add `refresh(stream)` to the audio path in `apps/web/src/app/types.ts` and `apps/web/src/app/browser-platform.ts`
     - `AudioHandle.refresh` disconnects the old `MediaStreamSource` and connects a new one to the existing `micGain`/`analyser` graph, so mute, gain and PTT stay wired.
     - Update fake platforms in tests that implement `AudioHandle`.
     - _Requirements: 1.10, 1.16_
-  - [-] 6.2 Create `apps/web/src/app/local-source.ts`
+  - [x] 6.2 Create `apps/web/src/app/local-source.ts`
     - `LocalSource`, `LocalSourceError`, `LocalSourceDeps`, `chooseVideoFile()`, `createVideoFileSource(file, deps)` following `clipSource.ts`: object URL only, hidden muted looping `<video>`, canvas `captureStream()` with `imageSmoothingEnabled = false`, audio from the element's `captureStream()`, silence fallback when no audio track.
     - Map errors to `unplayable`, `no-video`, `no-audio`, and call `deps.onPlaybackFailed()` on later failure; `close()` revokes the URL and stops tracks.
     - _Requirements: 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.12, 1.13, 1.14, 1.15_
@@ -190,7 +190,7 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - `CLASSIC_SPRITES` with slots `appIcon` (factored out of `MenuBar.tsx`), `speaker`, `speakerMuted`, `mic`, `micMuted`, `picture`, `transmission`, `settings`, `document`, `closeBox`, `zoomBox`, `growBox`; muted variants carry a slash glyph in both sets.
     - `SpriteSlot` type and `spriteFor(slot, theme)`; keep existing flat constants as re-exports.
     - _Requirements: 6.2, 6.3, 6.9, 6.10_
-  - [~] 7.2 Draw the Halloween artwork in `apps/web/src/ui/halloweenSprites.ts`
+  - [-] 7.2 Draw the Halloween artwork in `apps/web/src/ui/halloweenSprites.ts`
     - `HALLOWEEN_SPRITES: typeof CLASSIC_SPRITES` using only `ThemeColorToken` palettes, same width and height as the Classic slot (close and zoom 11x11, grow 15x15).
     - Motifs: pumpkin (`appIcon`, `document`), bat (`mic`, `micMuted`, `closeBox`), ghost (`speaker`, `speakerMuted`, `zoomBox`), skull (`picture`, `settings`), cauldron (`transmission`, `growBox`).
     - _Requirements: 6.1, 6.4, 6.5, 6.9_

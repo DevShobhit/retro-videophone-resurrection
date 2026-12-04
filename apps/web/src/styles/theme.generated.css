@@ -69,6 +69,10 @@
 :root {
   --rvr-bevel-width: 2px;
   --rvr-focus-ring-width: 2px;
+  --rvr-button-pad-x: 2px;
+  --rvr-button-pad-y: 1px;
+  --rvr-button-min-height: 13px;
+  --rvr-button-line-height: 11px;
   --rvr-font-family: 'RvrChicago', monospace;
   --rvr-font-chicago: 'RvrChicago', monospace;
   --rvr-font-geneva: 'RvrGeneva', monospace;

@@ -19,7 +19,7 @@ async function remoteFrameHasPixels(page: Page): Promise<boolean> {
   });
 }
 
-/** File > Connect...: type the peer id into the Mac modal and press the default Connect button. */
+/** File > Connect...: type the Participant ID into the Mac modal and press the default Connect button. */
 async function connectTo(page: Page, peerId: string): Promise<void> {
   await chooseMenuItem(page, 'File', 'Connect...');
   const dialog = page.getByRole('dialog', { name: 'Connect' });
@@ -35,7 +35,7 @@ test('two participants complete a call, see video, chat, and hang up', async ({ 
     expect(caller.id).not.toBe(callee.id);
     await expect(participantFooter(caller.page)).toHaveText('0 participants');
 
-    // The caller connects by peer id through File > Connect...
+    // The caller connects by Participant ID through File > Connect...
     await connectTo(caller.page, callee.id);
 
     // The callee sees the Caller ID dialog and accepts.

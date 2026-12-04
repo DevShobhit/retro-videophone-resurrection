@@ -157,7 +157,7 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - Test file: `apps/web/src/panels/PhoneBookPanel.property.test.tsx`
     - **Validates: Requirements 5.9**
 
-- [ ] 6. Video file as Local_Source
+- [x] 6. Video file as Local_Source
   - [x] 6.1 Add `refresh(stream)` to the audio path in `apps/web/src/app/types.ts` and `apps/web/src/app/browser-platform.ts`
     - `AudioHandle.refresh` disconnects the old `MediaStreamSource` and connects a new one to the existing `micGain`/`analyser` graph, so mute, gain and PTT stay wired.
     - Update fake platforms in tests that implement `AudioHandle`.
@@ -179,7 +179,7 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - "Use Video File..." button (hidden `<input type="file" accept="video/*">` with a test id) and "Use Camera and Microphone" button, each with an accessible name; "Use Video File..." disabled in Demo Mode with description "Not available in Demo Mode".
     - Show the Source_Message in the Local_Window; `windowTitle('local', …)` takes `sourceLabel` ahead of the existing fallback chain.
     - _Requirements: 1.1, 1.11, 1.12, 1.13, 1.14, 1.15, 1.17, 1.19_
-  - [-] 6.6 Add the Edit menu items in `apps/web/src/menus/menuModel.ts` and `apps/web/src/menus/menuActions.ts`
+  - [x] 6.6 Add the Edit menu items in `apps/web/src/menus/menuModel.ts` and `apps/web/src/menus/menuActions.ts`
     - `edit.useFile` "Use Video File..." (disabled in Demo Mode with "Not available in Demo Mode") and `edit.useCamera` "Use Camera and Microphone"; extend `MenuContext` with `useVideoFile` and `useCamera`.
     - _Requirements: 1.1, 1.17, 1.19_
   - [ ]* 6.7 Write property test for a missing audio track
@@ -222,7 +222,7 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
   - Ensure all tests pass (`pnpm test`, `pnpm typecheck`, `pnpm lint`), ask the user if questions arise.
 
 - [ ] 9. Participant ID wording
-  - [~] 9.1 Rename the user-facing term in `apps/web/src/dialogs/ConnectDialog.tsx`, `apps/web/src/App.tsx`, and every other visible string, and update the unit tests
+  - [-] 9.1 Rename the user-facing term in `apps/web/src/dialogs/ConnectDialog.tsx`, `apps/web/src/App.tsx`, and every other visible string, and update the unit tests
     - `ConnectDialog.tsx`: label "Participant ID of the other person:"; `CONNECT_ERROR` becomes "Enter a valid Participant ID: 1 to 64 letters, digits, dots, colons, dashes or underscores."; comments use the new term.
     - `App.tsx` status header: "Your Participant ID:" followed by `selfId`.
     - Search `apps/web/src` (non-test files) for "peer id", "Peer id", "address", "Address" in JSX text, string literals, `aria-label`, `aria-description`, and `title`; replace each user-facing hit and leave internal identifiers (`parsePeerId`, `peerId`) and IP-address statements unchanged.

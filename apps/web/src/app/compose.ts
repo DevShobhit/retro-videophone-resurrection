@@ -394,6 +394,15 @@ export function createAppRuntime(deps: AppRuntimeDeps): AppRuntime {
       selfId,
       availableKbps: () => availableKbps(pc),
       isHidden: () => hiddenStore.getState().isHidden(call.peerId),
+      subscribeHidden: (listener) => {
+        let last = hiddenStore.getState().isHidden(call.peerId);
+        return hiddenStore.subscribe((state) => {
+          const now = state.isHidden(call.peerId);
+          if (now === last) return;
+          last = now;
+          listener(now);
+        });
+      },
       ...(deps.createPipeline !== undefined ? { createPipeline: deps.createPipeline } : {}),
     });
     store.setState({ whiteboardChannel: channels.whiteboard });

@@ -135,6 +135,8 @@ function harness(): Harness {
       configure: () => undefined,
       encode: () => Promise.resolve(new Uint8Array(1)),
       decode: () => Promise.resolve(frame),
+      requestKeyFrame: () => undefined,
+      expectKeyFrame: () => undefined,
     }),
     createRestorationClient: () => client,
     playHalloweenAlert: vi.fn(),

@@ -148,6 +148,43 @@ describe('FrameCodec with WebCodecs', () => {
   });
 });
 
+describe('FrameCodec keyframe request (Requirement 3.17)', () => {
+  it('forces exactly one keyframe on request, then deltas again', async () => {
+    const { env } = makeEnv(true);
+    const codec = createFrameCodec(env);
+    codec.configure('Color_24bit', 'Standard', 15, 128);
+    await codec.encode(frame(1));
+    expect(readHeader(await codec.encode(frame(2))).header.key).toBe(false);
+    codec.requestKeyFrame();
+    codec.requestKeyFrame();
+    expect(readHeader(await codec.encode(frame(3))).header.key).toBe(true);
+    expect(readHeader(await codec.encode(frame(4))).header.key).toBe(false);
+  });
+
+  it('drops deltas after expectKeyFrame() until a keyframe decodes', async () => {
+    const { env } = makeEnv(true);
+    const codec = createFrameCodec(env);
+    codec.configure('Color_24bit', 'Standard', 15, 128);
+    const key = await codec.encode(frame(1));
+    const delta = await codec.encode(frame(2));
+    await codec.decode(key);
+    await codec.decode(delta);
+    codec.expectKeyFrame();
+    await expect(codec.decode(delta)).rejects.toThrow(/keyframe/);
+    await codec.decode(key);
+    await expect(codec.decode(delta)).resolves.toBeDefined();
+  });
+
+  it('is a no-op for the JPEG pipeline', async () => {
+    const codec = createFrameCodec(makeEnv(false).env);
+    codec.configure('Color_24bit', 'Standard', 15, 128);
+    codec.requestKeyFrame();
+    codec.expectKeyFrame();
+    const wire = await codec.encode(frame(1));
+    await expect(codec.decode(wire)).resolves.toBeDefined();
+  });
+});
+
 describe('FrameCodec canvas JPEG fallback', () => {
   it('is chosen when WebCodecs is missing and applies configure on the next frame', async () => {
     const { env, log } = makeEnv(false);

@@ -101,7 +101,7 @@ describe('default layout', () => {
     expect(r('audio')).toEqual([16, 36, 96, 222]);
     expect(r('talk')).toEqual([128, 238, 402, 149]);
     expect(r('participants')).toEqual([546, 238, 204, 82]);
-    expect(defaultOpenWindows()).toEqual(['video', 'remote', 'audio', 'talk', 'participants']);
+    expect(defaultOpenWindows()).toEqual(['video', 'audio', 'talk', 'participants']);
   });
   it('has no overlapping default windows', () => {
     const l = defaultMacLayout();

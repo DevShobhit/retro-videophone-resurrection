@@ -13,6 +13,7 @@ export function createDemoPhoneBook(seedContacts: readonly Contact[]): PhoneBook
       return book;
     },
     contacts: () => book,
+    invalidContactIds: () => new Set<string>(),
     async add(c) {
       const r = addContact(book, c);
       if (r.ok) book = r.book;

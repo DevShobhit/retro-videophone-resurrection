@@ -1,3 +1,4 @@
+import { parsePeerId } from '@rvr/core/desktop';
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import {
   addContact,
@@ -28,15 +29,44 @@ interface PhoneBookDB extends DBSchema {
 }
 
 export const DB_NAME = 'rvr-phone-book';
-const DB_VERSION = 1;
+export const DB_VERSION = 2;
+
+/** True when the id passes the Peer_ID_Rules (computed on demand, never stored). */
+export const isValidContactId = (participantId: string): boolean =>
+  parsePeerId(participantId) !== null;
+
+/**
+ * v1 -> v2 record transform: keeps `name`, renames `address` to `participantId` and drops every other
+ * field. Ids that fail the Peer_ID_Rules are kept unchanged (flagged at load time, not here).
+ */
+export function migrateContacts(records: readonly unknown[]): Contact[] {
+  const out: Contact[] = [];
+  for (const r of records) {
+    if (typeof r !== 'object' || r === null) continue;
+    const { name, address } = r as { name?: unknown; address?: unknown };
+    if (typeof address !== 'string') continue;
+    out.push({ name: typeof name === 'string' ? name : '', participantId: address });
+  }
+  return out;
+}
 
 export function createIdbPhoneBook(name: string = DB_NAME): PhoneBookStore {
   let dbPromise: Promise<IDBPDatabase<PhoneBookDB>> | undefined;
   const db = () =>
     (dbPromise ??= openDB<PhoneBookDB>(name, DB_VERSION, {
-      upgrade(d) {
-        d.createObjectStore('contacts', { keyPath: 'participantId' });
-        d.createObjectStore('missedCalls', { keyPath: 'id', autoIncrement: true });
+      async upgrade(d, oldVersion, _newVersion, tx) {
+        if (oldVersion === 0) {
+          d.createObjectStore('contacts', { keyPath: 'participantId' });
+          d.createObjectStore('missedCalls', { keyPath: 'id', autoIncrement: true });
+          return;
+        }
+        if (oldVersion < 2) {
+          // Read the old address-keyed records first, then recreate the store keyed by participantId.
+          const old = (await tx.objectStore('contacts' as never).getAll()) as unknown[];
+          d.deleteObjectStore('contacts');
+          const next = d.createObjectStore('contacts', { keyPath: 'participantId' });
+          for (const c of migrateContacts(old)) await next.put(c);
+        }
       },
     }));
   return {
@@ -66,6 +96,8 @@ export interface PhoneBook {
   /** Loads persisted contacts (call at startup). */
   load(): Promise<Contact[]>;
   contacts(): Contact[];
+  /** Participant IDs that fail the Peer_ID_Rules, computed at `load()`. */
+  invalidContactIds(): ReadonlySet<string>;
   add(c: Contact): Promise<ContactResult>;
   edit(participantId: string, c: Contact): Promise<ContactResult>;
   remove(participantId: string): Promise<Contact[]>;
@@ -76,12 +108,15 @@ export interface PhoneBook {
 /** Pure validation plus persistence after every accepted change. Rejected changes never touch the store. */
 export function createPhoneBook(store: PhoneBookStore): PhoneBook {
   let book: Contact[] = [];
+  let invalid: ReadonlySet<string> = new Set();
   return {
     async load() {
       book = await store.list();
+      invalid = new Set(book.filter((c) => !isValidContactId(c.participantId)).map((c) => c.participantId));
       return book;
     },
     contacts: () => book,
+    invalidContactIds: () => invalid,
     async add(c) {
       const r = addContact(book, c);
       if (r.ok) {

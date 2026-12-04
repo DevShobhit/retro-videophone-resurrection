@@ -5,6 +5,8 @@ import { createStore, useStore, type StoreApi } from 'zustand';
 export interface PhoneBookState {
   contacts: readonly Contact[];
   loaded: boolean;
+  /** Participant IDs that fail the Peer_ID_Rules, computed at `load()`. */
+  invalidContactIds: ReadonlySet<string>;
   /** Last persistence failure, cleared by the next successful change. */
   persistError: string | null;
   /** The underlying book, for `createCallerId` (`findByAddress`, `recordMissedCall`). */
@@ -34,11 +36,12 @@ export function createPhoneBookStore(
     return {
       contacts: [],
       loaded: false,
+      invalidContactIds: new Set<string>(),
       persistError: null,
       phoneBook: book,
       async load() {
         await guard(() => book.load(), []);
-        set({ loaded: true });
+        set({ loaded: true, invalidContactIds: book.invalidContactIds() });
       },
       add: (c) => guard(async () => {
         const r = await book.add(c);

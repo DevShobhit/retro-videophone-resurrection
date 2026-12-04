@@ -76,9 +76,9 @@ export function buildDemoData(seed: number = DEMO_SEED): DemoData {
   }));
 
   const phoneBook: Contact[] = [
-    { name: `${DEMO_MARKER} Caller 2`, address: DEMO_REMOTE_ID },
-    { name: `${DEMO_MARKER} Caller 3`, address: 'demo-3' },
-    { name: `${DEMO_MARKER} Caller 4`, address: 'demo-4' },
+    { name: `${DEMO_MARKER} Caller 2`, participantId: DEMO_REMOTE_ID },
+    { name: `${DEMO_MARKER} Caller 3`, participantId: 'demo-3' },
+    { name: `${DEMO_MARKER} Caller 4`, participantId: 'demo-4' },
   ];
 
   return { seed, participants, speakingSequence, stats, chat, phoneBook };

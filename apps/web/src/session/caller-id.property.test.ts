@@ -58,10 +58,10 @@ const opArb: fc.Arbitrary<Op> = fc.oneof(
 
 const bookArb = fc.uniqueArray(
   fc.record({
-    address: fc.constantFrom(...ADDRESSES),
+    participantId: fc.constantFrom(...ADDRESSES),
     name: fc.string({ minLength: 1, maxLength: 8 }),
   }),
-  { selector: (c) => c.address, maxLength: ADDRESSES.length },
+  { selector: (c) => c.participantId, maxLength: ADDRESSES.length },
 );
 
 type Outcome = 'Ringing' | 'Accepted' | 'Declined' | 'Missed' | 'Cancelled';
@@ -91,7 +91,7 @@ describe('Caller ID properties', () => {
           clock,
           signaling: { send: (m) => sent.push(m) },
           phoneBook: {
-            findByAddress: (a) => contacts.find((c) => c.address === a),
+            findByParticipantId: (a) => contacts.find((c) => c.participantId === a),
             recordMissedCall: (address, at) => {
               missed.push({ address, at });
               return Promise.resolve();
@@ -136,7 +136,7 @@ describe('Caller ID properties', () => {
               expect(res).toBeNull();
               continue;
             }
-            const entry = contacts.find((c) => c.address === op.from);
+            const entry = contacts.find((c) => c.participantId === op.from);
             const name = entry?.name ?? (op.announced ? op.announced : op.from);
             const model: ModelAlert = {
               sessionId: op.session,

@@ -18,16 +18,16 @@ export function createDemoPhoneBook(seedContacts: readonly Contact[]): PhoneBook
       if (r.ok) book = r.book;
       return r;
     },
-    async edit(address, c) {
-      const r = editContact(book, address, c);
+    async edit(participantId, c) {
+      const r = editContact(book, participantId, c);
       if (r.ok) book = r.book;
       return r;
     },
-    async remove(address) {
-      book = deleteContact(book, address);
+    async remove(participantId) {
+      book = deleteContact(book, participantId);
       return book;
     },
-    findByAddress: (address) => book.find((x) => x.address === address),
+    findByParticipantId: (participantId) => book.find((x) => x.participantId === participantId),
     async recordMissedCall(address, at = 0) {
       missed.push({ address, at });
     },

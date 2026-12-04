@@ -142,13 +142,13 @@ function memoryStore(): PhoneBookStore {
   return {
     list: async () => contacts,
     put: async (c) => {
-      contacts = [...contacts.filter((x) => x.address !== c.address), c];
+      contacts = [...contacts.filter((x) => x.participantId !== c.participantId), c];
     },
     delete: async (a) => {
-      contacts = contacts.filter((x) => x.address !== a);
+      contacts = contacts.filter((x) => x.participantId !== a);
     },
     replace: async (old, c) => {
-      contacts = [...contacts.filter((x) => x.address !== old), c];
+      contacts = [...contacts.filter((x) => x.participantId !== old), c];
     },
     recordMissedCall: async () => {},
     listMissedCalls: async () => [],
@@ -160,19 +160,19 @@ describe('phoneBookStore', () => {
     const store = createPhoneBookStore(createPhoneBook(memoryStore()));
     const s = store.getState();
     await s.load();
-    expect(await s.add({ name: 'Ann', address: 'a@x' })).toBeNull();
-    expect(await s.add({ name: 'Bob', address: 'a@x' })).toBe('DUPLICATE');
-    expect(await s.add({ name: '', address: 'b@x' })).toBe('EMPTY');
-    expect(await s.edit('a@x', { name: 'Ann B', address: 'c@x' })).toBeNull();
-    expect(store.getState().contacts).toEqual([{ name: 'Ann B', address: 'c@x' }]);
-    await s.remove('c@x');
+    expect(await s.add({ name: 'Ann', participantId: 'a-x' })).toBeNull();
+    expect(await s.add({ name: 'Bob', participantId: 'a-x' })).toBe('DUPLICATE');
+    expect(await s.add({ name: '', participantId: 'b-x' })).toBe('EMPTY');
+    expect(await s.edit('a-x', { name: 'Ann B', participantId: 'c-x' })).toBeNull();
+    expect(store.getState().contacts).toEqual([{ name: 'Ann B', participantId: 'c-x' }]);
+    await s.remove('c-x');
     expect(store.getState().contacts).toEqual([]);
   });
 
   it('reports a persistence failure and keeps the list', async () => {
     const failing = { ...memoryStore(), put: async () => Promise.reject(new Error('disk full')) };
     const store = createPhoneBookStore(createPhoneBook(failing));
-    await store.getState().add({ name: 'A', address: 'a' });
+    await store.getState().add({ name: 'A', participantId: 'a' });
     expect(store.getState().persistError).toBe('disk full');
     expect(store.getState().contacts).toEqual([]);
   });

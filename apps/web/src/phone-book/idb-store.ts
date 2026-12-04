@@ -15,9 +15,9 @@ export interface MissedCall {
 export interface PhoneBookStore {
   list(): Promise<Contact[]>;
   put(c: Contact): Promise<void>;
-  delete(address: string): Promise<void>;
-  /** Atomically removes `oldAddress` and stores `c` (used when an edit changes the address). */
-  replace(oldAddress: string, c: Contact): Promise<void>;
+  delete(participantId: string): Promise<void>;
+  /** Atomically removes `oldParticipantId` and stores `c` (used when an edit changes the Participant ID). */
+  replace(oldParticipantId: string, c: Contact): Promise<void>;
   recordMissedCall(call: MissedCall): Promise<void>;
   listMissedCalls(): Promise<MissedCall[]>;
 }
@@ -35,7 +35,7 @@ export function createIdbPhoneBook(name: string = DB_NAME): PhoneBookStore {
   const db = () =>
     (dbPromise ??= openDB<PhoneBookDB>(name, DB_VERSION, {
       upgrade(d) {
-        d.createObjectStore('contacts', { keyPath: 'address' });
+        d.createObjectStore('contacts', { keyPath: 'participantId' });
         d.createObjectStore('missedCalls', { keyPath: 'id', autoIncrement: true });
       },
     }));
@@ -46,12 +46,12 @@ export function createIdbPhoneBook(name: string = DB_NAME): PhoneBookStore {
     async put(c) {
       await (await db()).put('contacts', c);
     },
-    async delete(address) {
-      await (await db()).delete('contacts', address);
+    async delete(participantId) {
+      await (await db()).delete('contacts', participantId);
     },
-    async replace(oldAddress, c) {
+    async replace(oldParticipantId, c) {
       const tx = (await db()).transaction('contacts', 'readwrite');
-      await Promise.all([tx.store.delete(oldAddress), tx.store.put(c), tx.done]);
+      await Promise.all([tx.store.delete(oldParticipantId), tx.store.put(c), tx.done]);
     },
     async recordMissedCall(call) {
       await (await db()).add('missedCalls', { ...call });
@@ -67,9 +67,9 @@ export interface PhoneBook {
   load(): Promise<Contact[]>;
   contacts(): Contact[];
   add(c: Contact): Promise<ContactResult>;
-  edit(address: string, c: Contact): Promise<ContactResult>;
-  remove(address: string): Promise<Contact[]>;
-  findByAddress(address: string): Contact | undefined;
+  edit(participantId: string, c: Contact): Promise<ContactResult>;
+  remove(participantId: string): Promise<Contact[]>;
+  findByParticipantId(participantId: string): Contact | undefined;
   recordMissedCall(address: string, at?: number): Promise<void>;
 }
 
@@ -90,24 +90,24 @@ export function createPhoneBook(store: PhoneBookStore): PhoneBook {
       }
       return r;
     },
-    async edit(address, c) {
-      const r = editContact(book, address, c);
+    async edit(participantId, c) {
+      const r = editContact(book, participantId, c);
       if (r.ok) {
-        if (c.address === address) await store.put(c);
-        else await store.replace(address, c);
+        if (c.participantId === participantId) await store.put(c);
+        else await store.replace(participantId, c);
         book = r.book;
       }
       return r;
     },
-    async remove(address) {
-      const next = deleteContact(book, address);
+    async remove(participantId) {
+      const next = deleteContact(book, participantId);
       if (next.length !== book.length) {
-        await store.delete(address);
+        await store.delete(participantId);
         book = next;
       }
       return book;
     },
-    findByAddress: (address) => book.find((x) => x.address === address),
+    findByParticipantId: (participantId) => book.find((x) => x.participantId === participantId),
     recordMissedCall: (address, at = Date.now()) => store.recordMissedCall({ address, at }),
   };
 }

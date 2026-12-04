@@ -116,7 +116,7 @@ describe('persisted settings restored on reload (21.4)', () => {
 });
 
 function memoryBook(): PhoneBookStore {
-  const contacts: Contact[] = [{ name: 'Ann', address: 'ann@x' }];
+  const contacts: Contact[] = [{ name: 'Ann', participantId: 'ann-x' }];
   return {
     list: async () => contacts,
     put: async () => {},
@@ -149,7 +149,7 @@ describe('every interactive control has an accessible name and is keyboard reach
   it('holds across all panels', async () => {
     const alert = {
       sessionId: 's1',
-      fromParticipant: 'ann@x',
+      fromParticipant: 'ann-x',
       displayName: 'Ann',
       state: 'Ringing',
       accept: vi.fn(async () => {}),

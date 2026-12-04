@@ -253,7 +253,7 @@ async function activeCall(): Promise<FakePc> {
     h.socket.receive({ type: 'SESSION_TOKEN', token: 'tok.en', expiresAt: 4_102_444_800 });
   });
   await act(async () => {
-    await h.runtime.startCall({ name: 'Carol', address: 'carol' });
+    await h.runtime.startCall({ name: 'Carol', participantId: 'carol' });
   });
   const offer = h.socket.sent.find((m) => m.type === 'OFFER') as SignalMessage;
   await act(async () => {

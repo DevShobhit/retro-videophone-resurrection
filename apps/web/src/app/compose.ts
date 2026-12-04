@@ -82,7 +82,7 @@ export interface AppRuntime {
   start(): void;
   /** Ends any call, closes signaling. */
   stop(): void;
-  startCall(contact: { name: string; address: string }): Promise<void>;
+  startCall(contact: { name: string; participantId: string }): Promise<void>;
   hangUp(): void;
   /** Sends chat over the data channel. False when there is no open channel (the message is Undelivered). */
   transmitChat(msg: ChatMessage): boolean;
@@ -333,12 +333,12 @@ export function createAppRuntime(deps: AppRuntimeDeps): AppRuntime {
     },
   });
 
-  async function startCall(contact: { name: string; address: string }): Promise<void> {
+  async function startCall(contact: { name: string; participantId: string }): Promise<void> {
     if (current !== null) {
       ui.notify('Already in a call');
       return;
     }
-    if (contact.address === selfId) {
+    if (contact.participantId === selfId) {
       ui.notify('You cannot call yourself');
       return;
     }
@@ -349,7 +349,7 @@ export function createAppRuntime(deps: AppRuntimeDeps): AppRuntime {
     const sessionId = deps.newSessionId();
     const call: ActiveCall = {
       sessionId,
-      peerId: contact.address,
+      peerId: contact.participantId,
       peerName: contact.name,
       session: null,
       pc: null,
@@ -369,7 +369,7 @@ export function createAppRuntime(deps: AppRuntimeDeps): AppRuntime {
       return;
     }
     const session = await manager.startCall({
-      participantId: contact.address,
+      participantId: contact.participantId,
       displayName: contact.name,
     });
     if (!isCurrent(call)) return; // already torn down by a failure inside startCall
@@ -522,7 +522,7 @@ export function createAppRuntime(deps: AppRuntimeDeps): AppRuntime {
     signaling,
     clock,
     phoneBook: {
-      findByAddress: (a) => phoneBookStore.getState().phoneBook.findByAddress(a),
+      findByParticipantId: (a) => phoneBookStore.getState().phoneBook.findByParticipantId(a),
       recordMissedCall: (a, t) => phoneBookStore.getState().phoneBook.recordMissedCall(a, t),
     },
     ui: {

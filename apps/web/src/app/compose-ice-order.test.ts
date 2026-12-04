@@ -53,7 +53,7 @@ function setup(firstTokenWaitMs: number) {
   runtime.start();
   socket.onopen?.();
   const call = async (): Promise<void> => {
-    await runtime.startCall({ name: 'Carol', address: 'carol' }).catch(() => undefined);
+    await runtime.startCall({ name: 'Carol', participantId: 'carol' }).catch(() => undefined);
     runtime.hangUp();
   };
   return { runtime, socket, calls, call };

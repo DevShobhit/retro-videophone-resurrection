@@ -28,7 +28,7 @@ describe('ConnectDialog', () => {
     const onConnect = open();
     fireEvent.change(field(), { target: { value: '  alice-1  ' } });
     fireEvent.keyDown(field(), { key: 'Enter' });
-    expect(onConnect).toHaveBeenCalledWith({ name: 'alice-1', address: 'alice-1' });
+    expect(onConnect).toHaveBeenCalledWith({ name: 'alice-1', participantId: 'alice-1' });
     expect(dialogStore.getState().connectOpen).toBe(false);
   });
   it('the Connect button connects', () => {
@@ -74,7 +74,7 @@ describe('ConnectDialog', () => {
         act(() => dialogStore.setState({ connectOpen: true }));
         fireEvent.change(field(), { target: { value: id } });
         fireEvent.keyDown(field(), { key: 'Enter' });
-        expect(onConnect).toHaveBeenCalledWith({ name: id, address: id });
+        expect(onConnect).toHaveBeenCalledWith({ name: id, participantId: id });
         unmount();
       }),
       { numRuns: 100 },

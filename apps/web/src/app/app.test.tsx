@@ -213,6 +213,13 @@ describe('Videophone_App wiring', () => {
     expect(screen.getAllByText('bob').length).toBeGreaterThan(0);
   });
 
+  it('shows the own identifier in the status header as "Your Participant ID:"', async () => {
+    await mount();
+    const header = screen.getByRole('banner', { name: 'Status' });
+    expect(header.textContent).toContain('Your Participant ID: ');
+    expect(header.textContent).not.toMatch(/address/i);
+    expect(header.querySelector('strong')?.textContent).toBe('bob');
+  });
   it('shows the Caller ID dialog on an incoming OFFER and answers on accept', async () => {
     await mount();
     await act(async () => {

@@ -33,7 +33,7 @@ describe('ParticipantListPanel (29.24, 29.25, 29.26)', () => {
     expect(screen.getByRole('status').textContent).toBe('2 participants');
   });
 
-  it('falls back to the peer id and never shows an IP', () => {
+  it('falls back to the Participant ID and never shows an IP', () => {
     render(<ParticipantListPanel participants={[p('peer-1', null), p('10.0.0.5', '192.168.1.2')]} />);
     expect(screen.getByRole('option', { name: 'peer-1' })).toBeTruthy();
     expect(screen.queryByText(/\d+\.\d+\.\d+\.\d+/)).toBeNull();

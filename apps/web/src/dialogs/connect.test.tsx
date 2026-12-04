@@ -15,7 +15,7 @@ function open(onConnect = vi.fn()) {
   act(() => dispatchMenuAction(ACTION_CONNECT, { hangUp: () => undefined }));
   return onConnect;
 }
-const field = () => screen.getByRole('textbox', { name: /peer id/i });
+const field = () => screen.getByRole('textbox', { name: /participant id/i });
 describe('ConnectDialog', () => {
   it('renders nothing until File > Connect... opens it, then focuses the field', async () => {
     const { container } = render(<ConnectDialog onConnect={vi.fn()} />);
@@ -45,6 +45,15 @@ describe('ConnectDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(dialogStore.getState().connectOpen).toBe(false);
     expect(onConnect).not.toHaveBeenCalled();
+  });
+  it('uses the term Participant ID in the label and the error message', () => {
+    open();
+    expect(screen.getByLabelText('Participant ID of the other person:')).toBe(field());
+    expect(CONNECT_ERROR).toBe(
+      'Enter a valid Participant ID: 1 to 64 letters, digits, dots, colons, dashes or underscores.',
+    );
+    fireEvent.keyDown(field(), { key: 'Enter' });
+    expect(screen.getByRole('alert').textContent).toContain('Participant ID');
   });
   it('invalid ids keep the dialog open with an accessible error', () => {
     const onConnect = open();

@@ -4,12 +4,12 @@ import { DefaultButtonRing } from '../ui/DefaultButtonRing';
 import { dialogStore, useDialogStore } from '../stores/dialogStore';
 import { MacModalDialog } from './MacModalDialog';
 import '../styles/mac-controls.css';
-export const CONNECT_ERROR = 'Enter a valid peer id: 1 to 64 letters, digits, dots, colons, dashes or underscores.';
+export const CONNECT_ERROR = 'Enter a valid Participant ID: 1 to 64 letters, digits, dots, colons, dashes or underscores.';
 export interface ConnectDialogProps {
   /** Starts the call. Same path as the Phone Book call action. */
   onConnect(contact: { name: string; participantId: string }): void;
 }
-/** Mac modal "Connect": peer id field, default Connect button and Cancel (File > Connect...). */
+/** Mac modal "Connect": Participant ID field, default Connect button and Cancel (File > Connect...). */
 export function ConnectDialog(props: ConnectDialogProps): ReactElement | null {
   const open = useDialogStore((s) => s.connectOpen);
   if (!open) return null;
@@ -40,7 +40,7 @@ function ConnectForm({ onConnect }: ConnectDialogProps): ReactElement {
       initialFocus={() => document.getElementById(fieldId)}
     >
       <label htmlFor={fieldId} id={descId} className="rvr-connect-label">
-        Peer id of the other person:
+        Participant ID of the other person:
       </label>
       <input
         id={fieldId}

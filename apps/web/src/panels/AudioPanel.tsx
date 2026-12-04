@@ -15,7 +15,6 @@ export interface AudioPanelProps {
   outputLevel: number;
 }
 
-const NOT_AVAILABLE = 'Not available in this version';
 
 function Vu({ label, level }: { label: string; level: number }): ReactElement {
   const lit = levelToSegments(level);
@@ -131,24 +130,6 @@ export function AudioPanel({ inputLevel, outputLevel }: AudioPanelProps): ReactE
           onClick={() => setPttMode(!pttMode)}
         >
           PTT
-        </button>
-        <button
-          type="button"
-          className="rvr-button rvr-audio-tab"
-          disabled
-          aria-label="Lurkers"
-          aria-description={NOT_AVAILABLE}
-        >
-          Lurkers
-        </button>
-        <button
-          type="button"
-          className="rvr-button rvr-audio-next"
-          disabled
-          aria-label="Next"
-          aria-description={NOT_AVAILABLE}
-        >
-          &gt;
         </button>
       </div>
     </div>

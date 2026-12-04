@@ -68,15 +68,13 @@ describe('AudioPanel', () => {
     expect(screen.getByRole('button', { name: 'Push to Talk' })).toBeTruthy();
   });
 
-  it('disables Lurkers and the next arrow with a description (29.36)', () => {
-    render(<AudioPanel inputLevel={0} outputLevel={0} />);
-    for (const name of ['Lurkers', 'Next']) {
-      const b = screen.getByRole('button', { name });
-      expect((b as HTMLButtonElement).disabled).toBe(true);
-      expect(b.getAttribute('aria-description')).toBe('Not available in this version');
-    }
+  it('shows only the PTT tab: no Lurkers tab and no next arrow (Requirement 4.2)', () => {
+    const { container } = render(<AudioPanel inputLevel={0} outputLevel={0} />);
+    const tabs = container.querySelectorAll('.rvr-audio-tabs button');
+    expect(tabs.length).toBe(1);
+    expect(tabs[0]?.getAttribute('aria-label')).toBe('PTT');
+    expect(screen.queryByRole('button', { name: /lurkers|next/i })).toBeNull();
   });
-
   it('holds Talk while the pointer or Space is down and releases on cancel, blur and key up (29.35)', () => {
     render(<AudioPanel inputLevel={0} outputLevel={0} />);
     const talk = screen.getByRole('button', { name: 'Talk' });

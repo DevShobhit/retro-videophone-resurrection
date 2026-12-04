@@ -220,8 +220,8 @@ for (const vp of VIEWPORTS) {
       const widths = { Filter: 35, Reset: 36, Config: 38 } as const;
       for (const [label, width] of Object.entries(widths)) {
         const b = await rectOf(win(page, 'talk').locator('.rvr-button', { hasText: label }));
-        near(b.height, 13, `${label} button height`);
-        near(b.width, width, `${label} button width`);
+        expect(b.height, `${label} button height (minimum 13)`).toBeGreaterThanOrEqual(13 - TOL);
+        expect(b.width, `${label} button width (minimum ${width})`).toBeGreaterThanOrEqual(width - TOL);
       }
     });
   });

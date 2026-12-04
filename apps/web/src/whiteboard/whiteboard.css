@@ -37,7 +37,7 @@
 /* Clear uses the shared classic button; only its size is set here. */
 .rvr-whiteboard .rvr-wb-clear {
   width: auto;
-  padding: 0 8px;
+  padding: var(--rvr-button-pad-y) 8px;
   margin: 0 4px;
 }
 /* Excalidraw chrome stays square under both themes. */

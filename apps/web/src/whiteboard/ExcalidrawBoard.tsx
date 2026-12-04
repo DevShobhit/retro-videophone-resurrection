@@ -82,18 +82,20 @@ export default function ExcalidrawBoard({ sync, onAttached }: ExcalidrawBoardPro
 
   return (
     <div className="rvr-whiteboard">
-      <Excalidraw
-        theme={themeId === 'halloween' ? 'dark' : 'light'}
-        initialData={initial.current}
-        UIOptions={UI_OPTIONS}
-        excalidrawAPI={onApi}
-        onChange={(elements) => sync.onLocalChange(elements as unknown as readonly WbElement[])}
-        renderTopRightUI={() => (
-          <button type="button" className="rvr-button rvr-wb-clear" onClick={() => sync.clear()}>
-            <span className="rvr-button-label">Clear</span>
-          </button>
-        )}
-      />
+      <div className="rvr-wb-bar">
+        <button type="button" className="rvr-button rvr-wb-clear" onClick={() => sync.clear()}>
+          <span className="rvr-button-label">Clear</span>
+        </button>
+      </div>
+      <div className="rvr-wb-canvas">
+        <Excalidraw
+          theme={themeId === 'halloween' ? 'dark' : 'light'}
+          initialData={initial.current}
+          UIOptions={UI_OPTIONS}
+          excalidrawAPI={onApi}
+          onChange={(elements) => sync.onLocalChange(elements as unknown as readonly WbElement[])}
+        />
+      </div>
     </div>
   );
 }

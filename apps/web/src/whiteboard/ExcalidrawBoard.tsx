@@ -90,7 +90,7 @@ export default function ExcalidrawBoard({ sync, onAttached }: ExcalidrawBoardPro
         onChange={(elements) => sync.onLocalChange(elements as unknown as readonly WbElement[])}
         renderTopRightUI={() => (
           <button type="button" className="rvr-button rvr-wb-clear" onClick={() => sync.clear()}>
-            Clear
+            <span className="rvr-button-label">Clear</span>
           </button>
         )}
       />

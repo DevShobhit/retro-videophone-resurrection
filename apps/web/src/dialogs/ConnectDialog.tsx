@@ -62,11 +62,11 @@ function ConnectForm({ onConnect }: ConnectDialogProps): ReactElement {
       </p>
       <div className="rvr-modal-buttons rvr-connect-buttons">
         <button type="button" className="rvr-button rvr-button-ok" onClick={close}>
-          Cancel
+          <span className="rvr-button-label">Cancel</span>
         </button>
         <DefaultButtonRing>
           <button type="button" className="rvr-button rvr-button-ok" onClick={connect}>
-            Connect
+            <span className="rvr-button-label">Connect</span>
           </button>
         </DefaultButtonRing>
       </div>

@@ -34,7 +34,7 @@ export function PicturePanel(): ReactElement {
       )}
       <div className="rvr-panel-actions">
         <button type="button" className="rvr-button" onClick={reset} style={{ padding: '0 8px' }}>
-          Reset picture
+          <span className="rvr-button-label">Reset picture</span>
         </button>
       </div>
     </div>

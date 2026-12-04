@@ -80,7 +80,7 @@ export function MacTabs(props: {
             onClick={() => onChange(t.id)}
             onKeyDown={(e) => onKey(e, i)}
           >
-            {t.label}
+            <span className="rvr-button-label">{t.label}</span>
           </button>
         ))}
       </div>

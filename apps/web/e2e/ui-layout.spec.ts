@@ -183,17 +183,10 @@ for (const vp of VIEWPORTS) {
       const tabsRect = await rectOf(tabs);
       const audioGrow = await rectOf(audio.locator('.rvr-grow-box'));
       expect(tabsRect.y + tabsRect.height, 'Audio tabs clear of the grow box').toBeLessThanOrEqual(audioGrow.y + TOL);
-      const lurkers = audio.getByRole('button', { name: 'Lurkers' });
-      const lurkersRect = await rectOf(lurkers);
-      const label = await lurkers.evaluate((el) => {
-        const range = document.createRange();
-        range.selectNodeContents(el);
-        const r = range.getBoundingClientRect();
-        return { x: r.x, width: r.width, clipped: el.scrollWidth > el.clientWidth };
-      });
-      expect(label.clipped, 'Lurkers label is clipped').toBe(false);
-      expect(label.x - lurkersRect.x, 'Lurkers left padding').toBeGreaterThanOrEqual(2);
-      expect(lurkersRect.x + lurkersRect.width - (label.x + label.width), 'Lurkers right padding').toBeGreaterThanOrEqual(2);
+      const ptt = audio.getByRole('button', { name: 'PTT' });
+      const pttRect = await rectOf(ptt);
+      expect(await audio.getByRole('button', { name: /lurkers/i }).count(), 'no Lurkers tab').toBe(0);
+      expect(pttRect.width, 'PTT tab fills the row').toBeGreaterThanOrEqual(tabsRect.width - TOL);
       const bar = await rectOf(win(page, 'talk').locator('.rvr-scrollbar'));
       near(bar.width, 15, 'scrollbar width');
       const widths = { Filter: 35, Reset: 36, Config: 38 } as const;

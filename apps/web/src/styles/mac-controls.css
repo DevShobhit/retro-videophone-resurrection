@@ -4,16 +4,18 @@
  * dark edge colour (inactive controls are exempt from the text contrast rule).
  */
 
-/* ---- Buttons: 13 px high, 1 px outline, light top-left and dark bottom-right bevel ---- */
-.rvr-button {
+/* ---- Text buttons and tabs: 2 px x 1 px padding inside a 1 px outline, grow to fit the label (13 px minimum height), light top-left and dark bottom-right bevel ---- */
+.rvr-button,
+.rvr-tab {
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 13px;
+  height: auto;
+  min-height: var(--rvr-button-min-height);
   min-width: 0;
   margin: 0;
-  padding: 0 4px;
+  padding: var(--rvr-button-pad-y) var(--rvr-button-pad-x);
   border: 1px solid var(--rvr-outline);
   background: var(--rvr-chrome);
   color: var(--rvr-button-text);
@@ -22,20 +24,20 @@
     inset -1px -1px 0 0 var(--rvr-bevel-dark);
   font-family: var(--rvr-font-chicago);
   font-size: var(--rvr-chicago-size);
-  line-height: 11px;
+  line-height: var(--rvr-button-line-height);
   white-space: nowrap;
   cursor: default;
   -webkit-font-smoothing: none;
   font-smooth: never;
 }
 .rvr-button-filter {
-  width: 35px;
+  min-width: 35px;
 }
 .rvr-button-reset {
-  width: 36px;
+  min-width: 36px;
 }
 .rvr-button-config {
-  width: 38px;
+  min-width: 38px;
 }
 .rvr-button:active:not(:disabled),
 .rvr-button[aria-pressed='true'] {
@@ -47,14 +49,16 @@
 .rvr-button[aria-disabled='true'] {
   color: var(--rvr-dark-edge);
 }
-/* Pressed label moves 1 px down and right: wrapped labels translate, bare text shifts via padding. */
+/* The label is a block of its own so the pressed shift stays inside the padding. */
+.rvr-button-label {
+  display: block;
+  line-height: var(--rvr-button-line-height);
+  white-space: nowrap;
+}
+/* Pressed label moves 1 px down and right inside the padding; the button size never changes. */
 .rvr-button:active:not(:disabled) .rvr-button-label,
 .rvr-button[aria-pressed='true'] .rvr-button-label {
   transform: translate(1px, 1px);
-}
-.rvr-button:active:not(:disabled):not(:has(.rvr-button-label)),
-.rvr-button[aria-pressed='true']:not(:has(.rvr-button-label)) {
-  padding: 2px 3px 0 5px;
 }
 /* Default button ring (DefaultButtonRing): 3 px of room, 1 px outline with pixel-step corners. */
 .rvr-default-ring {

@@ -146,8 +146,8 @@ describe('MacScrollbar', () => {
 
 describe('buttons', () => {
   const controls = css('mac-controls.css');
-  it('is 13 px high', () => {
-    expect(block(controls, '.rvr-button')).toMatch(/height:\s*13px/);
+  it('has a 13 px minimum height and fits its label', () => {
+    expect(block(controls, '.rvr-button,\n.rvr-tab')).toMatch(/min-height:\s*var\(--rvr-button-min-height\)/);
   });
   it('inverts the bevel and shifts the label 1 px down and right when pressed', () => {
     const pressed = block(controls, ".rvr-button:active:not(:disabled),\n.rvr-button[aria-pressed='true']");

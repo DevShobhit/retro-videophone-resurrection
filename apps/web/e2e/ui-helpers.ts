@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { chooseMenuItem } from './menu';
 export interface Box {
   x: number;
   y: number;
@@ -35,6 +36,15 @@ export async function rectOf(locator: Locator): Promise<Box> {
     return { x: r.x, y: r.y, width: r.width, height: r.height };
   });
 }
+/**
+ * Demo Mode simulates an Active call. File > Hang Up ends it: the remote and restored windows close and the four
+ * call-independent windows remain. Resolves once both call windows are gone.
+ */
+export async function afterHangUp(page: Page): Promise<void> {
+  await chooseMenuItem(page, 'File', 'Hang Up');
+  await page.getByTestId('window-remote').waitFor({ state: 'hidden' });
+  await page.getByTestId('window-restored').waitFor({ state: 'hidden' });
+}
 export const DEFAULT_RECTS = {
   video: { x: 128, y: 36, width: 162, height: 186 },
   remote: { x: 306, y: 36, width: 162, height: 186 },
@@ -44,3 +54,5 @@ export const DEFAULT_RECTS = {
 } as const;
 export type WindowKey = keyof typeof DEFAULT_RECTS;
 export const WINDOW_KEYS = Object.keys(DEFAULT_RECTS) as WindowKey[];
+/** The windows that exist without a call (everything except the remote window). */
+export const NO_CALL_KEYS = WINDOW_KEYS.filter((k) => k !== 'remote');

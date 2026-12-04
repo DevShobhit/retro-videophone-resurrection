@@ -49,6 +49,9 @@
   background: var(--rvr-selection);
   color: var(--rvr-selection-text);
 }
+.rvr-pb-flag {
+  font-weight: 700;
+}
 .rvr-pb-actions {
   display: flex;
   flex-direction: column;
@@ -102,15 +105,6 @@
 }
 .rvr-pb-span {
   grid-column: 1 / -1;
-}
-.rvr-pb-checks {
-  display: flex;
-  gap: 8px;
-}
-.rvr-pb-checks label {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
 }
 .rvr-pb-edit-actions {
   display: flex;

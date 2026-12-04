@@ -219,8 +219,8 @@ describe('CallerIdDialog', () => {
   });
 });
 
-function memoryBook(): PhoneBookStore {
-  let contacts: Contact[] = [{ name: 'Ann', participantId: 'ann-x' }];
+function memoryBook(initial: Contact[] = [{ name: 'Ann', participantId: 'ann-x' }]): PhoneBookStore {
+  let contacts: Contact[] = initial;
   return {
     list: async () => contacts,
     put: async (c) => {
@@ -247,7 +247,7 @@ describe('PhoneBookPanel', () => {
   }
   const fill = (name: string, id: string) => {
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: name } });
-    fireEvent.change(screen.getByLabelText('Address'), { target: { value: id } });
+    fireEvent.change(screen.getByLabelText('Participant ID'), { target: { value: id } });
   };
 
   it('calls a contact (19.3)', async () => {
@@ -307,8 +307,24 @@ describe('PhoneBookPanel', () => {
       expect((b as HTMLButtonElement).disabled).toBe(true);
       expect(b.getAttribute('aria-description')).toBe('Not available in this version');
     }
-    expect((screen.getByLabelText('Password') as HTMLInputElement).disabled).toBe(true);
-    expect((screen.getByLabelText('Conference ID') as HTMLInputElement).disabled).toBe(true);
+    for (const gone of ['Password', 'Conference ID', 'Send Video', 'Receive Video', 'Address']) {
+      expect(screen.queryByLabelText(gone)).toBeNull();
+    }
+  });
+  it('flags a contact with an invalid stored id and blocks Call until it is fixed (5.9)', async () => {
+    const store = createPhoneBookStore(createPhoneBook(memoryBook([{ name: 'Old', participantId: 'bad id!' }])));
+    const onCall = vi.fn();
+    render(<PhoneBookPanel store={store} onCall={onCall} />);
+    const call = await screen.findByRole('button', { name: 'Call Old' });
+    expect((call as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole('status').textContent).toContain('not valid');
+    fireEvent.doubleClick(screen.getByRole('option', { name: /Old/ }));
+    expect(onCall).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Old' }));
+    fill('Old', 'old-x');
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Call Old' }) as HTMLButtonElement).disabled).toBe(false));
+    expect(screen.queryByRole('status')).toBeNull();
   });
   it('closes through the Close button', async () => {
     const store = createPhoneBookStore(createPhoneBook(memoryBook()));

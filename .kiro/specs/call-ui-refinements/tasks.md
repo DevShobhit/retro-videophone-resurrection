@@ -121,7 +121,7 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     - Test file: `apps/web/src/app/call-media-keyframe.property.test.ts`
     - **Validates: Requirements 3.9, 3.17**
 
-- [-] 4. Checkpoint - Remote window and hidden participants
+- [ ] 4. Checkpoint - Remote window and hidden participants
   - Ensure all tests pass (`pnpm --filter @rvr/web test`, `pnpm typecheck`, `pnpm lint`), ask the user if questions arise.
 
 - [x] 5. Simplify the Phone_Book
@@ -287,6 +287,12 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
   - [x] 12.7 Prove baseline stability
     - Run `pnpm --filter @rvr/web exec playwright test` five consecutive times without `--update-snapshots`; all five runs must pass. If any run differs, fix the nondeterminism (fonts, animation, demo data) and regenerate.
     - _Requirements: 7.5, 7.6_
+  - [ ] 12.8 Dependency audit fixes
+    - Fix the new dependency audit failures found at checkpoint 4 (user-approved 2026-12-01):
+    - Add pnpm overrides in `pnpm-workspace.yaml` (same style and comment as the existing lodash-es / nanoid entries, "reached only through @excalidraw/excalidraw"): `'cross-spawn@>=7 <7.1.0': '^7.1.0'` (GHSA-ghv9-86vm-4v8m critical, GHSA-m6qr-m48x-3xhh high; path @excalidraw/excalidraw > cross-env > cross-spawn) and `'dompurify@<3.5.0': '^3.5.0'` (GHSA-hrxw-jjj6-2g2j high; path @excalidraw/excalidraw > @excalidraw/mermaid-to-excalidraw > mermaid > dompurify). Run one `pnpm install` with registry access (approved for this task only) to update `pnpm-lock.yaml`.
+    - sonner (apps/web direct dependency, currently 2.0.8): the audit fails with "unknown release date" because the registry time map has no entry for 2.0.8. Pin sonner to the newest version that has a published release date and still satisfies the app's usage (check the registry metadata). If no 2.x version has a date, instead change `scripts/audit_deps.py` so an unknown release date is a non-blocking warning (like the transitive warnings), add a test for it, and update the dependency audit section of `.kiro/specs/retro-videophone-resurrection/design.md` (Requirement 27 policy).
+    - Verify: `pnpm audit:deps` reports 0 failures; the web build, unit tests and the Whiteboard (Excalidraw) e2e still pass.
+    - _Requirements: 7.5 (and product spec Requirement 27)_
 
 - [~] 13. Final checkpoint - Full verification
   - Run `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm audit:deps` and the Playwright suite; ensure all pass, ask the user if questions arise.
@@ -297,6 +303,7 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
 - Each task references requirement criteria for traceability; properties 81 to 99 each have exactly one test sub-task.
 - Same-file edits are sequenced across waves: `desktop.ts` (1.1, 2.1), `ParticipantListPanel.tsx` (1.2, 3.3), `AudioPanel.tsx` (1.3, 7.3), `remoteWindowBridge.ts` (2.3, 3.1), `App.tsx` (2.4, 3.4, 6.5), `menuModel.ts`/`menuActions.ts` (2.5, 3.5, 6.6), `compose.ts` (5.1, 3.2, 6.4, 3.9), `call-media.ts` (3.2, 6.3, 3.9), `frame-codec.ts` and its test (3.9), `MenuBar.tsx` (3.5, 7.3), `WindowHost.tsx` (3.4, 6.5), `ConnectDialog.tsx` (5.1, 9.1, 10.2), `App.tsx` (2.4, 3.4, 6.5, 9.1), `AudioPanel.tsx`/`AudioPanel.css` (1.3, 7.3, 10.1, 10.2), `ReflectorDialog.tsx` (7.3, 10.2), `PhoneBookPanel.tsx` (5.3, 10.2), `call.spec.ts` (12.4, 9.2), `ui-visual.spec.ts` (12.5, 12.6 baselines), and shared property test files.
 - Participant ID wording (group 9) and Text_Button padding (group 10) follow the sprite wiring so that the same-file tasks above stay in different waves; the Audio_Panel stays 96 px wide (PTT tab alone on its row), so the default rect and the steering table need no change.
+- Task 12.8 (dependency audit fixes, user-approved 2026-12-01) is required and runs in the last wave, so it blocks final checkpoint 13. It touches `pnpm-workspace.yaml`, `pnpm-lock.yaml`, `apps/web/package.json` and possibly `scripts/audit_deps.py` and the product design; it is the only task allowed a `pnpm install` with registry access.
 - Demo Mode makes no network requests and writes nothing to IndexedDB for any feature here.
 
 ## Task Dependency Graph
@@ -315,7 +322,8 @@ Property tests use `fcOptions` from `@rvr/core/testing` with at least 100 runs. 
     { "id": 8, "tasks": ["10.2", "12.2", "12.4", "12.5"] },
     { "id": 9, "tasks": ["9.2", "10.3", "10.4", "11.1"] },
     { "id": 10, "tasks": ["12.6"] },
-    { "id": 11, "tasks": ["12.7"] }
+    { "id": 11, "tasks": ["12.7"] },
+    { "id": 12, "tasks": ["12.8"] }
   ]
 }
 ```

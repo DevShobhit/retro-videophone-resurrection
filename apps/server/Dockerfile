@@ -1,7 +1,7 @@
 # Build context: apps/server (see render.yaml and fly.toml).
 # The system ffmpeg is not installed: only the dataset curation script and the eval harness use it.
 
-FROM ghcr.io/astral-sh/uv:0.13.9 AS uv
+FROM ghcr.io/astral-sh/uv:0.13.14 AS uv
 
 # ---- builder: resolve the locked, runtime-only environment into /app/.venv ----
 FROM python:3.13-slim AS builder
